@@ -1,0 +1,67 @@
+#pragma once
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace sw {
+
+/// What a conductor is made of.
+enum class Family {
+    /// Aluminium conductor, steel reinforced: aluminium strands over a steel core.
+    acsr,
+    /// All aluminium conductor, of hard drawn 1350 strands.
+    aac,
+    /// All aluminium alloy conductor, of 6201 strands.
+    aaac,
+};
+
+/// The name a family is written with, as "ACSR".
+std::string_view family_name(Family f);
+
+/// A bare stranded conductor, every figure in SI.
+struct Conductor {
+    /// The code word, as Drake.
+    std::string name;
+    Family family = Family::acsr;
+    /// The strands, as "26/7" for aluminium over steel.
+    std::string stranding;
+    /// The whole cross section, square metres.
+    double area = 0;
+    /// The outside diameter, metres.
+    double diameter = 0;
+    /// Kilograms per metre.
+    double mass = 0;
+    /// The rated tensile strength, newtons.
+    double strength = 0;
+    /// The final modulus of elasticity, pascals, for a conductor that has been loaded and let go.
+    double modulus = 0;
+    /// The coefficient of thermal expansion, per degree.
+    double expansion = 0;
+    /// The AC resistance per metre at two temperatures, from which it is drawn in a line.
+    double cool_temperature = 25;
+    double cool_resistance = 0;
+    double hot_temperature = 75;
+    double hot_resistance = 0;
+
+    /// The weight per metre, newtons.
+    double weight() const;
+
+    /// The AC resistance per metre at a temperature, by a straight line through the two given.
+    double resistance(double celsius) const;
+
+    /// The family and the code word, as "ACSR Drake".
+    std::string title() const;
+
+    /// Throws DesignError naming the conductor when any figure cannot be a conductor's.
+    void check() const;
+};
+
+/// The conductors spanwright knows by name, in order of size within each family.
+const std::vector<Conductor>& library();
+
+/// A conductor of the library by its code word, with or without its family, in any case: "drake"
+/// and "ACSR Drake" are the same. Throws InputError listing the names when there is none.
+const Conductor& find_conductor(std::string_view name);
+
+}  // namespace sw

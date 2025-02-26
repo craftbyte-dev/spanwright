@@ -20,6 +20,7 @@ include(GNUInstallDirs)
 
 add_library(spanwright_core
   src/catenary.cpp
+  src/conductor.cpp
   src/text.cpp
   src/units.cpp)
 add_library(spanwright::core ALIAS spanwright_core)

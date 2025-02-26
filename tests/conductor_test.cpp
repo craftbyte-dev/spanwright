@@ -1,0 +1,95 @@
+#include "spanwright/conductor.hpp"
+
+#include <set>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+
+#include "spanwright/error.hpp"
+#include "spanwright/units.hpp"
+
+using Catch::Matchers::WithinAbs;
+using Catch::Matchers::WithinRel;
+
+TEST_CASE("a Drake by its code word, in the figures its tables give") {
+    const sw::Conductor& d = sw::find_conductor("Drake");
+    CHECK(d.title() == "ACSR Drake");
+    CHECK(d.stranding == "26/7");
+    CHECK_THAT(d.area, WithinRel(468.5e-6, 1e-12));
+    CHECK_THAT(d.diameter, WithinRel(0.02814, 1e-12));
+    CHECK_THAT(d.weight(), WithinRel(15.965, 1e-4));
+    CHECK_THAT(d.strength, WithinAbs(140100, 1e-9));
+    // 795 kcmil is the aluminium alone; the steel core adds the rest of the area
+    CHECK(d.area > sw::units::parse("795 kcmil", sw::units::Kind::area));
+}
+
+TEST_CASE("a conductor is found with or without its family, in any case") {
+    CHECK(&sw::find_conductor("drake") == &sw::find_conductor("ACSR Drake"));
+    CHECK(&sw::find_conductor("  aac arbutus ") == &sw::find_conductor("Arbutus"));
+    CHECK(sw::find_conductor("greeley").family == sw::Family::aaac);
+    try {
+        sw::find_conductor("Ostrich");
+        FAIL("there is no Ostrich in the library");
+    } catch (const sw::InputError& e) {
+        std::string m = e.what();
+        CHECK(m.rfind("no conductor called Ostrich; there are Partridge, Linnet", 0) == 0);
+        CHECK(m.find("Greeley") != std::string::npos);
+    }
+    CHECK_THROWS_AS(sw::find_conductor("AAAC Drake"), sw::InputError);
+}
+
+TEST_CASE("the resistance runs on a straight line through its two figures") {
+    const sw::Conductor& d = sw::find_conductor("Drake");
+    CHECK_THAT(d.resistance(25), WithinRel(7.283e-5, 1e-12));
+    CHECK_THAT(d.resistance(75), WithinRel(8.688e-5, 1e-12));
+    CHECK_THAT(d.resistance(50), WithinRel((7.283e-5 + 8.688e-5) / 2, 1e-12));
+    CHECK_THAT(d.resistance(100), WithinRel(8.688e-5 + (8.688e-5 - 7.283e-5) / 2, 1e-12));
+}
+
+TEST_CASE("every conductor of the library is one, and each name is its own") {
+    std::set<std::string> names;
+    for (const sw::Conductor& c : sw::library()) {
+        INFO(c.title());
+        CHECK_NOTHROW(c.check());
+        CHECK(names.insert(c.name).second);
+        // a stranded conductor fills between three quarters and nine tenths of its circle
+        double fill = c.area / (sw::units::pi / 4 * c.diameter * c.diameter);
+        CHECK(fill > 0.7);
+        CHECK(fill < 0.9);
+        // and breaks well above its own weight over a few kilometres
+        CHECK(c.strength / c.weight() > 5000);
+    }
+    CHECK(names.size() == 13);
+}
+
+TEST_CASE("a conductor whose figures cannot be is refused by name") {
+    sw::Conductor c = sw::find_conductor("Hawk");
+    auto refused = [](sw::Conductor x, const std::string& part) {
+        try {
+            x.check();
+        } catch (const sw::DesignError& e) {
+            std::string m = e.what();
+            return m.rfind("ACSR Hawk: ", 0) == 0 && m.find(part) != std::string::npos;
+        }
+        return false;
+    };
+    sw::Conductor x = c;
+    x.area = 0;
+    CHECK(refused(x, "an area and a diameter"));
+    x = c;
+    x.area = 1e-3;
+    CHECK(refused(x, "more than a circle"));
+    x = c;
+    x.modulus = -1;
+    CHECK(refused(x, "a modulus"));
+    x = c;
+    x.expansion = 2e-4;
+    CHECK(refused(x, "thermal expansion"));
+    x = c;
+    x.hot_resistance = c.cool_resistance / 2;
+    CHECK(refused(x, "rise between them"));
+    x = c;
+    x.hot_temperature = 20;
+    CHECK(refused(x, "two temperatures"));
+    CHECK(std::string(sw::family_name(sw::Family::aac)) == "AAC");
+}
