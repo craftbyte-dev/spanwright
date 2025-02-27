@@ -12,6 +12,7 @@ include(Catch)
 add_executable(spanwright_tests
   catenary_test.cpp
   conductor_test.cpp
+  loading_test.cpp
   text_test.cpp
   units_test.cpp)
 target_link_libraries(spanwright_tests PRIVATE spanwright::core Catch2::Catch2WithMain)
