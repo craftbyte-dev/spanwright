@@ -48,6 +48,9 @@ class Curve {
     /// The conductor's length between the attachments.
     double arc_length() const;
 
+    /// The tension averaged along the conductor's length, which is what stretches it.
+    double average_tension() const;
+
     /// The tension along the conductor at x.
     double tension(double x) const;
 
