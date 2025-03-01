@@ -22,6 +22,7 @@ add_library(spanwright_core
   src/catenary.cpp
   src/conductor.cpp
   src/loading.cpp
+  src/section.cpp
   src/state.cpp
   src/text.cpp
   src/units.cpp)
