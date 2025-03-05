@@ -1,0 +1,266 @@
+#include "spanwright/line.hpp"
+
+#include <fstream>
+#include <optional>
+#include <sstream>
+
+#include "spanwright/error.hpp"
+#include "spanwright/ini.hpp"
+#include "spanwright/text.hpp"
+#include "spanwright/units.hpp"
+
+namespace sw {
+namespace {
+
+using units::Kind;
+
+/// A key's value read as a quantity, an InputError on the key's line when it is not one.
+std::optional<double> quantity(const ini::Section& s, const std::string& key, Kind kind) {
+    if (!s.has(key)) {
+        return std::nullopt;
+    }
+    try {
+        return units::parse(s.get(key), kind);
+    } catch (const InputError& e) {
+        throw InputError(key + ": " + e.detail(), s.line(key));
+    }
+}
+
+/// Sets `target` from a key when the key is given.
+void set(double& target, const ini::Section& s, const std::string& key, Kind kind) {
+    if (auto v = quantity(s, key, kind)) {
+        target = *v;
+    }
+}
+
+/// A resistance written "0.0728 ohm/km at 25 C".
+void resistance(double& ohms, double& celsius, const ini::Section& s, const std::string& key) {
+    if (!s.has(key)) {
+        return;
+    }
+    std::string v = s.get(key);
+    std::size_t at = text::lower(v).find(" at ");
+    if (at == std::string::npos) {
+        throw InputError(key +
+                             " is written as a resistance at a temperature, as 0.0728 ohm/km at "
+                             "25 C",
+                         s.line(key));
+    }
+    try {
+        ohms = units::parse(v.substr(0, at), Kind::resistance);
+        celsius = units::parse(v.substr(at + 4), Kind::temperature);
+    } catch (const InputError& e) {
+        throw InputError(key + ": " + e.detail(), s.line(key));
+    }
+}
+
+Family family(const ini::Section& s) {
+    std::string f = text::lower(s.get("family"));
+    if (f == "acsr") {
+        return Family::acsr;
+    }
+    if (f == "aac") {
+        return Family::aac;
+    }
+    if (f == "aaac") {
+        return Family::aaac;
+    }
+    throw InputError("family is acsr, aac or aaac, not " + s.get("family"), s.line("family"));
+}
+
+const Conductor& library_conductor(const ini::Section& s, const std::string& key) {
+    try {
+        return find_conductor(s.get(key));
+    } catch (const InputError& e) {
+        throw InputError(e.detail(), s.line(key));
+    }
+}
+
+Conductor conductor(const ini::Section& s) {
+    s.only({"base", "name", "family", "stranding", "area", "diameter", "mass", "strength",
+            "modulus", "expansion", "resistance", "hot resistance"});
+    Conductor c;
+    if (s.has("base")) {
+        c = library_conductor(s, "base");
+    }
+    c.name = s.get("name", c.name.empty() ? "custom" : c.name);
+    if (s.has("family")) {
+        c.family = family(s);
+    }
+    c.stranding = s.get("stranding", c.stranding);
+    set(c.area, s, "area", Kind::area);
+    set(c.diameter, s, "diameter", Kind::length);
+    set(c.mass, s, "mass", Kind::linear_mass);
+    set(c.strength, s, "strength", Kind::force);
+    set(c.modulus, s, "modulus", Kind::pressure);
+    if (s.has("expansion")) {
+        auto e = text::number(s.get("expansion"));
+        if (!e) {
+            throw InputError("expansion is a number per degree, as 18.9e-6", s.line("expansion"));
+        }
+        c.expansion = *e;
+    }
+    resistance(c.cool_resistance, c.cool_temperature, s, "resistance");
+    resistance(c.hot_resistance, c.hot_temperature, s, "hot resistance");
+    try {
+        c.check();
+    } catch (const DesignError& e) {
+        throw InputError(e.what(), s.line());
+    }
+    return c;
+}
+
+Weather weather(const ini::Section& s, const std::string& name) {
+    s.only({"district", "temperature", "ice", "wind", "wind speed", "constant", "ice density"});
+    Weather w;
+    if (s.has("district")) {
+        try {
+            w = district(s.get("district"));
+        } catch (const InputError& e) {
+            throw InputError(e.detail(), s.line("district"));
+        }
+    }
+    w.name = name;
+    set(w.temperature, s, "temperature", Kind::temperature);
+    set(w.ice, s, "ice", Kind::length);
+    if (s.has("wind") && s.has("wind speed")) {
+        throw InputError("give wind or wind speed, not both", s.line("wind speed"));
+    }
+    set(w.wind, s, "wind", Kind::pressure);
+    if (auto v = quantity(s, "wind speed", Kind::speed)) {
+        w.wind = wind_pressure(*v);
+    }
+    set(w.constant, s, "constant", Kind::load);
+    if (s.has("ice density")) {
+        auto d = text::number(s.get("ice density"));
+        if (!d) {
+            throw InputError("ice density is a number of kg/m3", s.line("ice density"));
+        }
+        w.ice_density = *d;
+    }
+    try {
+        w.check();
+    } catch (const DesignError& e) {
+        throw InputError(e.what(), s.line());
+    }
+    return w;
+}
+
+std::vector<catenary::Span> spans(const ini::Section& s) {
+    std::vector<catenary::Span> out;
+    for (const std::string& piece : text::split(s.get("spans"), ',')) {
+        double length = 0;
+        try {
+            length = units::parse(piece, Kind::length);
+        } catch (const InputError& e) {
+            throw InputError("spans: " + e.detail(), s.line("spans"));
+        }
+        if (!(length > 0)) {
+            throw InputError("spans: a span is longer than nothing, not " + piece, s.line("spans"));
+        }
+        out.push_back({length, 0});
+    }
+    return out;
+}
+
+}  // namespace
+
+const Weather& Line::weather_case(std::string_view wanted) const {
+    std::string names;
+    for (const Weather& w : weather) {
+        if (w.name == text::lower(wanted)) {
+            return w;
+        }
+        names += (names.empty() ? "" : ", ") + w.name;
+    }
+    throw InputError("no weather case " + std::string(wanted) +
+                     (names.empty() ? "; the line has none" : "; there are " + names));
+}
+
+Line parse_line(std::string_view text) {
+    std::vector<ini::Section> sections = ini::parse(text);
+    Line line;
+    const ini::Section* head = nullptr;
+    const ini::Section* custom = nullptr;
+    bool strung = false;
+    for (const ini::Section& s : sections) {
+        const std::string& n = s.name();
+        if (n == "line" || n == "conductor" || n == "stringing") {
+            for (const ini::Section& other : sections) {
+                if (&other != &s && other.name() == n) {
+                    throw InputError("[" + n + "] is given twice", other.line());
+                }
+            }
+        }
+        if (n == "line") {
+            s.only({"name", "conductor", "spans"});
+            head = &s;
+        } else if (n == "conductor") {
+            custom = &s;
+        } else if (n == "stringing") {
+            s.only({"temperature", "tension"});
+            set(line.stringing.temperature, s, "temperature", Kind::temperature);
+            if (!s.has("tension")) {
+                throw InputError("[stringing] needs the tension it is strung to", s.line());
+            }
+            set(line.stringing.horizontal, s, "tension", Kind::force);
+            if (!(line.stringing.horizontal > 0)) {
+                throw InputError("tension: a conductor is strung to more than nothing",
+                                 s.line("tension"));
+            }
+            strung = true;
+        } else if (n.rfind("weather ", 0) == 0) {
+            std::string name(text::trim(n.substr(8)));
+            for (const Weather& w : line.weather) {
+                if (w.name == name) {
+                    throw InputError("weather " + name + " is given twice", s.line());
+                }
+            }
+            line.weather.push_back(weather(s, name));
+        } else {
+            throw InputError("no section [" + n +
+                                 "]; a line file has [line], [conductor], [stringing] and "
+                                 "[weather NAME]",
+                             s.line());
+        }
+    }
+    if (!head) {
+        throw InputError("a line file needs a [line] section");
+    }
+    line.name = head->get("name", "line");
+    if (custom && head->has("conductor")) {
+        throw InputError("give the conductor in [line] or in [conductor], not both",
+                         head->line("conductor"));
+    }
+    if (custom) {
+        line.conductor = conductor(*custom);
+    } else if (head->has("conductor")) {
+        line.conductor = library_conductor(*head, "conductor");
+    } else {
+        throw InputError("[line] needs a conductor", head->line());
+    }
+    if (!strung) {
+        throw InputError("a line file needs a [stringing] section");
+    }
+    line.spans = spans(*head);
+    if (line.spans.empty()) {
+        throw InputError("[line] needs its spans", head->line());
+    }
+    return line;
+}
+
+Line read_line(const std::string& path) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file) {
+        throw InputError("cannot read the file", 0, path);
+    }
+    std::stringstream text;
+    text << file.rdbuf();
+    try {
+        return parse_line(text.str());
+    } catch (const InputError& e) {
+        throw e.from(path);
+    }
+}
+
+}  // namespace sw

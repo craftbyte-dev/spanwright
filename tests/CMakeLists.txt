@@ -13,6 +13,7 @@ add_executable(spanwright_tests
   catenary_test.cpp
   conductor_test.cpp
   ini_test.cpp
+  line_test.cpp
   loading_test.cpp
   section_test.cpp
   state_test.cpp
