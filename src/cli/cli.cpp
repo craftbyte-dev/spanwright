@@ -1,0 +1,105 @@
+#include "spanwright/cli.hpp"
+
+#include <array>
+#include <string>
+
+#include "commands.hpp"
+#include "spanwright/error.hpp"
+#include "spanwright/version.hpp"
+
+namespace sw::cli {
+namespace {
+
+constexpr std::array<Command, 3> commands{{
+    {"conductors", "the conductors spanwright knows by name", "[--family acsr|aac|aaac]",
+     "Lists each conductor of the library with its stranding, area, diameter, mass, rated\n"
+     "strength, final modulus, thermal expansion and resistance; --family shows one family.",
+     conductors_command},
+    {"convert", "a quantity from one unit into another",
+     "AMOUNT UNIT UNIT, such as 795 kcmil mm2 or 6300 lb kN",
+     "Converts between the units line files take: lengths, areas, forces, loads, pressures,\n"
+     "temperatures, speeds, angles, masses per length, currents, resistances and times.",
+     convert_command},
+    {"districts", "the NESC loading districts", "",
+     "Lists the heavy, medium and light districts with their temperature, radial ice, wind\n"
+     "pressure and the constant added to the resultant load.",
+     districts_command},
+}};
+
+const Command* find(const std::string& name) {
+    for (const Command& c : commands) {
+        if (c.name == name) {
+            return &c;
+        }
+    }
+    return nullptr;
+}
+
+void overview(std::ostream& out) {
+    out << "usage: spanwright COMMAND [options]\n\ncommands:\n";
+    for (const Command& c : commands) {
+        out << "  " << c.name << std::string(12 - c.name.size(), ' ') << c.summary << "\n";
+    }
+    out << "\nRun 'spanwright COMMAND --help' for a command's options.\n";
+}
+
+void help(const Command& c, std::ostream& out) {
+    out << "usage: spanwright " << c.name << " " << c.usage << "\n\n"
+        << c.summary << ".\n\n"
+        << c.details << "\n";
+}
+
+}  // namespace
+
+int run(const std::vector<std::string>& words, std::istream& in, std::ostream& out,
+        std::ostream& err) {
+    if (words.empty()) {
+        overview(err);
+        return usage;
+    }
+    const std::string& name = words.front();
+    if (name == "help" || name == "--help" || name == "-h") {
+        if (words.size() == 1) {
+            overview(out);
+            return ok;
+        }
+        const Command* c = find(words[1]);
+        if (!c) {
+            err << "spanwright: no command " << words[1] << "\n";
+            return usage;
+        }
+        help(*c, out);
+        return ok;
+    }
+    if (name == "--version" || name == "version") {
+        out << "spanwright " << version << "\n";
+        return ok;
+    }
+    const Command* c = find(name);
+    if (!c) {
+        err << "spanwright: no command " << name << "\n\n";
+        overview(err);
+        return usage;
+    }
+    Args args(std::vector<std::string>(words.begin() + 1, words.end()));
+    Streams io{in, out};
+    try {
+        if (args.flag("help")) {
+            help(*c, out);
+            return ok;
+        }
+        return c->run(args, io);
+    } catch (const UsageError& e) {
+        err << "spanwright " << c->name << ": " << e.what() << "\nusage: spanwright " << c->name
+            << " " << c->usage << "\n";
+        return usage;
+    } catch (const InputError& e) {
+        err << "spanwright " << c->name << ": " << e.what() << "\n";
+        return failed;
+    } catch (const DesignError& e) {
+        err << "spanwright " << c->name << ": " << e.what() << "\n";
+        return failed;
+    }
+}
+
+}  // namespace sw::cli

@@ -11,6 +11,7 @@ include(Catch)
 
 add_executable(spanwright_tests
   catenary_test.cpp
+  cli_test.cpp
   conductor_test.cpp
   ini_test.cpp
   line_test.cpp
@@ -19,7 +20,8 @@ add_executable(spanwright_tests
   state_test.cpp
   text_test.cpp
   units_test.cpp)
-target_link_libraries(spanwright_tests PRIVATE spanwright::core Catch2::Catch2WithMain)
+target_link_libraries(spanwright_tests PRIVATE spanwright::cli Catch2::Catch2WithMain)
+target_include_directories(spanwright_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
 spanwright_warnings(spanwright_tests)
 spanwright_coverage(spanwright_tests)
 spanwright_sanitize(spanwright_tests)

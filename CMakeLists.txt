@@ -40,6 +40,24 @@ spanwright_warnings(spanwright_core)
 spanwright_coverage(spanwright_core)
 spanwright_sanitize(spanwright_core)
 
+add_library(spanwright_cli
+  src/cli/args.cpp
+  src/cli/cli.cpp
+  src/cli/reference_commands.cpp)
+add_library(spanwright::cli ALIAS spanwright_cli)
+target_link_libraries(spanwright_cli PUBLIC spanwright::core)
+spanwright_warnings(spanwright_cli)
+spanwright_coverage(spanwright_cli)
+spanwright_sanitize(spanwright_cli)
+
+add_executable(spanwright src/cli/main.cpp)
+target_link_libraries(spanwright PRIVATE spanwright::cli)
+spanwright_warnings(spanwright)
+spanwright_coverage(spanwright)
+spanwright_sanitize(spanwright)
+
+install(TARGETS spanwright RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
 if(SPANWRIGHT_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
