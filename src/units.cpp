@@ -8,6 +8,7 @@
 #include <string>
 
 #include "spanwright/error.hpp"
+#include "spanwright/text.hpp"
 
 namespace sw::units {
 namespace {
@@ -199,6 +200,77 @@ double express(double si, std::string_view unit, Kind kind) {
         throw InputError("\"" + std::string(unit) + "\" is not a unit of " + name(kind));
     }
     return (si - u->offset) / u->factor;
+}
+
+namespace {
+
+thread_local System system_shown = System::si;
+
+/// How a kind is shown in each system: the unit and the places it is read to.
+struct Shown {
+    const char* si;
+    int si_places;
+    const char* us;
+    int us_places;
+};
+
+Shown shown_as(Kind kind) {
+    switch (kind) {
+        case Kind::length:
+            return {"m", 2, "ft", 2};
+        case Kind::area:
+            return {"mm2", 1, "kcmil", 1};
+        case Kind::force:
+            return {"kN", 2, "lb", 0};
+        case Kind::load:
+            return {"N/m", 2, "lb/ft", 3};
+        case Kind::pressure:
+            return {"Pa", 0, "psf", 1};
+        case Kind::temperature:
+            return {"C", 1, "F", 1};
+        case Kind::speed:
+            return {"m/s", 1, "mph", 1};
+        case Kind::angle:
+            return {"deg", 1, "deg", 1};
+        case Kind::linear_mass:
+            return {"kg/m", 3, "lb/ft", 3};
+        case Kind::current:
+            return {"A", 0, "A", 0};
+        case Kind::resistance:
+            return {"ohm/km", 4, "ohm/mi", 4};
+        case Kind::time:
+            return {"s", 1, "s", 1};
+    }
+    return {"", 2, "", 2};
+}
+
+}  // namespace
+
+ShowIn::ShowIn(System system) : was_(system_shown) {
+    system_shown = system;
+}
+
+ShowIn::~ShowIn() {
+    system_shown = was_;
+}
+
+System shown() {
+    return system_shown;
+}
+
+const char* unit_of(Kind kind) {
+    Shown s = shown_as(kind);
+    return system_shown == System::si ? s.si : s.us;
+}
+
+std::string figure(double si, Kind kind) {
+    Shown s = shown_as(kind);
+    bool metric = system_shown == System::si;
+    return text::fixed(express(si, metric ? s.si : s.us, kind), metric ? s.si_places : s.us_places);
+}
+
+std::string show(double si, Kind kind) {
+    return figure(si, kind) + " " + unit_of(kind);
 }
 
 }  // namespace sw::units

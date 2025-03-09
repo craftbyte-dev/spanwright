@@ -38,6 +38,36 @@ double express(double si, std::string_view unit, Kind kind);
 /// The name of a kind, as "load".
 const char* name(Kind kind);
 
+/// The units quantities are shown to people in: SI, or the US customary units American line work
+/// is done in.
+enum class System { si, us };
+
+/// Shows quantities in one system for as long as it lives, on this thread, then puts back the
+/// system they were shown in before. The command line makes one for a command given --us.
+class ShowIn {
+  public:
+    explicit ShowIn(System system);
+    ~ShowIn();
+    ShowIn(const ShowIn&) = delete;
+    ShowIn& operator=(const ShowIn&) = delete;
+
+  private:
+    System was_;
+};
+
+/// The system quantities are being shown in.
+System shown();
+
+/// The unit a kind is shown in, in the system being shown: m or ft, kN or lb, N/m or lb/ft.
+const char* unit_of(Kind kind);
+
+/// A quantity for people, in the unit of its kind and to the places that unit is read to, as
+/// "6.42 m" or "21.06 ft".
+std::string show(double si, Kind kind);
+
+/// The number alone, in the unit of its kind, for a column headed with the unit.
+std::string figure(double si, Kind kind);
+
 /// The acceleration of gravity, m/s2.
 inline constexpr double gravity = 9.80665;
 

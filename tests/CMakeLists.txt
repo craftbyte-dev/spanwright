@@ -11,6 +11,7 @@ include(Catch)
 
 add_executable(spanwright_tests
   catenary_test.cpp
+  cli_span_test.cpp
   cli_test.cpp
   conductor_test.cpp
   ini_test.cpp

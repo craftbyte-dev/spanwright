@@ -5,12 +5,21 @@
 
 #include "commands.hpp"
 #include "spanwright/error.hpp"
+#include "spanwright/units.hpp"
 #include "spanwright/version.hpp"
 
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 3> commands{{
+constexpr std::array<Command, 4> commands{{
+    {"catenary", "how one span hangs at a tension, or the tension for a sag",
+     "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
+     "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
+     "far support is --rise above the near, below when negative. Given the horizontal --tension,\n"
+     "prints the sag and where it is, the low point, the conductor's length and the tension at\n"
+     "each support, and says when a support is pulled up; given a --sag at midspan, works out the\n"
+     "tension first.",
+     catenary_command},
     {"conductors", "the conductors spanwright knows by name", "[--family acsr|aac|aaac]",
      "Lists each conductor of the library with its stranding, area, diameter, mass, rated\n"
      "strength, final modulus, thermal expansion and resistance; --family shows one family.",
@@ -40,7 +49,9 @@ void overview(std::ostream& out) {
     for (const Command& c : commands) {
         out << "  " << c.name << std::string(12 - c.name.size(), ' ') << c.summary << "\n";
     }
-    out << "\nRun 'spanwright COMMAND --help' for a command's options.\n";
+    out << "\nRun 'spanwright COMMAND --help' for a command's options. Any command given --us "
+           "shows\n"
+           "its quantities in US customary units.\n";
 }
 
 void help(const Command& c, std::ostream& out) {
@@ -88,6 +99,8 @@ int run(const std::vector<std::string>& words, std::istream& in, std::ostream& o
             help(*c, out);
             return ok;
         }
+        bool us = args.flag("us");
+        units::ShowIn shown(us ? units::System::us : units::System::si);
         return c->run(args, io);
     } catch (const UsageError& e) {
         err << "spanwright " << c->name << ": " << e.what() << "\nusage: spanwright " << c->name

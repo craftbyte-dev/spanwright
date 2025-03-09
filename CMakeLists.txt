@@ -43,7 +43,8 @@ spanwright_sanitize(spanwright_core)
 add_library(spanwright_cli
   src/cli/args.cpp
   src/cli/cli.cpp
-  src/cli/reference_commands.cpp)
+  src/cli/reference_commands.cpp
+  src/cli/span_commands.cpp)
 add_library(spanwright::cli ALIAS spanwright_cli)
 target_link_libraries(spanwright_cli PUBLIC spanwright::core)
 spanwright_warnings(spanwright_cli)

@@ -104,3 +104,34 @@ TEST_CASE("expressing a quantity in another unit undoes reading it") {
     CHECK_THROWS_AS(u::express(1, "", Kind::length), sw::InputError);
     CHECK(std::string(u::name(Kind::linear_mass)) == "mass per length");
 }
+
+TEST_CASE("quantities are shown in SI unless US units are asked for") {
+    CHECK(u::shown() == u::System::si);
+    CHECK(u::show(6.4204, Kind::length) == "6.42 m");
+    CHECK(u::show(28023.8, Kind::force) == "28.02 kN");
+    CHECK(u::show(15.9652, Kind::load) == "15.97 N/m");
+    CHECK(u::show(-17.7778, Kind::temperature) == "-17.8 C");
+    CHECK(u::figure(468.5e-6, Kind::area) == "468.5");
+    {
+        u::ShowIn us(u::System::us);
+        CHECK(u::shown() == u::System::us);
+        CHECK(u::show(6.4204, Kind::length) == "21.06 ft");
+        CHECK(u::show(28023.8, Kind::force) == "6300 lb");
+        CHECK(u::show(15.965, Kind::load) == "1.094 lb/ft");
+        CHECK(u::show(-17.7778, Kind::temperature) == "0.0 F");
+        CHECK(u::show(402.8324e-6, Kind::area) == "795.0 kcmil");
+        CHECK(u::show(191.52, Kind::pressure) == "4.0 psf");
+        CHECK(u::show(7.283e-5, Kind::resistance) == "0.1172 ohm/mi");
+        CHECK(std::string(u::unit_of(Kind::speed)) == "mph");
+        {
+            u::ShowIn si(u::System::si);
+            CHECK(u::show(17.8816, Kind::speed) == "17.9 m/s");
+        }
+        CHECK(u::show(17.8816, Kind::speed) == "40.0 mph");
+    }
+    CHECK(u::shown() == u::System::si);
+    CHECK(u::show(u::pi / 6, Kind::angle) == "30.0 deg");
+    CHECK(u::show(1.628, Kind::linear_mass) == "1.628 kg/m");
+    CHECK(u::show(1052.4, Kind::current) == "1052 A");
+    CHECK(u::show(900, Kind::time) == "900.0 s");
+}

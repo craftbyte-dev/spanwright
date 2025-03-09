@@ -24,6 +24,7 @@ struct Command {
     int (*run)(Args&, Streams&);
 };
 
+int catenary_command(Args& args, Streams& io);
 int conductors_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
 int districts_command(Args& args, Streams& io);
