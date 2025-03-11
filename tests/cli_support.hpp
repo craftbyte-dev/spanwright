@@ -35,6 +35,11 @@ inline std::string scratch(const std::string& name, const std::string& content) 
     return path.string();
 }
 
+/// A file of the examples directory.
+inline std::string example(const std::string& name) {
+    return std::string(SPANWRIGHT_EXAMPLES) + "/" + name;
+}
+
 /// Whether a text has a piece in it, for output checked a line at a time.
 inline bool has(const std::string& text, const std::string& piece) {
     return text.find(piece) != std::string::npos;

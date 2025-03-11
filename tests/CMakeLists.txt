@@ -11,18 +11,22 @@ include(Catch)
 
 add_executable(spanwright_tests
   catenary_test.cpp
+  cli_line_test.cpp
   cli_span_test.cpp
   cli_test.cpp
   conductor_test.cpp
   ini_test.cpp
   line_test.cpp
   loading_test.cpp
+  sagtension_test.cpp
   section_test.cpp
   state_test.cpp
   text_test.cpp
   units_test.cpp)
 target_link_libraries(spanwright_tests PRIVATE spanwright::cli Catch2::Catch2WithMain)
 target_include_directories(spanwright_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
+target_compile_definitions(spanwright_tests PRIVATE
+  SPANWRIGHT_EXAMPLES="${PROJECT_SOURCE_DIR}/examples")
 spanwright_warnings(spanwright_tests)
 spanwright_coverage(spanwright_tests)
 spanwright_sanitize(spanwright_tests)

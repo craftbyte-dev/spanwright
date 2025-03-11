@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 4> commands{{
+constexpr std::array<Command, 5> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -33,6 +33,14 @@ constexpr std::array<Command, 4> commands{{
      "Lists the heavy, medium and light districts with their temperature, radial ice, wind\n"
      "pressure and the constant added to the resultant load.",
      districts_command},
+    {"sag", "the sags and tensions of a line in each weather case", "FILE",
+     "Strings the line's conductor across the ruling span of its section at the stringing tension\n"
+     "and works out each weather case of the file: the load per metre, the horizontal tension, "
+     "the\n"
+     "greatest tension along any span and its share of the rated strength, and the ruling span's "
+     "sag.\n"
+     "Then lists each span's sag in every case.",
+     sag_command},
 }};
 
 const Command* find(const std::string& name) {

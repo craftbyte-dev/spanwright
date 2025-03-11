@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "args.hpp"
+#include "spanwright/line.hpp"
 
 namespace sw::cli {
 
@@ -24,9 +25,19 @@ struct Command {
     int (*run)(Args&, Streams&);
 };
 
+/// The line a command works on, from the file named on the command line.
+Line load_line(Args& args);
+
+/// A thin length, as ice or a conductor's diameter, in mm or in, without its unit.
+std::string thin(double metres);
+
+/// The unit thin() shows in.
+std::string thin_unit();
+
 int catenary_command(Args& args, Streams& io);
 int conductors_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
 int districts_command(Args& args, Streams& io);
+int sag_command(Args& args, Streams& io);
 
 }  // namespace sw::cli

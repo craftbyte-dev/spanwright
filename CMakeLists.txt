@@ -24,6 +24,7 @@ add_library(spanwright_core
   src/ini.cpp
   src/line.cpp
   src/loading.cpp
+  src/sagtension.cpp
   src/section.cpp
   src/state.cpp
   src/text.cpp
@@ -43,6 +44,8 @@ spanwright_sanitize(spanwright_core)
 add_library(spanwright_cli
   src/cli/args.cpp
   src/cli/cli.cpp
+  src/cli/common.cpp
+  src/cli/line_commands.cpp
   src/cli/reference_commands.cpp
   src/cli/span_commands.cpp)
 add_library(spanwright::cli ALIAS spanwright_cli)
