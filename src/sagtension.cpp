@@ -2,11 +2,13 @@
 
 #include <algorithm>
 
+#include "spanwright/design.hpp"
+
 namespace sw {
 namespace {
 
 Strung string_up(const Line& line, const Section& section) {
-    return Strung(line.conductor, section.ruling_span(), line.stringing.horizontal,
+    return Strung(line.conductor, section.ruling_span(), stringing_tension(line),
                   line.conductor.weight(), line.stringing.temperature);
 }
 

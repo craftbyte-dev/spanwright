@@ -163,6 +163,41 @@ std::vector<catenary::Span> spans(const ini::Section& s) {
     return out;
 }
 
+std::vector<Limit> read_limits(const ini::Section& s, const Line& line) {
+    std::vector<Limit> out;
+    for (const std::string& key : s.keys()) {
+        Limit l;
+        l.weather = key;
+        l.written = s.get(key);
+        if (key != "strung") {
+            try {
+                line.weather_case(key);
+            } catch (const InputError& e) {
+                throw InputError("limits: " + e.detail(), s.line(key));
+            }
+        }
+        std::string v(text::trim(l.written));
+        if (!v.empty() && v.back() == '%') {
+            auto pct = text::number(v.substr(0, v.size() - 1));
+            if (!pct || !(*pct > 0 && *pct < 100)) {
+                throw InputError(key + ": a share of the rated strength above 0% and under 100%",
+                                 s.line(key));
+            }
+            l.share = *pct / 100;
+        } else {
+            l.force = *quantity(s, key, Kind::force);
+            if (!(l.force > 0)) {
+                throw InputError(key + ": a limit is a tension greater than nothing", s.line(key));
+            }
+        }
+        out.push_back(l);
+    }
+    if (out.empty()) {
+        throw InputError("[limits] names no limit", s.line());
+    }
+    return out;
+}
+
 }  // namespace
 
 const Weather& Line::weather_case(std::string_view wanted) const {
@@ -183,9 +218,10 @@ Line parse_line(std::string_view text) {
     const ini::Section* head = nullptr;
     const ini::Section* custom = nullptr;
     bool strung = false;
+    const ini::Section* limits = nullptr;
     for (const ini::Section& s : sections) {
         const std::string& n = s.name();
-        if (n == "line" || n == "conductor" || n == "stringing") {
+        if (n == "line" || n == "conductor" || n == "stringing" || n == "limits") {
             for (const ini::Section& other : sections) {
                 if (&other != &s && other.name() == n) {
                     throw InputError("[" + n + "] is given twice", other.line());
@@ -200,15 +236,14 @@ Line parse_line(std::string_view text) {
         } else if (n == "stringing") {
             s.only({"temperature", "tension"});
             set(line.stringing.temperature, s, "temperature", Kind::temperature);
-            if (!s.has("tension")) {
-                throw InputError("[stringing] needs the tension it is strung to", s.line());
-            }
             set(line.stringing.horizontal, s, "tension", Kind::force);
-            if (!(line.stringing.horizontal > 0)) {
+            if (s.has("tension") && !(line.stringing.horizontal > 0)) {
                 throw InputError("tension: a conductor is strung to more than nothing",
                                  s.line("tension"));
             }
             strung = true;
+        } else if (n == "limits") {
+            limits = &s;
         } else if (n.rfind("weather ", 0) == 0) {
             std::string name(text::trim(n.substr(8)));
             for (const Weather& w : line.weather) {
@@ -219,8 +254,8 @@ Line parse_line(std::string_view text) {
             line.weather.push_back(weather(s, name));
         } else {
             throw InputError("no section [" + n +
-                                 "]; a line file has [line], [conductor], [stringing] and "
-                                 "[weather NAME]",
+                                 "]; a line file has [line], [conductor], [stringing], "
+                                 "[limits] and [weather NAME]",
                              s.line());
         }
     }
@@ -241,6 +276,13 @@ Line parse_line(std::string_view text) {
     }
     if (!strung) {
         throw InputError("a line file needs a [stringing] section");
+    }
+    if (limits) {
+        line.limits = read_limits(*limits, line);
+    }
+    if (line.stringing.horizontal == 0 && line.limits.empty()) {
+        throw InputError("[stringing] needs the tension it is strung to, or [limits] to find it by",
+                         head->line());
     }
     line.spans = spans(*head);
     if (line.spans.empty()) {

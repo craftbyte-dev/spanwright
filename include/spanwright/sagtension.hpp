@@ -36,7 +36,8 @@ struct SagTension {
 };
 
 /// Strings the line's conductor across the ruling span of its section at the stringing tension,
-/// then changes its state into every weather case.
+/// or at the most its limits allow when its file gives none, then changes its state into every
+/// weather case.
 SagTension sag_tension(const Line& line);
 
 /// One weather case of a strung section.

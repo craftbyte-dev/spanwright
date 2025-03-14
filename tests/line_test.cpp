@@ -108,8 +108,8 @@ TEST_CASE("a mistake in a line file says where it is") {
     CHECK(message(base + "[weather ice]\n[weather ice]\n") == "line 7: weather ice is given twice");
     CHECK(message(base + "[stringing]\ntension = 3 kN\n") == "line 6: [stringing] is given twice");
     CHECK(message(base + "[towers]\n") ==
-          "line 6: no section [towers]; a line file has [line], [conductor], [stringing] and "
-          "[weather NAME]");
+          "line 6: no section [towers]; a line file has [line], [conductor], [stringing], [limits] "
+          "and [weather NAME]");
     CHECK(message("[stringing]\ntension = 3 kN\n") == "a line file needs a [line] section");
     CHECK(message("[line]\nconductor = Drake\nspans = 300\n") ==
           "a line file needs a [stringing] section");
@@ -118,7 +118,7 @@ TEST_CASE("a mistake in a line file says where it is") {
     CHECK(message("[line]\nconductor = Drake\n[stringing]\ntension = 3 kN\n") ==
           "line 1: [line] needs its spans");
     CHECK(message("[line]\nconductor = Drake\nspans = 1\n[stringing]\ntemperature = 5\n") ==
-          "line 4: [stringing] needs the tension it is strung to");
+          "line 1: [stringing] needs the tension it is strung to, or [limits] to find it by");
     CHECK(message("[line]\nconductor = Drake\nspans = 1\n[stringing]\ntension = 0\n") ==
           "line 5: tension: a conductor is strung to more than nothing");
     CHECK(message(base + "[conductor]\nbase = Hawk\n") ==

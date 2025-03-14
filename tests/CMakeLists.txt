@@ -15,6 +15,7 @@ add_executable(spanwright_tests
   cli_span_test.cpp
   cli_test.cpp
   conductor_test.cpp
+  design_test.cpp
   ini_test.cpp
   line_test.cpp
   loading_test.cpp

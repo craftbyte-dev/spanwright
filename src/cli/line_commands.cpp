@@ -2,6 +2,7 @@
 
 #include "commands.hpp"
 #include "spanwright/cli.hpp"
+#include "spanwright/design.hpp"
 #include "spanwright/sagtension.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/units.hpp"
@@ -25,8 +26,9 @@ int sag_command(Args& args, Streams& io) {
     SagTension st = sag_tension(line);
     const Section& s = st.section;
     io.out << line.name << ": " << line.conductor.title() << " strung to "
-           << show(line.stringing.horizontal, Kind::force) << " at "
-           << show(line.stringing.temperature, Kind::temperature) << "\n"
+           << show(st.cases.front().horizontal, Kind::force) << " at "
+           << show(line.stringing.temperature, Kind::temperature)
+           << (line.stringing.horizontal > 0 ? "" : ", the most its limits allow") << "\n"
            << "ruling span " << show(s.ruling(), Kind::length) << " over " << s.spans().size()
            << (s.spans().size() == 1 ? " span, " : " spans, ") << show(s.length(), Kind::length)
            << "\n\n";
@@ -57,6 +59,50 @@ int sag_command(Args& args, Streams& io) {
     }
     io.out << spans.str() << "sags in " << unit_of(Kind::length) << "\n";
     return ok;
+}
+
+int design_command(Args& args, Streams& io) {
+    Line line = load_line(args);
+    Design d = design(line);
+    io.out << line.name << ": " << line.conductor.title() << ", rated "
+           << show(line.conductor.strength, Kind::force) << ", ruling span "
+           << show(Section(line.spans).ruling(), Kind::length) << "\n\n";
+    text::Table t(
+        {"case", "limit", heading("allowed", Kind::force), heading("strung to", Kind::force), ""});
+    for (std::size_t i = 0; i < d.allowances.size(); ++i) {
+        const Allowance& a = d.allowances[i];
+        t.row({a.limit.weather, a.limit.written, figure(a.allowed, Kind::force),
+               figure(a.stringing, Kind::force), i == d.governing ? "governs" : ""});
+    }
+    const Allowance& g = d.allowances[d.governing];
+    io.out << t.str() << "\nthe limits allow stringing to " << show(g.stringing, Kind::force)
+           << " at " << show(line.stringing.temperature, Kind::temperature) << ", set by "
+           << g.limit.weather << "\n";
+    if (line.stringing.horizontal == 0) {
+        return ok;
+    }
+    double given = line.stringing.horizontal;
+    io.out << "the file strings it to " << show(given, Kind::force);
+    if (given <= g.stringing * (1 + 1e-9)) {
+        io.out << ", within every limit\n";
+        return ok;
+    }
+    io.out << ", over the limit for";
+    SagTension st = sag_tension(line);
+    std::string over;
+    for (const Allowance& a : d.allowances) {
+        if (given > a.stringing) {
+            for (const Case& c : st.cases) {
+                if (c.weather.name == a.limit.weather) {
+                    over += std::string(over.empty() ? " " : "; ") + a.limit.weather + ": " +
+                            show(c.greatest, Kind::force) + " against " +
+                            show(a.allowed, Kind::force) + " allowed";
+                }
+            }
+        }
+    }
+    io.out << over << "\n";
+    return findings;
 }
 
 }  // namespace sw::cli

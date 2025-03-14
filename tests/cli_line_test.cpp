@@ -51,3 +51,39 @@ TEST_CASE("one span is a span, and a line file is needed") {
     CHECK(run({"sag", bad}).err ==
           "spanwright sag: " + bad + ", line 6: x: ice from nothing to under 200 mm thick\n");
 }
+
+TEST_CASE("the stringing tension the Marsh Road limits allow") {
+    auto r = run({"design", example("marsh-road.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out ==
+          "Marsh Road rebuild: ACSR Hawk, rated 86.70 kN, ruling span 222.43 m\n\n"
+          "case    limit  allowed kN  strung to kN\n"
+          "heavy   50%         43.35         20.87\n"
+          "cold    33.3%       28.87         18.30\n"
+          "strung  20%         17.34         17.30  governs\n\n"
+          "the limits allow stringing to 17.30 kN at 15.6 C, set by strung\n");
+    auto sag = run({"sag", example("marsh-road.ini")});
+    CHECK(sag.out.starts_with(
+        "Marsh Road rebuild: ACSR Hawk strung to 17.30 kN at 15.6 C, the most its limits allow\n"));
+}
+
+TEST_CASE("a tension of the file's own is checked against its limits") {
+    std::string kettle =
+        "[line]\nconductor = Drake\nspans = 268, 305, 331, 290, 352 m\n"
+        "[stringing]\ntension = 28 kN\n"
+        "[weather heavy]\ndistrict = heavy\n[weather cold]\ntemperature = -30 C\n";
+    auto over = run(
+        {"design", cli_test::scratch("over.ini", kettle + "[limits]\nheavy = 40%\ncold = 25%\n")});
+    CHECK(over.status == sw::cli::findings);
+    CHECK(has(over.out,
+              "the file strings it to 28.00 kN, over the limit for heavy: 59.07 kN against "
+              "56.04 kN allowed; cold: 37.47 kN against 35.02 kN allowed\n"));
+    auto within =
+        run({"design", cli_test::scratch("within.ini", kettle + "[limits]\nheavy = 60%\n")});
+    CHECK(within.status == sw::cli::ok);
+    CHECK(has(within.out, "the file strings it to 28.00 kN, within every limit\n"));
+    auto none = run({"design", example("kettle-creek.ini")});
+    CHECK(none.status == sw::cli::failed);
+    CHECK(none.err ==
+          "spanwright design: the line has no limits to find its stringing tension by\n");
+}

@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 5> commands{{
+constexpr std::array<Command, 6> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -29,6 +29,13 @@ constexpr std::array<Command, 5> commands{{
      "Converts between the units line files take: lengths, areas, forces, loads, pressures,\n"
      "temperatures, speeds, angles, masses per length, currents, resistances and times.",
      convert_command},
+    {"design", "the stringing tension a line's limits allow", "FILE",
+     "For each limit of the file's [limits], the tension it allows and the horizontal stringing\n"
+     "tension at which its weather case reaches it; the least of them governs. When the file "
+     "strings\n"
+     "the conductor to a tension of its own, says whether that is within every limit, and exits 3\n"
+     "when it is not.",
+     design_command},
     {"districts", "the NESC loading districts", "",
      "Lists the heavy, medium and light districts with their temperature, radial ice, wind\n"
      "pressure and the constant added to the resultant load.",
