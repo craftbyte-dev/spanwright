@@ -18,10 +18,12 @@ struct Stringing {
 };
 
 /// The most tension a weather case may put in the conductor anywhere along a span: a share of the
-/// rated strength, or a force.
+/// rated strength, or a force. A limit holds for the conductor as it is strung, initial, or once
+/// it has crept and been stretched by its worst load, final.
 struct Limit {
     /// The weather case, or "strung" for the state the conductor is strung in.
     std::string weather;
+    bool final = false;
     double share = 0;
     double force = 0;
     /// The limit as the file wrote it, for people.
@@ -49,12 +51,14 @@ struct Line {
 ///
 ///     [line]        name, conductor (a library name), spans (lengths, comma separated)
 ///     [conductor]   base (a library name), then name, family, stranding, area, diameter, mass,
-///                   strength, modulus, expansion, resistance and hot resistance, each written
-///                   as "0.0728 ohm/km at 25 C"; taken instead of the line's conductor
+///                   strength, modulus, initial modulus, creep, expansion, resistance and hot
+///                   resistance, each resistance written as "0.0728 ohm/km at 25 C"; taken
+///                   instead of the line's conductor
 ///     [stringing]   temperature and tension, the horizontal tension when strung; without a
 ///                   tension it is the most the limits allow
 ///     [limits]      a weather case's name, or strung, = the most tension it may cause, as a
-///                   share of the rated strength, 60%, or a force
+///                   share of the rated strength, 60%, or a force; the name followed by
+///                   "final" limits the conductor once it has crept
 ///     [weather NAME] district (heavy, medium or light, to start from), temperature, ice, wind
 ///                   (a pressure), wind speed, constant and ice density
 ///

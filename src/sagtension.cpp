@@ -3,43 +3,61 @@
 #include <algorithm>
 
 #include "spanwright/design.hpp"
+#include "spanwright/error.hpp"
 
 namespace sw {
-namespace {
 
-Strung string_up(const Line& line, const Section& section) {
-    return Strung(line.conductor, section.ruling_span(), stringing_tension(line),
-                  line.conductor.weight(), line.stringing.temperature);
-}
-
-}  // namespace
-
-Case work_case(const Section& section, const Strung& strung, const Weather& weather) {
-    weather.check();
-    Case c;
-    c.weather = weather;
-    c.load = load(strung.conductor(), weather);
-    c.horizontal = strung.horizontal(c.load.resultant, weather.temperature);
-    c.ruling_sag = catenary::Curve(section.ruling_span(), c.horizontal, c.load.resultant).sag();
-    for (const catenary::Curve& curve : section.curves(c.horizontal, c.load.resultant)) {
-        c.sags.push_back(curve.sag());
-        c.greatest = std::max({c.greatest, curve.near_tension(), curve.far_tension()});
+Hang hang(const Section& section, const Strung& strung, double load, double temperature) {
+    Hang h;
+    h.horizontal = strung.horizontal(load, temperature);
+    catenary::Curve ruling(section.ruling_span(), h.horizontal, load);
+    h.ruling_sag = ruling.sag();
+    h.average = ruling.average_tension();
+    for (const catenary::Curve& curve : section.curves(h.horizontal, load)) {
+        h.sags.push_back(curve.sag());
+        h.greatest = std::max({h.greatest, curve.near_tension(), curve.far_tension()});
     }
-    return c;
+    return h;
 }
 
-SagTension sag_tension(const Line& line) {
+const Case& SagTension::find(std::string_view name) const {
+    for (const Case& c : cases) {
+        if (c.weather.name == name) {
+            return c;
+        }
+    }
+    throw InputError("no weather case " + std::string(name));
+}
+
+SagTension sag_tension(const Line& line, double stringing) {
     Section section(line.spans);
-    Strung strung = string_up(line, section);
-    SagTension out{section, strung, {}};
+    Strung initial(line.conductor, section.ruling_span(), stringing, line.conductor.weight(),
+                   line.stringing.temperature);
+    std::vector<Case> cases;
     Weather as_strung;
     as_strung.name = "strung";
     as_strung.temperature = line.stringing.temperature;
-    out.cases.push_back(work_case(section, strung, as_strung));
-    for (const Weather& w : line.weather) {
-        out.cases.push_back(work_case(section, strung, w));
+    std::vector<Weather> all{as_strung};
+    all.insert(all.end(), line.weather.begin(), line.weather.end());
+    double worst = 0;
+    for (const Weather& w : all) {
+        w.check();
+        Case c;
+        c.weather = w;
+        c.load = load(line.conductor, w);
+        c.initial = hang(section, initial, c.load.resultant, w.temperature);
+        worst = std::max(worst, c.initial.average);
+        cases.push_back(c);
     }
-    return out;
+    Strung final = initial.final(worst);
+    for (Case& c : cases) {
+        c.final = hang(section, final, c.load.resultant, c.weather.temperature);
+    }
+    return SagTension{section, initial, final, cases};
+}
+
+SagTension sag_tension(const Line& line) {
+    return sag_tension(line, stringing_tension(line));
 }
 
 }  // namespace sw

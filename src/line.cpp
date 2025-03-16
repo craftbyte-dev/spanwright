@@ -78,7 +78,7 @@ const Conductor& library_conductor(const ini::Section& s, const std::string& key
 
 Conductor conductor(const ini::Section& s) {
     s.only({"base", "name", "family", "stranding", "area", "diameter", "mass", "strength",
-            "modulus", "expansion", "resistance", "hot resistance"});
+            "modulus", "initial modulus", "creep", "expansion", "resistance", "hot resistance"});
     Conductor c;
     if (s.has("base")) {
         c = library_conductor(s, "base");
@@ -92,7 +92,21 @@ Conductor conductor(const ini::Section& s) {
     set(c.diameter, s, "diameter", Kind::length);
     set(c.mass, s, "mass", Kind::linear_mass);
     set(c.strength, s, "strength", Kind::force);
+    // an initial modulus not given keeps to the final one in its family's proportion, and a
+    // conductor of nothing but its own figures creeps as its family does
     set(c.modulus, s, "modulus", Kind::pressure);
+    c.initial_modulus = initial_ratio(c.family) * c.modulus;
+    set(c.initial_modulus, s, "initial modulus", Kind::pressure);
+    if (!s.has("base")) {
+        c.creep = ten_year_creep(c.family);
+    }
+    if (s.has("creep")) {
+        auto e = text::number(s.get("creep"));
+        if (!e) {
+            throw InputError("creep is a strain, as 0.0005", s.line("creep"));
+        }
+        c.creep = *e;
+    }
     if (s.has("expansion")) {
         auto e = text::number(s.get("expansion"));
         if (!e) {
@@ -168,10 +182,14 @@ std::vector<Limit> read_limits(const ini::Section& s, const Line& line) {
     for (const std::string& key : s.keys()) {
         Limit l;
         l.weather = key;
+        if (key.size() > 6 && key.ends_with(" final")) {
+            l.weather = std::string(text::trim(key.substr(0, key.size() - 6)));
+            l.final = true;
+        }
         l.written = s.get(key);
-        if (key != "strung") {
+        if (l.weather != "strung") {
             try {
-                line.weather_case(key);
+                line.weather_case(l.weather);
             } catch (const InputError& e) {
                 throw InputError("limits: " + e.detail(), s.line(key));
             }

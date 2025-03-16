@@ -20,8 +20,36 @@ Strung::Strung(const Conductor& conductor, catenary::Span span, double horizonta
     unstressed_ = c.arc_length() / stretched(c.average_tension(), temperature);
 }
 
+double Strung::set_by(double greatest) const {
+    if (!(greatest >= 0) || !std::isfinite(greatest)) {
+        throw DesignError("a conductor is stretched by a tension of nothing or more");
+    }
+    double a = conductor_.area;
+    return greatest / (conductor_.initial_modulus * a) - greatest / (conductor_.modulus * a);
+}
+
+Strung Strung::final(double greatest) const {
+    if (stage_ == Stage::final) {
+        throw DesignError("a final conductor cannot be made final again");
+    }
+    Strung f = *this;
+    double creep = conductor_.creep;
+    double set = set_by(greatest);
+    f.stage_ = Stage::final;
+    if (set >= creep) {
+        // the final modulus springs back from the point the first loading reached
+        f.unstressed_ = unstressed_ *
+                        (1 + greatest / (conductor_.initial_modulus * conductor_.area)) /
+                        (1 + greatest / (conductor_.modulus * conductor_.area));
+    } else {
+        f.unstressed_ = unstressed_ * (1 + creep);
+    }
+    return f;
+}
+
 double Strung::stretched(double average_tension, double temperature) const {
-    double ea = conductor_.modulus * conductor_.area;
+    double modulus = stage_ == Stage::initial ? conductor_.initial_modulus : conductor_.modulus;
+    double ea = modulus * conductor_.area;
     double thermal = conductor_.expansion * (temperature - reference_temperature);
     return (1 + thermal) * (1 + average_tension / ea);
 }

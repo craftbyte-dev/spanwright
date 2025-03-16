@@ -26,42 +26,79 @@ TEST_CASE("the strung state comes first and gives its own tension back") {
     REQUIRE(st.cases.size() == 4);
     const sw::Case& strung = st.cases[0];
     CHECK(strung.weather.name == "strung");
-    CHECK_THAT(strung.horizontal, WithinRel(28000, 1e-10));
+    CHECK(&st.find("strung") == &strung);
+    CHECK_THAT(strung.initial.horizontal, WithinRel(28000, 1e-10));
     CHECK_THAT(strung.load.resultant, WithinRel(sw::find_conductor("Drake").weight(), 1e-12));
     CHECK_THAT(st.section.ruling(), WithinAbs(335.0177, 1e-4));
+    CHECK(st.initial.stage() == sw::Stage::initial);
+    CHECK(st.final.stage() == sw::Stage::final);
+    CHECK_THROWS_WITH(st.find("blizzard"), "no weather case blizzard");
 }
 
 TEST_CASE("each case changes state on the ruling span and hangs every span at its tension") {
     sw::SagTension st = sw::sag_tension(kettle());
-    const sw::Conductor& drake = st.strung.conductor();
+    for (const sw::Case& c : st.cases) {
+        for (const sw::Hang* h : {&c.initial, &c.final}) {
+            INFO(c.weather.name);
+            REQUIRE(h->sags.size() == 3);
+            CHECK(h->sags[0] < h->sags[1]);
+            CHECK(h->sags[1] < h->sags[2]);
+            CHECK(h->ruling_sag > h->sags[1]);
+            CHECK(h->ruling_sag < h->sags[2]);
+            CHECK(h->greatest > h->horizontal);
+            CHECK(h->average > h->horizontal);
+            CHECK(h->average < h->greatest);
+            // the greatest tension is at the supports of the longest span, level here
+            sw::catenary::Curve longest({400, 0}, h->horizontal, c.load.resultant);
+            CHECK_THAT(h->greatest, WithinRel(longest.near_tension(), 1e-12));
+        }
+        CHECK_THAT(st.initial.horizontal(c.load.resultant, c.weather.temperature),
+                   WithinRel(c.initial.horizontal, 1e-12));
+        CHECK_THAT(st.final.horizontal(c.load.resultant, c.weather.temperature),
+                   WithinRel(c.final.horizontal, 1e-12));
+    }
+    const auto& heavy = st.find("heavy");
+    const auto& hot = st.find("hot");
+    const auto& cold = st.find("cold");
+    CHECK(heavy.initial.horizontal > cold.initial.horizontal);
+    CHECK(cold.initial.horizontal > st.cases[0].initial.horizontal);
+    CHECK(hot.initial.horizontal < st.cases[0].initial.horizontal);
+    CHECK(hot.initial.ruling_sag > st.cases[0].initial.ruling_sag);
+}
+
+TEST_CASE("a final conductor is longer, so it hangs slacker and lower in every case") {
+    sw::SagTension st = sw::sag_tension(kettle());
+    CHECK(st.final.unstressed() > st.initial.unstressed());
     for (const sw::Case& c : st.cases) {
         INFO(c.weather.name);
-        REQUIRE(c.sags.size() == 3);
-        CHECK(c.sags[0] < c.sags[1]);
-        CHECK(c.sags[1] < c.sags[2]);
-        CHECK(c.ruling_sag > c.sags[1]);
-        CHECK(c.ruling_sag < c.sags[2]);
-        CHECK(c.greatest > c.horizontal);
-        CHECK_THAT(st.strung.horizontal(c.load.resultant, c.weather.temperature),
-                   WithinRel(c.horizontal, 1e-12));
-        // the greatest tension is at the supports of the longest span, level here
-        sw::catenary::Curve longest({400, 0}, c.horizontal, c.load.resultant);
-        CHECK_THAT(c.greatest, WithinRel(longest.near_tension(), 1e-12));
-        CHECK_THAT(c.share(drake), WithinRel(c.greatest / 140100, 1e-12));
+        CHECK(c.final.horizontal < c.initial.horizontal);
+        CHECK(c.final.ruling_sag > c.initial.ruling_sag);
     }
-    const auto& heavy = st.cases[1];
-    const auto& hot = st.cases[2];
-    const auto& cold = st.cases[3];
-    CHECK(heavy.horizontal > cold.horizontal);
-    CHECK(cold.horizontal > st.cases[0].horizontal);
-    CHECK(hot.horizontal < st.cases[0].horizontal);
-    CHECK(hot.ruling_sag > st.cases[0].ruling_sag);
+}
+
+TEST_CASE("a conductor is made final by the longer of its creep and its worst load's stretch") {
+    const sw::Conductor& d = sw::find_conductor("Drake");
+    sw::Strung s(d, {300, 0}, 28000, d.weight(), 15);
+    // the stretch at a tension is the gap between the first loading and the final modulus
+    double t = 90000;
+    double set = t / (d.initial_modulus * d.area) - t / (d.modulus * d.area);
+    CHECK_THAT(s.set_by(t), WithinRel(set, 1e-12));
+    CHECK(set > d.creep);
+    sw::Strung stretched = s.final(t);
+    CHECK_THAT(stretched.unstressed() / s.unstressed(), WithinRel(1 + set, 2e-4));
+    // a light worst load leaves only the creep
+    sw::Strung crept = s.final(5000);
+    CHECK(s.set_by(5000) < d.creep);
+    CHECK_THAT(crept.unstressed(), WithinRel(s.unstressed() * (1 + d.creep), 1e-12));
+    // at the worst tension the final conductor springs back to where the first loading took it
+    CHECK_THAT(stretched.stretched(t, 15) * stretched.unstressed(),
+               WithinRel(s.stretched(t, 15) * s.unstressed(), 1e-12));
+    CHECK_THROWS_AS(crept.final(t), sw::DesignError);
+    CHECK_THROWS_AS(s.set_by(-1), sw::DesignError);
 }
 
 TEST_CASE("a weather case that cannot be is refused as it is worked") {
-    sw::SagTension st = sw::sag_tension(kettle());
-    sw::Weather bad;
-    bad.name = "bad";
-    bad.ice = -1;
-    CHECK_THROWS_AS(sw::work_case(st.section, st.strung, bad), sw::DesignError);
+    sw::Line l = kettle();
+    l.weather[0].ice = -1;
+    CHECK_THROWS_AS(sw::sag_tension(l), sw::DesignError);
 }

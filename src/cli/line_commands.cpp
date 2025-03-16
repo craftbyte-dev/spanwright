@@ -26,7 +26,7 @@ int sag_command(Args& args, Streams& io) {
     SagTension st = sag_tension(line);
     const Section& s = st.section;
     io.out << line.name << ": " << line.conductor.title() << " strung to "
-           << show(st.cases.front().horizontal, Kind::force) << " at "
+           << show(st.cases.front().initial.horizontal, Kind::force) << " at "
            << show(line.stringing.temperature, Kind::temperature)
            << (line.stringing.horizontal > 0 ? "" : ", the most its limits allow") << "\n"
            << "ruling span " << show(s.ruling(), Kind::length) << " over " << s.spans().size()
@@ -34,16 +34,20 @@ int sag_command(Args& args, Streams& io) {
            << "\n\n";
     text::Table t({"case", unit_of(Kind::temperature), "ice " + thin_unit(),
                    heading("wind", Kind::pressure), heading("load", Kind::load),
-                   heading("H", Kind::force), heading("greatest", Kind::force), "RTS %",
-                   heading("sag", Kind::length)});
+                   heading("H", Kind::force), "final", heading("greatest", Kind::force), "RTS %",
+                   heading("sag", Kind::length), "final"});
     for (const Case& c : st.cases) {
         t.row({c.weather.name, figure(c.weather.temperature, Kind::temperature),
                thin(c.weather.ice), figure(c.weather.wind, Kind::pressure),
-               figure(c.load.resultant, Kind::load), figure(c.horizontal, Kind::force),
-               figure(c.greatest, Kind::force), text::fixed(100 * c.share(line.conductor), 1),
-               figure(c.ruling_sag, Kind::length)});
+               figure(c.load.resultant, Kind::load), figure(c.initial.horizontal, Kind::force),
+               figure(c.final.horizontal, Kind::force), figure(c.initial.greatest, Kind::force),
+               text::fixed(100 * c.initial.greatest / line.conductor.strength, 1),
+               figure(c.initial.ruling_sag, Kind::length),
+               figure(c.final.ruling_sag, Kind::length)});
     }
-    io.out << t.str() << "\n";
+    io.out << t.str()
+           << "new and final, once the conductor has crept or been stretched by its worst "
+              "load\n\n";
     std::vector<std::string> head{"span", heading("length", Kind::length)};
     for (const Case& c : st.cases) {
         head.push_back(c.weather.name);
@@ -53,11 +57,11 @@ int sag_command(Args& args, Streams& io) {
         std::vector<std::string> row{std::to_string(i + 1),
                                      figure(s.spans()[i].length, Kind::length)};
         for (const Case& c : st.cases) {
-            row.push_back(figure(c.sags[i], Kind::length));
+            row.push_back(figure(c.final.sags[i], Kind::length));
         }
         spans.row(row);
     }
-    io.out << spans.str() << "sags in " << unit_of(Kind::length) << "\n";
+    io.out << spans.str() << "final sags in " << unit_of(Kind::length) << "\n";
     return ok;
 }
 
@@ -71,13 +75,14 @@ int design_command(Args& args, Streams& io) {
         {"case", "limit", heading("allowed", Kind::force), heading("strung to", Kind::force), ""});
     for (std::size_t i = 0; i < d.allowances.size(); ++i) {
         const Allowance& a = d.allowances[i];
-        t.row({a.limit.weather, a.limit.written, figure(a.allowed, Kind::force),
-               figure(a.stringing, Kind::force), i == d.governing ? "governs" : ""});
+        t.row({a.limit.weather + (a.limit.final ? " final" : ""), a.limit.written,
+               figure(a.allowed, Kind::force), figure(a.stringing, Kind::force),
+               i == d.governing ? "governs" : ""});
     }
     const Allowance& g = d.allowances[d.governing];
     io.out << t.str() << "\nthe limits allow stringing to " << show(g.stringing, Kind::force)
            << " at " << show(line.stringing.temperature, Kind::temperature) << ", set by "
-           << g.limit.weather << "\n";
+           << g.limit.weather << (g.limit.final ? " final" : "") << "\n";
     if (line.stringing.horizontal == 0) {
         return ok;
     }
@@ -92,13 +97,11 @@ int design_command(Args& args, Streams& io) {
     std::string over;
     for (const Allowance& a : d.allowances) {
         if (given > a.stringing) {
-            for (const Case& c : st.cases) {
-                if (c.weather.name == a.limit.weather) {
-                    over += std::string(over.empty() ? " " : "; ") + a.limit.weather + ": " +
-                            show(c.greatest, Kind::force) + " against " +
-                            show(a.allowed, Kind::force) + " allowed";
-                }
-            }
+            const Case& c = st.find(a.limit.weather);
+            double got = c.at(a.limit.final ? Stage::final : Stage::initial).greatest;
+            over += std::string(over.empty() ? " " : "; ") + a.limit.weather +
+                    (a.limit.final ? " final" : "") + ": " + show(got, Kind::force) + " against " +
+                    show(a.allowed, Kind::force) + " allowed";
         }
     }
     io.out << over << "\n";

@@ -65,6 +65,8 @@ TEST_CASE("a conductor of its own, from a library one or from nothing") {
         "hot resistance = 0.0880 ohm/km at 80 C\n");
     CHECK(l.conductor.name == "Drake, restrung");
     CHECK_THAT(l.conductor.modulus, WithinAbs(70e9, 1));
+    CHECK_THAT(l.conductor.initial_modulus, WithinAbs(0.82 * 70e9, 1));
+    CHECK_THAT(l.conductor.creep, WithinAbs(0.00045, 1e-15));
     CHECK_THAT(l.conductor.hot_resistance, WithinAbs(8.8e-5, 1e-15));
     CHECK_THAT(l.conductor.hot_temperature, WithinAbs(80, 1e-12));
     CHECK_THAT(l.conductor.diameter, WithinAbs(0.02814, 1e-12));
@@ -78,6 +80,12 @@ TEST_CASE("a conductor of its own, from a library one or from nothing") {
     CHECK(own.conductor.title() == "ACSR Raven");
     CHECK_THAT(own.conductor.area, WithinAbs(62.4e-6, 1e-15));
     CHECK_THAT(own.conductor.expansion, WithinAbs(19.1e-6, 1e-15));
+    CHECK_THAT(own.conductor.creep, WithinAbs(sw::ten_year_creep(sw::Family::acsr), 1e-15));
+    sw::Line set = sw::parse_line(
+        "[line]\nspans = 300\n[stringing]\ntension = 20 kN\n"
+        "[conductor]\nbase = Arbutus\ninitial modulus = 40 GPa\ncreep = 0.001\n");
+    CHECK_THAT(set.conductor.initial_modulus, WithinAbs(40e9, 1));
+    CHECK_THAT(set.conductor.creep, WithinAbs(0.001, 1e-15));
 }
 
 TEST_CASE("a weather case may start from a district and change it") {
@@ -138,6 +146,12 @@ TEST_CASE("a conductor of its own is checked as it is read") {
           "line 7: resistance: \"warm\" is not a temperature");
     CHECK(message(head + "base = Drake\nmass = heavy\n") ==
           "line 7: mass: \"heavy\" is not a mass per length");
+    CHECK(message(head + "base = Drake\ncreep = slow\n") == "line 7: creep is a strain, as 0.0005");
+    CHECK(message(head + "base = Drake\ninitial modulus = 90 GPa\n") ==
+          "line 5: ACSR Drake: its initial modulus must be above nothing and no more than its "
+          "final modulus");
+    CHECK(message(head + "base = Drake\ncreep = 0.01\n") ==
+          "line 5: ACSR Drake: its creep must be a strain from nothing to under 0.005");
     CHECK(message(head + "name = Thing\n") ==
           "line 5: ACSR Thing: a conductor needs an area and a diameter greater than nothing");
     CHECK(message(head + "base = Drake\ncolour = black\n")

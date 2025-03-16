@@ -28,15 +28,21 @@ TEST_CASE("the least of what the limits allow governs, and meets its limit exact
     CHECK(d.allowances[2].limit.weather == "strung");
     CHECK_THAT(d.allowances[0].allowed, WithinRel(0.5 * 86700, 1e-12));
     CHECK_THAT(d.stringing(), WithinAbs(17300, 10));
+    sw::Line final = sw::parse_line(marsh("heavy = 50%\nstrung final = 16%\n"));
+    sw::Design f = sw::design(final);
+    CHECK(f.allowances[1].limit.final);
+    CHECK(f.governing == 1);
+    sw::SagTension fst = sw::sag_tension(final);
+    CHECK_THAT(fst.cases[0].final.greatest, WithinRel(0.16 * 86700, 1e-9));
     for (const sw::Allowance& a : d.allowances) {
         CHECK(a.stringing >= d.stringing());
     }
     // strung at what governs, the governing case reaches its limit and the others stay under
     sw::SagTension st = sw::sag_tension(line);
-    CHECK_THAT(st.cases[0].horizontal, WithinRel(d.stringing(), 1e-12));
-    CHECK_THAT(st.cases[0].greatest, WithinRel(0.2 * 86700, 1e-9));
-    CHECK(st.cases[1].greatest < 0.5 * 86700);
-    CHECK(st.cases[2].greatest < 0.333 * 86700);
+    CHECK_THAT(st.cases[0].initial.horizontal, WithinRel(d.stringing(), 1e-12));
+    CHECK_THAT(st.cases[0].initial.greatest, WithinRel(0.2 * 86700, 1e-9));
+    CHECK(st.cases[1].initial.greatest < 0.5 * 86700);
+    CHECK(st.cases[2].initial.greatest < 0.333 * 86700);
 }
 
 TEST_CASE("each limit's own stringing brings its case to the limit") {
@@ -48,7 +54,7 @@ TEST_CASE("each limit's own stringing brings its case to the limit") {
         at.stringing.horizontal = d.allowances[i].stringing;
         sw::SagTension st = sw::sag_tension(at);
         INFO(d.allowances[i].limit.weather);
-        CHECK_THAT(st.cases[i + 1].greatest, WithinRel(d.allowances[i].allowed, 1e-9));
+        CHECK_THAT(st.cases[i + 1].initial.greatest, WithinRel(d.allowances[i].allowed, 1e-9));
     }
 }
 

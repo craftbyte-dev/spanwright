@@ -19,6 +19,12 @@ enum class Family {
 /// The name a family is written with, as "ACSR".
 std::string_view family_name(Family f);
 
+/// The initial modulus of a family's conductors as a share of their final modulus.
+double initial_ratio(Family f);
+
+/// The strain ten years of creep at an everyday tension add to a family's conductors.
+double ten_year_creep(Family f);
+
 /// A bare stranded conductor, every figure in SI.
 struct Conductor {
     /// The code word, as Drake.
@@ -36,6 +42,11 @@ struct Conductor {
     double strength = 0;
     /// The final modulus of elasticity, pascals, for a conductor that has been loaded and let go.
     double modulus = 0;
+    /// The secant modulus of the first loading, pascals: a new conductor's strands settle onto
+    /// each other as it is first pulled, so it stretches more than it springs back.
+    double initial_modulus = 0;
+    /// The strain ten years of creep at an everyday tension add to the conductor's length.
+    double creep = 0;
     /// The coefficient of thermal expansion, per degree.
     double expansion = 0;
     /// The AC resistance per metre at two temperatures, from which it is drawn in a line.

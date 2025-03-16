@@ -13,10 +13,16 @@ using Catch::Matchers::WithinRel;
 using sw::catenary::Span;
 
 // A Drake strung at 28 kN horizontal at 15 C across a level 300 m span. The other states were
-// worked separately by bisecting the same length balance.
+// worked separately by bisecting the same length balance with one modulus, so the Drake here
+// springs along its final modulus from the start.
 namespace {
 const sw::Conductor& drake() {
-    return sw::find_conductor("Drake");
+    static const sw::Conductor linear = [] {
+        sw::Conductor c = sw::find_conductor("Drake");
+        c.initial_modulus = c.modulus;
+        return c;
+    }();
+    return linear;
 }
 sw::Strung strung() {
     return sw::Strung(drake(), {300, 0}, 28000, drake().weight(), 15);
@@ -82,6 +88,19 @@ TEST_CASE("the stretch is thermal and elastic together") {
     CHECK_THAT(s.stretched(0, 0), WithinAbs(1, 1e-15));
     CHECK_THAT(s.stretched(ea / 1000, 0), WithinAbs(1.001, 1e-12));
     CHECK_THAT(s.stretched(0, 100), WithinAbs(1 + 18.9e-4, 1e-12));
+}
+
+TEST_CASE("a new conductor stretches along its softer first loading curve") {
+    const sw::Conductor& stock = sw::find_conductor("Drake");
+    sw::Strung fresh(stock, {300, 0}, 28000, stock.weight(), 15);
+    sw::Strung springy = strung();
+    CHECK(fresh.stage() == sw::Stage::initial);
+    CHECK(fresh.unstressed() < springy.unstressed());
+    // so the same cold pulls it up less, and the same heat lets it down less
+    CHECK(fresh.horizontal(stock.weight(), -20) < springy.horizontal(stock.weight(), -20));
+    CHECK(fresh.horizontal(stock.weight(), 75) > springy.horizontal(stock.weight(), 75));
+    double ea = stock.initial_modulus * stock.area;
+    CHECK_THAT(fresh.stretched(ea / 1000, 0), WithinAbs(1.001, 1e-12));
 }
 
 TEST_CASE("a state that cannot be is refused") {

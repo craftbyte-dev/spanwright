@@ -27,6 +27,8 @@ Conductor make(const char* name, Family f, const char* stranding, double area_mm
     c.mass = kg_per_m;
     c.strength = strength_kn * kn;
     c.modulus = modulus_gpa * gpa;
+    c.initial_modulus = initial_ratio(f) * c.modulus;
+    c.creep = ten_year_creep(f);
     c.expansion = expansion_e6 * 1e-6;
     c.cool_resistance = r25_ohm_km * per_km;
     c.hot_resistance = r75_ohm_km * per_km;
@@ -69,6 +71,32 @@ std::string_view family_name(Family f) {
     return "conductor";
 }
 
+double initial_ratio(Family f) {
+    // the first loading's secant modulus at about a third of the rated strength, against the
+    // final modulus, as the makers' stress strain tests give it for each family
+    switch (f) {
+        case Family::acsr:
+            return 0.82;
+        case Family::aac:
+            return 0.78;
+        case Family::aaac:
+            return 0.80;
+    }
+    return 1;
+}
+
+double ten_year_creep(Family f) {
+    switch (f) {
+        case Family::acsr:
+            return 0.00045;
+        case Family::aac:
+            return 0.00080;
+        case Family::aaac:
+            return 0.00070;
+    }
+    return 0;
+}
+
 double Conductor::weight() const {
     return mass * units::gravity;
 }
@@ -94,6 +122,12 @@ void Conductor::check() const {
     }
     if (!positive(mass) || !positive(strength) || !positive(modulus)) {
         refuse("a conductor needs a mass, a strength and a modulus greater than nothing");
+    }
+    if (!(initial_modulus > 0) || initial_modulus > modulus) {
+        refuse("its initial modulus must be above nothing and no more than its final modulus");
+    }
+    if (!(creep >= 0 && creep < 0.005)) {
+        refuse("its creep must be a strain from nothing to under 0.005");
     }
     if (!(expansion > 0 && expansion < 1e-4)) {
         refuse("its thermal expansion must be above nothing and below 100e-6 per degree");
