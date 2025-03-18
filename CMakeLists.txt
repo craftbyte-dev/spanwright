@@ -23,6 +23,7 @@ add_library(spanwright_core
   src/conductor.cpp
   src/design.cpp
   src/ini.cpp
+  src/json.cpp
   src/line.cpp
   src/loading.cpp
   src/sagtension.cpp

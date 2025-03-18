@@ -94,3 +94,34 @@ TEST_CASE("a tension of the file's own is checked against its limits") {
     CHECK(none.err ==
           "spanwright design: the line has no limits to find its stringing tension by\n");
 }
+
+TEST_CASE("the sag table as JSON, in SI with the unit in every key") {
+    auto r = run({"sag", example("kettle-creek.ini"), "--json", "--us"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out.starts_with("{\n  \"generator\": \"spanwright "));
+    CHECK(has(r.out,
+              "  \"kind\": \"sag\",\n  \"line\": \"Kettle Creek tap\",\n"
+              "  \"conductor\": \"ACSR Drake\",\n  \"rated_strength_n\": 140100.0,\n"));
+    CHECK(
+        has(r.out, "  \"stringing_horizontal_n\": 28000.0,\n  \"ruling_span_m\": 313.4432528,\n"));
+    CHECK(has(r.out,
+              "      \"name\": \"heavy\",\n      \"temperature_c\": -17.77777778,\n"
+              "      \"ice_m\": 0.0127,\n"));
+    CHECK(has(r.out, "\"sags_m\": [\n"));
+}
+
+TEST_CASE("the design as JSON, and whether the file's tension is within it") {
+    auto r = run({"design", example("marsh-road.ini"), "--json"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(has(r.out,
+              "      \"case\": \"strung\",\n      \"final\": true,\n      \"limit\": \"16%\",\n"
+              "      \"allowed_n\": 13872.0,\n"));
+    CHECK(has(r.out, "      \"governs\": true\n"));
+    CHECK_FALSE(has(r.out, "given_stringing_n"));
+    std::string kettle =
+        "[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n"
+        "[weather heavy]\ndistrict = heavy\n[limits]\nheavy = 35%\n";
+    auto over = run({"design", cli_test::scratch("over-json.ini", kettle), "--json"});
+    CHECK(over.status == sw::cli::findings);
+    CHECK(has(over.out, "  \"given_stringing_n\": 28000.0,\n  \"within_limits\": false\n}\n"));
+}

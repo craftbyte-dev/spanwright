@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "args.hpp"
+#include "spanwright/json.hpp"
 #include "spanwright/line.hpp"
 
 namespace sw::cli {
@@ -27,6 +28,10 @@ struct Command {
 
 /// The line a command works on, from the file named on the command line.
 Line load_line(Args& args);
+
+/// A JSON object that says what wrote it, for every document a command prints. Quantities in
+/// documents are always SI, and each key names its unit.
+json::Value document(const std::string& kind);
 
 /// A thin length, as ice or a conductor's diameter, in mm or in, without its unit.
 std::string thin(double metres);

@@ -17,6 +17,7 @@ add_executable(spanwright_tests
   conductor_test.cpp
   design_test.cpp
   ini_test.cpp
+  json_test.cpp
   line_test.cpp
   loading_test.cpp
   sagtension_test.cpp

@@ -29,7 +29,7 @@ constexpr std::array<Command, 6> commands{{
      "Converts between the units line files take: lengths, areas, forces, loads, pressures,\n"
      "temperatures, speeds, angles, masses per length, currents, resistances and times.",
      convert_command},
-    {"design", "the stringing tension a line's limits allow", "FILE",
+    {"design", "the stringing tension a line's limits allow", "FILE [--json]",
      "For each limit of the file's [limits], the tension it allows and the horizontal stringing\n"
      "tension at which its weather case reaches it; the least of them governs. When the file "
      "strings\n"
@@ -40,7 +40,7 @@ constexpr std::array<Command, 6> commands{{
      "Lists the heavy, medium and light districts with their temperature, radial ice, wind\n"
      "pressure and the constant added to the resultant load.",
      districts_command},
-    {"sag", "the sags and tensions of a line in each weather case", "FILE",
+    {"sag", "the sags and tensions of a line in each weather case", "FILE [--json]",
      "Strings the line's conductor across the ruling span of its section at the stringing tension\n"
      "and works out each weather case of the file: the load per metre, the horizontal tension, "
      "the\n"

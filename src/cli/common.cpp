@@ -1,11 +1,18 @@
 #include "commands.hpp"
 #include "spanwright/text.hpp"
+#include "spanwright/version.hpp"
 
 namespace sw::cli {
 
 Line load_line(Args& args) {
     std::vector<std::string> words = args.finish(1, 1);
     return read_line(words.front());
+}
+
+json::Value document(const std::string& kind) {
+    json::Value v = json::Value::object();
+    v.put("generator", std::string("spanwright ") + version).put("kind", kind);
+    return v;
 }
 
 std::string thin(double metres) {
