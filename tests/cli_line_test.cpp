@@ -125,3 +125,43 @@ TEST_CASE("the design as JSON, and whether the file's tension is within it") {
     CHECK(over.status == sw::cli::findings);
     CHECK(has(over.out, "  \"given_stringing_n\": 28000.0,\n  \"within_limits\": false\n}\n"));
 }
+
+TEST_CASE("the stringing chart a crew sags the Kettle Creek tap by") {
+    auto r =
+        run({"chart", example("kettle-creek.ini"), "--from", "0", "--to", "30", "--step", "10"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out ==
+          "Kettle Creek tap: ACSR Drake, new, bare and in still air\n"
+          "ruling span 313.44 m; sags in m for each span\n\n"
+          "   C   H kN  ruling m     1     2     3     4     5\n"
+          " 0.0  30.38      6.46  4.72  6.11  7.20  5.53  8.14\n"
+          "10.0  28.75      6.82  4.99  6.46  7.61  5.84  8.61\n"
+          "20.0  27.29      7.19  5.25  6.81  8.02  6.15  9.07\n"
+          "30.0  25.99      7.55  5.52  7.15  8.42  6.46  9.52\n");
+    auto whole = run({"chart", example("kettle-creek.ini")});
+    CHECK(has(whole.out, "\n-20.0  "));
+    CHECK(has(whole.out, "\n 50.0  23.78"));
+}
+
+TEST_CASE("a final chart in Fahrenheit steps, for a spreadsheet") {
+    auto r = run({"chart", example("kettle-creek.ini"), "--us", "--from", "0F", "--to", "100F",
+                  "--step", "25F", "--final", "--csv"});
+    CHECK(r.out ==
+          "temperature F,H lb,ruling ft,span 1 ft,span 2 ft,span 3 ft,span 4 ft,span 5 ft\n"
+          "0.0,7003,20.66,15.10,19.56,23.04,17.68,26.06\n"
+          "25.0,6450,22.43,16.40,21.24,25.02,19.20,28.30\n"
+          "50.0,5987,24.17,17.67,22.89,26.96,20.69,30.49\n"
+          "75.0,5596,25.87,18.91,24.49,28.85,22.14,32.63\n"
+          "100.0,5262,27.51,20.10,26.04,30.68,23.54,34.70\n");
+}
+
+TEST_CASE("a chart asked for wrongly") {
+    auto k = example("kettle-creek.ini");
+    auto back = run({"chart", k, "--from", "40", "--to", "0"});
+    CHECK(back.status == sw::cli::failed);
+    CHECK(back.err == "spanwright chart: a chart runs from a colder temperature to a warmer one\n");
+    CHECK(run({"chart", k, "--step", "warm"})
+              .err.starts_with("spanwright chart: --step: \"warm\" is not a temperature\n"));
+    CHECK(run({"chart", k, "--step", "0.01"}).status == sw::cli::failed);
+    CHECK(run({"chart", k, "--from", "cold"}).status == sw::cli::usage);
+}

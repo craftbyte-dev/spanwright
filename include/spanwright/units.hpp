@@ -29,6 +29,10 @@ enum class Kind {
 /// kind.
 double parse(std::string_view text, Kind kind);
 
+/// A difference of temperature, in degrees Celsius: 10 F is 5.6 degrees, not -12.2 C. A bare
+/// number is in degrees Celsius, and C and K are the same size of degree.
+double temperature_difference(std::string_view text);
+
 /// Whether a unit is one a kind may be written in, as "kcmil" for an area.
 bool knows(std::string_view unit, Kind kind);
 

@@ -135,3 +135,12 @@ TEST_CASE("quantities are shown in SI unless US units are asked for") {
     CHECK(u::show(1052.4, Kind::current) == "1052 A");
     CHECK(u::show(900, Kind::time) == "900.0 s");
 }
+
+TEST_CASE("a difference of temperature has no offset") {
+    CHECK_THAT(u::temperature_difference("10 F"), WithinAbs(50.0 / 9, 1e-12));
+    CHECK_THAT(u::temperature_difference("5C"), WithinAbs(5, 1e-12));
+    CHECK_THAT(u::temperature_difference("5 K"), WithinAbs(5, 1e-12));
+    CHECK_THAT(u::temperature_difference("2.5"), WithinAbs(2.5, 1e-12));
+    CHECK_THAT(u::temperature_difference("-18F"), WithinAbs(-10, 1e-12));
+    CHECK_THROWS_AS(u::temperature_difference("warm"), sw::InputError);
+}

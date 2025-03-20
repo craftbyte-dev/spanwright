@@ -20,6 +20,7 @@ include(GNUInstallDirs)
 
 add_library(spanwright_core
   src/catenary.cpp
+  src/chart.cpp
   src/conductor.cpp
   src/design.cpp
   src/ini.cpp

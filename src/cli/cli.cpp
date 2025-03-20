@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 6> commands{{
+constexpr std::array<Command, 7> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -20,6 +20,16 @@ constexpr std::array<Command, 6> commands{{
      "each support, and says when a support is pulled up; given a --sag at midspan, works out the\n"
      "tension first.",
      catenary_command},
+    {"chart", "the stringing chart: sags and tension by temperature",
+     "FILE [--from TEMP] [--to TEMP] [--step DIFF] [--final] [--csv]",
+     "Lists the horizontal tension, the ruling span's sag and each span's sag for the bare "
+     "conductor\n"
+     "in still air, from --from to --to, -20 C to 50 C unless given, every --step, 5 degrees "
+     "unless\n"
+     "given. The chart is for the new conductor, as it is strung; --final gives it once it has "
+     "crept.\n"
+     "--csv writes it for a spreadsheet.",
+     chart_command},
     {"conductors", "the conductors spanwright knows by name", "[--family acsr|aac|aaac]",
      "Lists each conductor of the library with its stranding, area, diameter, mass, rated\n"
      "strength, final modulus, thermal expansion and resistance; --family shows one family.",

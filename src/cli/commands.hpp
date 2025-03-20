@@ -40,6 +40,7 @@ std::string thin(double metres);
 std::string thin_unit();
 
 int catenary_command(Args& args, Streams& io);
+int chart_command(Args& args, Streams& io);
 int conductors_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
 int design_command(Args& args, Streams& io);

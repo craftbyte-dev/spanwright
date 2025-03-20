@@ -1,8 +1,10 @@
 #include <string>
 
 #include "commands.hpp"
+#include "spanwright/chart.hpp"
 #include "spanwright/cli.hpp"
 #include "spanwright/design.hpp"
+#include "spanwright/error.hpp"
 #include "spanwright/sagtension.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/units.hpp"
@@ -109,6 +111,68 @@ int sag_command(Args& args, Streams& io) {
         spans.row(row);
     }
     io.out << spans.str() << "final sags in " << unit_of(Kind::length) << "\n";
+    return ok;
+}
+
+int chart_command(Args& args, Streams& io) {
+    ChartRange range;
+    range.from = args.quantity("from", Kind::temperature).value_or(range.from);
+    range.to = args.quantity("to", Kind::temperature).value_or(range.to);
+    if (auto step = args.option("step")) {
+        try {
+            range.step = units::temperature_difference(*step);
+        } catch (const InputError& e) {
+            throw UsageError("--step: " + e.detail());
+        }
+    }
+    bool final = args.flag("final");
+    bool csv = args.flag("csv");
+    Line line = load_line(args);
+    SagTension st = sag_tension(line);
+    auto rows = stringing_chart(st, range, final ? Stage::final : Stage::initial);
+    std::vector<std::string> head{unit_of(Kind::temperature), heading("H", Kind::force),
+                                  heading("ruling", Kind::length)};
+    for (std::size_t i = 0; i < st.section.spans().size(); ++i) {
+        head.push_back(std::to_string(i + 1));
+    }
+    if (csv) {
+        head[0] = std::string("temperature ") + unit_of(Kind::temperature);
+        for (std::size_t i = 3; i < head.size(); ++i) {
+            head[i] = "span " + head[i] + " " + unit_of(Kind::length);
+        }
+    }
+    text::Table t(head);
+    std::string out;
+    for (const ChartRow& r : rows) {
+        std::vector<std::string> row{figure(r.temperature, Kind::temperature),
+                                     figure(r.hang.horizontal, Kind::force),
+                                     figure(r.hang.ruling_sag, Kind::length)};
+        for (double sag : r.hang.sags) {
+            row.push_back(figure(sag, Kind::length));
+        }
+        if (csv) {
+            std::string joined;
+            for (const std::string& cell : row) {
+                joined += (joined.empty() ? "" : ",") + cell;
+            }
+            out += joined + "\n";
+        } else {
+            t.row(row);
+        }
+    }
+    if (csv) {
+        std::string joined;
+        for (const std::string& cell : head) {
+            joined += (joined.empty() ? "" : ",") + cell;
+        }
+        io.out << joined << "\n" << out;
+        return ok;
+    }
+    io.out << line.name << ": " << line.conductor.title() << (final ? ", final" : ", new")
+           << ", bare and in still air\n"
+           << "ruling span " << show(st.section.ruling(), Kind::length) << "; sags in "
+           << unit_of(Kind::length) << " for each span\n\n"
+           << t.str();
     return ok;
 }
 

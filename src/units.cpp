@@ -190,6 +190,15 @@ double parse(std::string_view text, Kind kind) {
     return value * unit->factor + unit->offset;
 }
 
+double temperature_difference(std::string_view text) {
+    double t = parse(text, Kind::temperature);
+    // a scale's offset belongs to the temperature, not to the size of its degree, so the zero of
+    // the same unit is taken away
+    std::size_t last = text.find_last_of("0123456789.");
+    std::string unit(last == std::string_view::npos ? "" : text.substr(last + 1));
+    return t - parse("0" + unit, Kind::temperature);
+}
+
 bool knows(std::string_view unit, Kind kind) {
     return !squeeze(unit).empty() && find(unit, kind).has_value();
 }
