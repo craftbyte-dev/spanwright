@@ -33,6 +33,30 @@ struct Limit {
     double allowed(const Conductor& c) const { return share > 0 ? share * c.strength : force; }
 };
 
+/// What a structure does with the conductor.
+enum class Hold {
+    /// The conductor hangs from an insulator string that swings along the line, so the horizontal
+    /// tension is the same on both sides.
+    suspension,
+    /// The conductor is pulled to the structure and held there: a tension section ends.
+    dead_end,
+};
+
+/// A pole or tower the conductor is attached to.
+struct Structure {
+    std::string name;
+    /// Where it stands along the line, metres from the line's start.
+    double chainage = 0;
+    /// The ground's elevation at its foot, metres.
+    double ground = 0;
+    /// How far above the ground the conductor is attached, metres.
+    double height = 0;
+    Hold hold = Hold::suspension;
+
+    /// The elevation of the attachment.
+    double attachment() const { return ground + height; }
+};
+
 /// A line as its file describes it: one conductor strung across a tension section, and the
 /// weather it must be worked out in.
 struct Line {
@@ -40,7 +64,10 @@ struct Line {
     Conductor conductor;
     Stringing stringing;
     std::vector<Weather> weather;
+    /// The spans, from the structures when the file gives them.
     std::vector<catenary::Span> spans;
+    /// The structures along the line, in order of chainage; none when the file gives only spans.
+    std::vector<Structure> structures;
     std::vector<Limit> limits;
 
     /// A weather case by name. Throws InputError naming the cases when there is none.
@@ -49,7 +76,11 @@ struct Line {
 
 /// Reads a line file:
 ///
-///     [line]        name, conductor (a library name), spans (lengths, comma separated)
+///     [line]        name, conductor (a library name), spans (lengths, comma separated, when
+///                   the file gives no structures)
+///     [structure NAME] chainage, ground (its elevation), height (of the attachment above the
+///                   ground) and hold (suspension or dead end); the first and last are dead ends
+///                   and those between are suspensions
 ///     [conductor]   base (a library name), then name, family, stranding, area, diameter, mass,
 ///                   strength, modulus, initial modulus, creep, expansion, resistance and hot
 ///                   resistance, each resistance written as "0.0728 ohm/km at 25 C"; taken

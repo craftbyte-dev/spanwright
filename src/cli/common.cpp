@@ -15,6 +15,13 @@ json::Value document(const std::string& kind) {
     return v;
 }
 
+std::string span_name(const Line& line, std::size_t i) {
+    if (line.structures.empty()) {
+        return std::to_string(i + 1);
+    }
+    return line.structures.at(i).name + "-" + line.structures.at(i + 1).name;
+}
+
 std::string thin(double metres) {
     bool si = units::shown() == units::System::si;
     double v = units::express(metres, si ? "mm" : "in", units::Kind::length);

@@ -165,3 +165,17 @@ TEST_CASE("a chart asked for wrongly") {
     CHECK(run({"chart", k, "--step", "0.01"}).status == sw::cli::failed);
     CHECK(run({"chart", k, "--from", "cold"}).status == sw::cli::usage);
 }
+
+TEST_CASE("spans between structures are named by them and show their rise") {
+    auto r = run({"sag", example("ridge-crossing.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(has(r.out, "ruling span 287.02 m over 4 spans, 1148.00 m\n"));
+    CHECK(has(r.out,
+              "span   length m  rise m  strung  heavy    hot\n"
+              "10-11    276.00   20.30    6.11   6.90   8.09\n"
+              "11-12    313.00   28.70    7.88   8.88  10.43\n"
+              "12-13    272.00  -11.10    5.93   6.68   7.84\n"
+              "13-14    287.00  -26.40    6.62   7.47   8.76\n"));
+    CHECK(has(run({"design", example("ridge-crossing.ini")}).out,
+              "the file strings it to 19.00 kN, within every limit\n"));
+}

@@ -33,6 +33,9 @@ Line load_line(Args& args);
 /// documents are always SI, and each key names its unit.
 json::Value document(const std::string& kind);
 
+/// The name of a line's span: its number, or the structures at its ends, as "4-5".
+std::string span_name(const Line& line, std::size_t i);
+
 /// A thin length, as ice or a conductor's diameter, in mm or in, without its unit.
 std::string thin(double metres);
 

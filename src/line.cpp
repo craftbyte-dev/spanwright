@@ -1,5 +1,6 @@
 #include "spanwright/line.hpp"
 
+#include <algorithm>
 #include <fstream>
 #include <optional>
 #include <sstream>
@@ -216,6 +217,74 @@ std::vector<Limit> read_limits(const ini::Section& s, const Line& line) {
     return out;
 }
 
+Structure structure(const ini::Section& s, const std::string& name) {
+    s.only({"chainage", "ground", "height", "hold"});
+    Structure st;
+    st.name = name;
+    for (const char* key : {"chainage", "height"}) {
+        if (!s.has(key)) {
+            throw InputError("structure " + name + " needs its " + key, s.line());
+        }
+    }
+    set(st.chainage, s, "chainage", Kind::length);
+    set(st.ground, s, "ground", Kind::length);
+    set(st.height, s, "height", Kind::length);
+    if (!(st.height > 0)) {
+        throw InputError("height: a conductor is attached above the ground", s.line("height"));
+    }
+    std::string hold = text::lower(s.get("hold", "suspension"));
+    if (hold == "dead end" || hold == "dead-end" || hold == "deadend") {
+        st.hold = Hold::dead_end;
+    } else if (hold != "suspension") {
+        throw InputError("hold is suspension or dead end, not " + s.get("hold"), s.line("hold"));
+    }
+    return st;
+}
+
+/// The spans between structures, in order of chainage, each rising from one attachment to the
+/// next.
+std::vector<catenary::Span> between(std::vector<Structure>& all,
+                                    const std::vector<const ini::Section*>& sections) {
+    std::vector<std::size_t> order(all.size());
+    for (std::size_t i = 0; i < order.size(); ++i) {
+        order[i] = i;
+    }
+    std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+        return all[a].chainage < all[b].chainage;
+    });
+    std::vector<Structure> sorted;
+    for (std::size_t i : order) {
+        if (!sorted.empty() && !(all[i].chainage > sorted.back().chainage)) {
+            throw InputError("structures " + sorted.back().name + " and " + all[i].name +
+                                 " stand at the same chainage",
+                             sections[i]->line("chainage"));
+        }
+        sorted.push_back(all[i]);
+    }
+    if (sorted.size() < 2) {
+        throw InputError("a line of structures needs two of them at least",
+                         sections.front()->line());
+    }
+    for (std::size_t i = 0; i < sorted.size(); ++i) {
+        bool end = i == 0 || i + 1 == sorted.size();
+        if (end != (sorted[i].hold == Hold::dead_end)) {
+            throw InputError(
+                "structure " + sorted[i].name +
+                    (end ? " ends the section, so it is a dead end"
+                         : " stands within the section, so it is a suspension; a line file "
+                           "holds one tension section"),
+                sections[order[i]]->line());
+        }
+    }
+    all = sorted;
+    std::vector<catenary::Span> out;
+    for (std::size_t i = 1; i < all.size(); ++i) {
+        out.push_back(
+            {all[i].chainage - all[i - 1].chainage, all[i].attachment() - all[i - 1].attachment()});
+    }
+    return out;
+}
+
 }  // namespace
 
 const Weather& Line::weather_case(std::string_view wanted) const {
@@ -237,6 +306,7 @@ Line parse_line(std::string_view text) {
     const ini::Section* custom = nullptr;
     bool strung = false;
     const ini::Section* limits = nullptr;
+    std::vector<const ini::Section*> standing;
     for (const ini::Section& s : sections) {
         const std::string& n = s.name();
         if (n == "line" || n == "conductor" || n == "stringing" || n == "limits") {
@@ -262,6 +332,15 @@ Line parse_line(std::string_view text) {
             strung = true;
         } else if (n == "limits") {
             limits = &s;
+        } else if (n.rfind("structure ", 0) == 0) {
+            std::string name(text::trim(n.substr(10)));
+            for (const Structure& st : line.structures) {
+                if (st.name == name) {
+                    throw InputError("structure " + name + " is given twice", s.line());
+                }
+            }
+            line.structures.push_back(structure(s, name));
+            standing.push_back(&s);
         } else if (n.rfind("weather ", 0) == 0) {
             std::string name(text::trim(n.substr(8)));
             for (const Weather& w : line.weather) {
@@ -273,7 +352,7 @@ Line parse_line(std::string_view text) {
         } else {
             throw InputError("no section [" + n +
                                  "]; a line file has [line], [conductor], [stringing], "
-                                 "[limits] and [weather NAME]",
+                                 "[limits], [structure NAME] and [weather NAME]",
                              s.line());
         }
     }
@@ -302,9 +381,16 @@ Line parse_line(std::string_view text) {
         throw InputError("[stringing] needs the tension it is strung to, or [limits] to find it by",
                          head->line());
     }
-    line.spans = spans(*head);
+    if (!line.structures.empty()) {
+        if (head->has("spans")) {
+            throw InputError("give the spans or the structures, not both", head->line("spans"));
+        }
+        line.spans = between(line.structures, standing);
+    } else {
+        line.spans = spans(*head);
+    }
     if (line.spans.empty()) {
-        throw InputError("[line] needs its spans", head->line());
+        throw InputError("[line] needs its spans, or the file its structures", head->line());
     }
     return line;
 }

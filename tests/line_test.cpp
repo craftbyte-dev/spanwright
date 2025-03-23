@@ -115,16 +115,17 @@ TEST_CASE("a mistake in a line file says where it is") {
           "line 7: no loading district arctic; there are heavy, medium and light");
     CHECK(message(base + "[weather ice]\n[weather ice]\n") == "line 7: weather ice is given twice");
     CHECK(message(base + "[stringing]\ntension = 3 kN\n") == "line 6: [stringing] is given twice");
-    CHECK(message(base + "[towers]\n") ==
-          "line 6: no section [towers]; a line file has [line], [conductor], [stringing], [limits] "
-          "and [weather NAME]");
+    CHECK(
+        message(base + "[towers]\n") ==
+        "line 6: no section [towers]; a line file has [line], [conductor], [stringing], [limits], "
+        "[structure NAME] and [weather NAME]");
     CHECK(message("[stringing]\ntension = 3 kN\n") == "a line file needs a [line] section");
     CHECK(message("[line]\nconductor = Drake\nspans = 300\n") ==
           "a line file needs a [stringing] section");
     CHECK(message("[line]\nspans = 300\n[stringing]\ntension = 3 kN\n") ==
           "line 1: [line] needs a conductor");
     CHECK(message("[line]\nconductor = Drake\n[stringing]\ntension = 3 kN\n") ==
-          "line 1: [line] needs its spans");
+          "line 1: [line] needs its spans, or the file its structures");
     CHECK(message("[line]\nconductor = Drake\nspans = 1\n[stringing]\ntemperature = 5\n") ==
           "line 1: [stringing] needs the tension it is strung to, or [limits] to find it by");
     CHECK(message("[line]\nconductor = Drake\nspans = 1\n[stringing]\ntension = 0\n") ==
@@ -175,4 +176,50 @@ TEST_CASE("a weather case not in the file is named among those that are") {
 
 TEST_CASE("a line file that is not there is named") {
     CHECK_THROWS_WITH(sw::read_line("no/such/line.ini"), "no/such/line.ini: cannot read the file");
+}
+
+TEST_CASE("structures give the spans, rising and falling with the ground") {
+    sw::Line l = sw::parse_line(
+        "[line]\nconductor = Drake\n[stringing]\ntension = 28 kN\n"
+        "[structure 3]\nchainage = 600\nground = 212\nheight = 18\n"
+        "[structure 1]\nchainage = 0\nground = 230.5\nheight = 16\nhold = dead end\n"
+        "[structure 4]\nchainage = 920 m\nground = 698 ft\nheight = 20\nhold = Dead-End\n"
+        "[structure 2]\nchainage = 290\nground = 224\nheight = 18\n");
+    REQUIRE(l.structures.size() == 4);
+    CHECK(l.structures[0].name == "1");
+    CHECK(l.structures[3].name == "4");
+    CHECK(l.structures[0].hold == sw::Hold::dead_end);
+    CHECK(l.structures[1].hold == sw::Hold::suspension);
+    CHECK_THAT(l.structures[2].attachment(), WithinAbs(230, 1e-12));
+    REQUIRE(l.spans.size() == 3);
+    CHECK_THAT(l.spans[0].length, WithinAbs(290, 1e-12));
+    CHECK_THAT(l.spans[0].rise, WithinAbs(242 - 246.5, 1e-12));
+    CHECK_THAT(l.spans[1].rise, WithinAbs(-12, 1e-12));
+    CHECK_THAT(l.spans[2].length, WithinAbs(320, 1e-12));
+    CHECK_THAT(l.spans[2].rise, WithinAbs(698 * 0.3048 + 20 - 230, 1e-9));
+}
+
+TEST_CASE("structures that cannot make a section are refused") {
+    std::string head = "[line]\nconductor = Drake\n[stringing]\ntension = 28 kN\n";
+    std::string a = "[structure a]\nchainage = 0\nheight = 15\nhold = dead end\n";
+    std::string b = "[structure b]\nchainage = 300\nheight = 15\nhold = dead end\n";
+    CHECK(message(head + a) == "line 5: a line of structures needs two of them at least");
+    CHECK(message(head + a + "[structure b]\nchainage = 300\nheight = 15\n") ==
+          "line 9: structure b ends the section, so it is a dead end");
+    CHECK(message(head + a + "[structure m]\nchainage = 150\nheight = 15\nhold = dead end\n" + b) ==
+          "line 9: structure m stands within the section, so it is a suspension; a line file "
+          "holds one tension section");
+    CHECK(message(head + a + "[structure b]\nchainage = 0\nheight = 15\nhold = dead end\n") ==
+          "line 10: structures a and b stand at the same chainage");
+    CHECK(message(head + a + a) == "line 9: structure a is given twice");
+    CHECK(message(head + "[structure a]\nheight = 15\n") ==
+          "line 5: structure a needs its chainage");
+    CHECK(message(head + "[structure a]\nchainage = 5\n") ==
+          "line 5: structure a needs its height");
+    CHECK(message(head + "[structure a]\nchainage = 5\nheight = 0\n") ==
+          "line 7: height: a conductor is attached above the ground");
+    CHECK(message(head + "[structure a]\nchainage = 5\nheight = 9\nhold = guyed\n") ==
+          "line 8: hold is suspension or dead end, not guyed");
+    CHECK(message("[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n" + a +
+                  b) == "line 3: give the spans or the structures, not both");
 }

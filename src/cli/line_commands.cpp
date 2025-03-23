@@ -97,14 +97,20 @@ int sag_command(Args& args, Streams& io) {
     io.out << t.str()
            << "new and final, once the conductor has crept or been stretched by its worst "
               "load\n\n";
+    bool standing = !line.structures.empty();
     std::vector<std::string> head{"span", heading("length", Kind::length)};
+    if (standing) {
+        head.push_back(heading("rise", Kind::length));
+    }
     for (const Case& c : st.cases) {
         head.push_back(c.weather.name);
     }
     text::Table spans(head);
     for (std::size_t i = 0; i < s.spans().size(); ++i) {
-        std::vector<std::string> row{std::to_string(i + 1),
-                                     figure(s.spans()[i].length, Kind::length)};
+        std::vector<std::string> row{span_name(line, i), figure(s.spans()[i].length, Kind::length)};
+        if (standing) {
+            row.push_back(figure(s.spans()[i].rise, Kind::length));
+        }
         for (const Case& c : st.cases) {
             row.push_back(figure(c.final.sags[i], Kind::length));
         }
