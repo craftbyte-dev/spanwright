@@ -6,6 +6,7 @@
 
 #include "spanwright/catenary.hpp"
 #include "spanwright/conductor.hpp"
+#include "spanwright/ground.hpp"
 #include "spanwright/loading.hpp"
 
 namespace sw {
@@ -69,6 +70,8 @@ struct Line {
     /// The structures along the line, in order of chainage; none when the file gives only spans.
     std::vector<Structure> structures;
     std::vector<Limit> limits;
+    /// The ground under the line, when the file names a profile.
+    Ground ground;
 
     /// A weather case by name. Throws InputError naming the cases when there is none.
     const Weather& weather_case(std::string_view name) const;
@@ -77,10 +80,10 @@ struct Line {
 /// Reads a line file:
 ///
 ///     [line]        name, conductor (a library name), spans (lengths, comma separated, when
-///                   the file gives no structures)
-///     [structure NAME] chainage, ground (its elevation), height (of the attachment above the
-///                   ground) and hold (suspension or dead end); the first and last are dead ends
-///                   and those between are suspensions
+///                   the file gives no structures), ground (a CSV profile, beside the file)
+///     [structure NAME] chainage, ground (its elevation, from the profile when not given),
+///                   height (of the attachment above the ground) and hold (suspension or dead
+///                   end); the first and last are dead ends and those between are suspensions
 ///     [conductor]   base (a library name), then name, family, stranding, area, diameter, mass,
 ///                   strength, modulus, initial modulus, creep, expansion, resistance and hot
 ///                   resistance, each resistance written as "0.0728 ohm/km at 25 C"; taken
@@ -93,8 +96,9 @@ struct Line {
 ///     [weather NAME] district (heavy, medium or light, to start from), temperature, ice, wind
 ///                   (a pressure), wind speed, constant and ice density
 ///
+/// A ground profile is read from `directory`, the line file's own, unless its path is absolute.
 /// Throws InputError naming the line of anything it cannot read.
-Line parse_line(std::string_view text);
+Line parse_line(std::string_view text, const std::string& directory = "");
 
 /// Reads a line file from disk, an InputError naming the file when it cannot be read.
 Line read_line(const std::string& path);

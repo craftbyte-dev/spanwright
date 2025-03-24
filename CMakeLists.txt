@@ -23,6 +23,7 @@ add_library(spanwright_core
   src/chart.cpp
   src/conductor.cpp
   src/design.cpp
+  src/ground.cpp
   src/ini.cpp
   src/json.cpp
   src/line.cpp

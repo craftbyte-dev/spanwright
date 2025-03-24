@@ -1,5 +1,8 @@
 #include "spanwright/line.hpp"
 
+#include <filesystem>
+#include <fstream>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
@@ -201,17 +204,20 @@ TEST_CASE("structures give the spans, rising and falling with the ground") {
 
 TEST_CASE("structures that cannot make a section are refused") {
     std::string head = "[line]\nconductor = Drake\n[stringing]\ntension = 28 kN\n";
-    std::string a = "[structure a]\nchainage = 0\nheight = 15\nhold = dead end\n";
-    std::string b = "[structure b]\nchainage = 300\nheight = 15\nhold = dead end\n";
+    std::string a = "[structure a]\nchainage = 0\nground = 200\nheight = 15\nhold = dead end\n";
+    std::string b = "[structure b]\nchainage = 300\nground = 200\nheight = 15\nhold = dead end\n";
     CHECK(message(head + a) == "line 5: a line of structures needs two of them at least");
-    CHECK(message(head + a + "[structure b]\nchainage = 300\nheight = 15\n") ==
-          "line 9: structure b ends the section, so it is a dead end");
-    CHECK(message(head + a + "[structure m]\nchainage = 150\nheight = 15\nhold = dead end\n" + b) ==
-          "line 9: structure m stands within the section, so it is a suspension; a line file "
+    CHECK(message(head + a + "[structure b]\nchainage = 300\nground = 200\nheight = 15\n") ==
+          "line 10: structure b ends the section, so it is a dead end");
+    CHECK(message(head + a +
+                  "[structure m]\nchainage = 150\nground = 200\nheight = 15\nhold = dead end\n" +
+                  b) ==
+          "line 10: structure m stands within the section, so it is a suspension; a line file "
           "holds one tension section");
-    CHECK(message(head + a + "[structure b]\nchainage = 0\nheight = 15\nhold = dead end\n") ==
-          "line 10: structures a and b stand at the same chainage");
-    CHECK(message(head + a + a) == "line 9: structure a is given twice");
+    CHECK(message(head + a +
+                  "[structure b]\nchainage = 0\nground = 200\nheight = 15\nhold = dead end\n") ==
+          "line 11: structures a and b stand at the same chainage");
+    CHECK(message(head + a + a) == "line 10: structure a is given twice");
     CHECK(message(head + "[structure a]\nheight = 15\n") ==
           "line 5: structure a needs its chainage");
     CHECK(message(head + "[structure a]\nchainage = 5\n") ==
@@ -222,4 +228,37 @@ TEST_CASE("structures that cannot make a section are refused") {
           "line 8: hold is suspension or dead end, not guyed");
     CHECK(message("[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n" + a +
                   b) == "line 3: give the spans or the structures, not both");
+    CHECK(message(head + "[structure a]\nchainage = 0\nheight = 15\nhold = dead end\n" + b) ==
+          "line 5: structure a needs its ground, or the line a profile");
+}
+
+TEST_CASE("structures stand on the ground profile the line names") {
+    auto dir = std::filesystem::temp_directory_path() / "spanwright-line-ground";
+    std::filesystem::create_directories(dir);
+    std::ofstream(dir / "ground.csv", std::ios::binary)
+        << "# surveyed in feet\nstation (ft),elevation (ft),note\n0,700,road\n500,720,\n"
+           "1000,690,creek\n";
+    std::ofstream(dir / "line.ini", std::ios::binary)
+        << "[line]\nconductor = Drake\nground = ground.csv\n[stringing]\ntension = 28 kN\n"
+           "[structure 1]\nchainage = 10 ft\nheight = 40 ft\nhold = dead end\n"
+           "[structure 2]\nchainage = 990 ft\nground = 689 ft\nheight = 40 ft\n"
+           "hold = dead end\n";
+    sw::Line l = sw::read_line((dir / "line.ini").string());
+    REQUIRE(l.ground.points().size() == 3);
+    CHECK_THAT(l.structures[0].ground, WithinAbs(700.4 * 0.3048, 1e-9));
+    CHECK_THAT(l.structures[1].ground, WithinAbs(689 * 0.3048, 1e-9));
+    std::ofstream(dir / "far.ini", std::ios::binary)
+        << "[line]\nconductor = Drake\nground = ground.csv\n[stringing]\ntension = 28 kN\n"
+           "[structure 1]\nchainage = 10 ft\nheight = 40 ft\nhold = dead end\n"
+           "[structure 2]\nchainage = 1200 ft\nheight = 40 ft\nhold = dead end\n";
+    auto far = (dir / "far.ini").string();
+    CHECK_THROWS_WITH(sw::read_line(far),
+                      far +
+                          ", line 11: structure 2: chainage 365.76 m is off the ground survey, "
+                          "0.00 m to 304.80 m");
+    std::ofstream(dir / "lost.ini", std::ios::binary)
+        << "[line]\nconductor = Drake\nspans = 300\nground = nowhere.csv\n"
+           "[stringing]\ntension = 28 kN\n";
+    CHECK_THROWS_WITH(sw::read_line((dir / "lost.ini").string()),
+                      (dir / "nowhere.csv").string() + ": cannot read the file");
 }

@@ -1,6 +1,8 @@
 #include "spanwright/line.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <optional>
 #include <sstream>
@@ -221,6 +223,8 @@ Structure structure(const ini::Section& s, const std::string& name) {
     s.only({"chainage", "ground", "height", "hold"});
     Structure st;
     st.name = name;
+    // a ground of NaN is taken from the profile
+    st.ground = std::nan("");
     for (const char* key : {"chainage", "height"}) {
         if (!s.has(key)) {
             throw InputError("structure " + name + " needs its " + key, s.line());
@@ -299,7 +303,7 @@ const Weather& Line::weather_case(std::string_view wanted) const {
                      (names.empty() ? "; the line has none" : "; there are " + names));
 }
 
-Line parse_line(std::string_view text) {
+Line parse_line(std::string_view text, const std::string& directory) {
     std::vector<ini::Section> sections = ini::parse(text);
     Line line;
     const ini::Section* head = nullptr;
@@ -317,7 +321,7 @@ Line parse_line(std::string_view text) {
             }
         }
         if (n == "line") {
-            s.only({"name", "conductor", "spans"});
+            s.only({"name", "conductor", "spans", "ground"});
             head = &s;
         } else if (n == "conductor") {
             custom = &s;
@@ -381,6 +385,29 @@ Line parse_line(std::string_view text) {
         throw InputError("[stringing] needs the tension it is strung to, or [limits] to find it by",
                          head->line());
     }
+    if (head->has("ground")) {
+        std::filesystem::path file = head->get("ground");
+        if (file.is_relative() && !directory.empty()) {
+            file = std::filesystem::path(directory) / file;
+        }
+        line.ground = read_ground(file.string());
+    }
+    for (std::size_t i = 0; i < line.structures.size(); ++i) {
+        Structure& st = line.structures[i];
+        if (!std::isnan(st.ground)) {
+            continue;
+        }
+        if (line.ground.empty()) {
+            throw InputError("structure " + st.name + " needs its ground, or the line a profile",
+                             standing[i]->line());
+        }
+        try {
+            st.ground = line.ground.at(st.chainage);
+        } catch (const DesignError& e) {
+            throw InputError("structure " + st.name + ": " + e.what(),
+                             standing[i]->line("chainage"));
+        }
+    }
     if (!line.structures.empty()) {
         if (head->has("spans")) {
             throw InputError("give the spans or the structures, not both", head->line("spans"));
@@ -403,7 +430,7 @@ Line read_line(const std::string& path) {
     std::stringstream text;
     text << file.rdbuf();
     try {
-        return parse_line(text.str());
+        return parse_line(text.str(), std::filesystem::path(path).parent_path().string());
     } catch (const InputError& e) {
         throw e.from(path);
     }
