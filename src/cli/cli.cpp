@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 7> commands{{
+constexpr std::array<Command, 8> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -30,6 +30,12 @@ constexpr std::array<Command, 7> commands{{
      "crept.\n"
      "--csv writes it for a spreadsheet.",
      chart_command},
+    {"clearance", "the lowest the conductor comes to the ground in each span", "FILE [--json]",
+     "Needs the file's structures and ground profile. For each span, finds the lowest the final\n"
+     "conductor comes to the ground in any weather case, a wind's swing taken off its sag, and "
+     "where.\n"
+     "With [clearance] ground in the file, marks each span short of it and exits 3 when any is.",
+     clearance_command},
     {"conductors", "the conductors spanwright knows by name", "[--family acsr|aac|aaac]",
      "Lists each conductor of the library with its stranding, area, diameter, mass, rated\n"
      "strength, final modulus, thermal expansion and resistance; --family shows one family.",

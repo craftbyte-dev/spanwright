@@ -72,6 +72,8 @@ struct Line {
     std::vector<Limit> limits;
     /// The ground under the line, when the file names a profile.
     Ground ground;
+    /// The least the conductor may come to the ground, metres; nothing when the file sets none.
+    double ground_clearance = 0;
 
     /// A weather case by name. Throws InputError naming the cases when there is none.
     const Weather& weather_case(std::string_view name) const;
@@ -93,6 +95,7 @@ struct Line {
 ///     [limits]      a weather case's name, or strung, = the most tension it may cause, as a
 ///                   share of the rated strength, 60%, or a force; the name followed by
 ///                   "final" limits the conductor once it has crept
+///     [clearance]   ground, the least the conductor may come to the ground
 ///     [weather NAME] district (heavy, medium or light, to start from), temperature, ice, wind
 ///                   (a pressure), wind speed, constant and ice density
 ///

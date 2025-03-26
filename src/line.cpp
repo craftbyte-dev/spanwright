@@ -313,7 +313,8 @@ Line parse_line(std::string_view text, const std::string& directory) {
     std::vector<const ini::Section*> standing;
     for (const ini::Section& s : sections) {
         const std::string& n = s.name();
-        if (n == "line" || n == "conductor" || n == "stringing" || n == "limits") {
+        if (n == "line" || n == "conductor" || n == "stringing" || n == "limits" ||
+            n == "clearance") {
             for (const ini::Section& other : sections) {
                 if (&other != &s && other.name() == n) {
                     throw InputError("[" + n + "] is given twice", other.line());
@@ -336,6 +337,12 @@ Line parse_line(std::string_view text, const std::string& directory) {
             strung = true;
         } else if (n == "limits") {
             limits = &s;
+        } else if (n == "clearance") {
+            s.only({"ground"});
+            set(line.ground_clearance, s, "ground", Kind::length);
+            if (!(line.ground_clearance > 0)) {
+                throw InputError("ground: a clearance is more than nothing", s.line("ground"));
+            }
         } else if (n.rfind("structure ", 0) == 0) {
             std::string name(text::trim(n.substr(10)));
             for (const Structure& st : line.structures) {
@@ -356,7 +363,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
         } else {
             throw InputError("no section [" + n +
                                  "]; a line file has [line], [conductor], [stringing], "
-                                 "[limits], [structure NAME] and [weather NAME]",
+                                 "[limits], [clearance], [structure NAME] and [weather NAME]",
                              s.line());
         }
     }

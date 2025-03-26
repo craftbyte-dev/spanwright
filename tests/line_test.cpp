@@ -121,7 +121,7 @@ TEST_CASE("a mistake in a line file says where it is") {
     CHECK(
         message(base + "[towers]\n") ==
         "line 6: no section [towers]; a line file has [line], [conductor], [stringing], [limits], "
-        "[structure NAME] and [weather NAME]");
+        "[clearance], [structure NAME] and [weather NAME]");
     CHECK(message("[stringing]\ntension = 3 kN\n") == "a line file needs a [line] section");
     CHECK(message("[line]\nconductor = Drake\nspans = 300\n") ==
           "a line file needs a [stringing] section");

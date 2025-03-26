@@ -12,7 +12,9 @@ include(Catch)
 add_executable(spanwright_tests
   catenary_test.cpp
   chart_test.cpp
+  clearance_test.cpp
   cli_line_test.cpp
+  cli_profile_test.cpp
   cli_span_test.cpp
   cli_test.cpp
   conductor_test.cpp

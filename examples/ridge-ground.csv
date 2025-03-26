@@ -1,0 +1,25 @@
+# Ground along the Ridge Crossing centreline, surveyed March 2025
+chainage (m),elevation (m),note
+0,214.6,structure 10
+40,216.1,
+95,219.8,fence
+150,224.9,
+210,228.7,
+276,231.8,structure 11
+330,236.0,
+380,241.5,
+430,247.0,tree line
+480,253.5,
+530,258.9,ridge top
+589,262.0,structure 12
+640,259.8,
+700,256.2,
+760,253.9,
+815,251.7,
+861,249.4,structure 13
+900,246.0,
+960,241.8,
+1010,236.7,stream
+1050,233.9,
+1100,229.3,
+1148,226.1,structure 14

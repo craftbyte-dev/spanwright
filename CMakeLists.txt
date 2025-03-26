@@ -21,6 +21,7 @@ include(GNUInstallDirs)
 add_library(spanwright_core
   src/catenary.cpp
   src/chart.cpp
+  src/clearance.cpp
   src/conductor.cpp
   src/design.cpp
   src/ground.cpp
@@ -50,6 +51,7 @@ add_library(spanwright_cli
   src/cli/cli.cpp
   src/cli/common.cpp
   src/cli/line_commands.cpp
+  src/cli/profile_commands.cpp
   src/cli/reference_commands.cpp
   src/cli/span_commands.cpp)
 add_library(spanwright::cli ALIAS spanwright_cli)
