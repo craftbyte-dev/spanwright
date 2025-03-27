@@ -34,7 +34,23 @@ int clearance_command(Args& args, Streams& io) {
         }
         short_of = short_of || (needed > 0 && low[i].clearance() < needed);
     }
+    std::vector<CrossingCheck> over = crossings(line, st);
+    for (const CrossingCheck& c : over) {
+        short_of = short_of || !c.enough();
+    }
     if (as_json) {
+        json::Value crossed = json::Value::array();
+        for (const CrossingCheck& c : over) {
+            crossed.add(json::Value::object()
+                            .put("crossing", c.crossing.name)
+                            .put("case", c.lowest.weather)
+                            .put("chainage_m", c.lowest.chainage)
+                            .put("conductor_m", c.lowest.conductor)
+                            .put("surface_m", c.lowest.ground)
+                            .put("clearance_m", c.lowest.clearance())
+                            .put("needed_m", c.crossing.clearance)
+                            .put("enough", c.enough()));
+        }
         json::Value spans = json::Value::array();
         for (const Lowest& l : low) {
             spans.add(json::Value::object()
@@ -47,7 +63,10 @@ int clearance_command(Args& args, Streams& io) {
                           .put("enough", needed <= 0 || l.clearance() >= needed));
         }
         json::Value doc = document("clearance");
-        doc.put("line", line.name).put("needed_m", needed).put("spans", spans);
+        doc.put("line", line.name)
+            .put("needed_m", needed)
+            .put("spans", spans)
+            .put("crossings", crossed);
         io.out << doc.str();
         return short_of ? findings : ok;
     }
@@ -73,6 +92,19 @@ int clearance_command(Args& args, Streams& io) {
                << (margin >= 0 ? " more than needed" : " less than needed");
     }
     io.out << "\n";
+    if (over.empty()) {
+        return short_of ? findings : ok;
+    }
+    text::Table x({"crossing", "case", heading("at", Kind::length),
+                   heading("conductor", Kind::length), heading("surface", Kind::length),
+                   heading("clearance", Kind::length), heading("needed", Kind::length), ""});
+    for (const CrossingCheck& c : over) {
+        x.row({c.crossing.name, c.lowest.weather, figure(c.lowest.chainage, Kind::length),
+               figure(c.lowest.conductor, Kind::length), figure(c.lowest.ground, Kind::length),
+               figure(c.lowest.clearance(), Kind::length),
+               figure(c.crossing.clearance, Kind::length), c.enough() ? "" : "short"});
+    }
+    io.out << "\n" << x.str();
     return short_of ? findings : ok;
 }
 

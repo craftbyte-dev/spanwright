@@ -17,7 +17,10 @@ TEST_CASE("the Ridge Crossing keeps its clearance over the ridge, narrowly") {
           "11-12  hot    480.00       259.86    253.50         6.36\n"
           "12-13  hot    727.82       265.30    255.13        10.16\n"
           "13-14  hot   1030.12       243.66    235.29         8.37\n\n"
-          "the least is 6.36 m in span 11-12 under hot, 0.26 m more than needed\n");
+          "the least is 6.36 m in span 11-12 under hot, 0.26 m more than needed\n\n"
+          "crossing        case     at m  conductor m  surface m  clearance m  needed m\n"
+          "county road 14  hot    102.00       230.32     220.45         9.87      7.00\n"
+          "Hollow Brook    hot   1016.00       244.74     237.60         7.14      6.50\n");
     auto us = run({"clearance", example("ridge-crossing.ini"), "--us"});
     CHECK(has(us.out, "the least is 20.85 ft in span 11-12 under hot, 0.84 ft more than needed\n"));
 }
@@ -44,6 +47,25 @@ TEST_CASE("a clearance short of what is needed is marked and exits 3") {
               "      \"span\": \"11-12\",\n      \"case\": \"hot\",\n"
               "      \"chainage_m\": 480.0,\n"));
     CHECK(has(json.out, "      \"enough\": false\n"));
+    CHECK(has(json.out, "      \"crossing\": \"Hollow Brook\",\n"));
+    CHECK(has(json.out, "      \"surface_m\": 237.6,\n"));
+}
+
+TEST_CASE("a crossing short of its clearance exits 3 even when the ground is clear") {
+    auto dir = std::filesystem::temp_directory_path() / "spanwright-cli-crossing";
+    std::filesystem::create_directories(dir);
+    std::filesystem::copy_file(example("ridge-ground.csv"), dir / "ridge-ground.csv",
+                               std::filesystem::copy_options::overwrite_existing);
+    std::ifstream in(example("ridge-crossing.ini"), std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    text.replace(text.find("clearance = 6.5 m"), 17, "clearance = 7.5 m");
+    std::ofstream(dir / "line.ini", std::ios::binary) << text;
+    auto r = run({"clearance", (dir / "line.ini").string()});
+    CHECK(r.status == sw::cli::findings);
+    CHECK(has(r.out, "0.26 m more than needed\n"));
+    CHECK(has(
+        r.out,
+        "Hollow Brook    hot   1016.00       244.74     237.60         7.14      7.50  short\n"));
 }
 
 TEST_CASE("a line with no requirement only reports, and one with no ground cannot") {

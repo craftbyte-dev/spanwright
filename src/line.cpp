@@ -245,6 +245,29 @@ Structure structure(const ini::Section& s, const std::string& name) {
     return st;
 }
 
+Crossing crossing(const ini::Section& s, const std::string& name) {
+    s.only({"from", "to", "clearance", "surface"});
+    Crossing c;
+    c.name = name;
+    for (const char* key : {"from", "to", "clearance"}) {
+        if (!s.has(key)) {
+            throw InputError("crossing " + name + " needs its " + key, s.line());
+        }
+    }
+    set(c.from, s, "from", Kind::length);
+    set(c.to, s, "to", Kind::length);
+    set(c.clearance, s, "clearance", Kind::length);
+    c.surface = std::nan("");
+    set(c.surface, s, "surface", Kind::length);
+    if (!(c.to >= c.from)) {
+        throw InputError("crossing " + name + " runs forward from where it starts", s.line("to"));
+    }
+    if (!(c.clearance > 0)) {
+        throw InputError("clearance: a clearance is more than nothing", s.line("clearance"));
+    }
+    return c;
+}
+
 /// The spans between structures, in order of chainage, each rising from one attachment to the
 /// next.
 std::vector<catenary::Span> between(std::vector<Structure>& all,
@@ -344,7 +367,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
                 throw InputError("ground: a clearance is more than nothing", s.line("ground"));
             }
         } else if (n.rfind("structure ", 0) == 0) {
-            std::string name(text::trim(n.substr(10)));
+            std::string name(text::trim(s.written().substr(10)));
             for (const Structure& st : line.structures) {
                 if (st.name == name) {
                     throw InputError("structure " + name + " is given twice", s.line());
@@ -352,6 +375,8 @@ Line parse_line(std::string_view text, const std::string& directory) {
             }
             line.structures.push_back(structure(s, name));
             standing.push_back(&s);
+        } else if (n.rfind("crossing ", 0) == 0) {
+            line.crossings.push_back(crossing(s, std::string(text::trim(s.written().substr(9)))));
         } else if (n.rfind("weather ", 0) == 0) {
             std::string name(text::trim(n.substr(8)));
             for (const Weather& w : line.weather) {
@@ -363,7 +388,8 @@ Line parse_line(std::string_view text, const std::string& directory) {
         } else {
             throw InputError("no section [" + n +
                                  "]; a line file has [line], [conductor], [stringing], "
-                                 "[limits], [clearance], [structure NAME] and [weather NAME]",
+                                 "[limits], [clearance], [structure NAME], [crossing NAME] and "
+                                 "[weather NAME]",
                              s.line());
         }
     }

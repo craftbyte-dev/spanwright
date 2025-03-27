@@ -77,7 +77,8 @@ std::vector<Section> parse(std::string_view text) {
             if (line.back() != ']' || line.size() < 3) {
                 throw InputError("a section is written [name], not " + line, at);
             }
-            out.emplace_back(text::lower(text::trim(line.substr(1, line.size() - 2))), at);
+            std::string name(text::trim(line.substr(1, line.size() - 2)));
+            out.emplace_back(text::lower(name), at, name);
             continue;
         }
         std::size_t eq = line.find('=');

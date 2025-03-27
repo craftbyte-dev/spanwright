@@ -16,7 +16,7 @@ struct Lowest {
     std::string weather;
     /// Where along the line, metres.
     double chainage = 0;
-    /// The elevations of the conductor and of the ground under it there.
+    /// The elevations of the conductor and of the ground, or the crossing's surface, under it.
     double conductor = 0;
     double ground = 0;
 
@@ -38,5 +38,20 @@ std::vector<Lowest> lowest(const Line& line, const Case& c, Stage stage);
 /// Each span's lowest point over the ground in whichever case brings the conductor lowest,
 /// final.
 std::vector<Lowest> clearances(const Line& line, const SagTension& st);
+
+/// The lowest the conductor comes to a crossing's surface in one case at one stage, over the
+/// stretch of the line it crosses. Throws DesignError when the crossing is not under the line.
+Lowest over_crossing(const Line& line, const Crossing& crossing, const Case& c, Stage stage);
+
+/// A crossing and the lowest the final conductor comes to it in any case.
+struct CrossingCheck {
+    Crossing crossing;
+    Lowest lowest;
+
+    bool enough() const { return lowest.clearance() >= crossing.clearance; }
+};
+
+/// Every crossing of the line, checked.
+std::vector<CrossingCheck> crossings(const Line& line, const SagTension& st);
 
 }  // namespace sw

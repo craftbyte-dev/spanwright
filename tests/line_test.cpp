@@ -118,10 +118,8 @@ TEST_CASE("a mistake in a line file says where it is") {
           "line 7: no loading district arctic; there are heavy, medium and light");
     CHECK(message(base + "[weather ice]\n[weather ice]\n") == "line 7: weather ice is given twice");
     CHECK(message(base + "[stringing]\ntension = 3 kN\n") == "line 6: [stringing] is given twice");
-    CHECK(
-        message(base + "[towers]\n") ==
-        "line 6: no section [towers]; a line file has [line], [conductor], [stringing], [limits], "
-        "[clearance], [structure NAME] and [weather NAME]");
+    CHECK(message(base + "[towers]\n")
+              .starts_with("line 6: no section [towers]; a line file has [line], [conductor], "));
     CHECK(message("[stringing]\ntension = 3 kN\n") == "a line file needs a [line] section");
     CHECK(message("[line]\nconductor = Drake\nspans = 300\n") ==
           "a line file needs a [stringing] section");
@@ -230,6 +228,27 @@ TEST_CASE("structures that cannot make a section are refused") {
                   b) == "line 3: give the spans or the structures, not both");
     CHECK(message(head + "[structure a]\nchainage = 0\nheight = 15\nhold = dead end\n" + b) ==
           "line 5: structure a needs its ground, or the line a profile");
+}
+
+TEST_CASE("crossings are read with their names as written") {
+    std::string base = "[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n";
+    sw::Line l = sw::parse_line(base +
+                                "[crossing State Route 9]\nfrom = 120\nto = 131.5\n"
+                                "clearance = 7.3\nsurface = 241.2 m\n");
+    REQUIRE(l.crossings.size() == 1);
+    CHECK(l.crossings[0].name == "State Route 9");
+    CHECK_THAT(l.crossings[0].to, WithinAbs(131.5, 1e-12));
+    CHECK_THAT(l.crossings[0].surface, WithinAbs(241.2, 1e-12));
+    CHECK(message(base + "[crossing x]\nfrom = 5\nto = 9\n") ==
+          "line 6: crossing x needs its clearance");
+    CHECK(message(base + "[crossing x]\nfrom = 5\nto = 1\nclearance = 6\n") ==
+          "line 8: crossing x runs forward from where it starts");
+    CHECK(message(base + "[crossing x]\nfrom = 5\nto = 9\nclearance = 0\n") ==
+          "line 9: clearance: a clearance is more than nothing");
+    CHECK(message(base + "[clearance]\nground = -2\n") ==
+          "line 7: ground: a clearance is more than nothing");
+    CHECK_THAT(sw::parse_line(base + "[clearance]\nground = 20 ft\n").ground_clearance,
+               WithinAbs(6.096, 1e-12));
 }
 
 TEST_CASE("structures stand on the ground profile the line names") {

@@ -89,6 +89,47 @@ TEST_CASE("a wind swings the sag out, so the conductor hangs higher than its wei
     CHECK_THAT(drop_heavy, WithinRel(swung.below_chord(mid), 1e-12));
 }
 
+TEST_CASE("a crossing is cleared over its own stretch and its own surface") {
+    sw::Line l = ridge();
+    sw::SagTension st = sw::sag_tension(l);
+    REQUIRE(l.crossings.size() == 2);
+    const sw::Crossing& road = l.crossings[0];
+    const sw::Crossing& brook = l.crossings[1];
+    CHECK(road.name == "county road 14");
+    CHECK(std::isnan(road.surface));
+    CHECK(brook.name == "Hollow Brook");
+    CHECK_THAT(brook.surface, WithinAbs(237.6, 1e-12));
+    const sw::Case& hot = st.find("hot");
+    sw::Lowest r = sw::over_crossing(l, road, hot, sw::Stage::final);
+    CHECK(r.chainage >= 88);
+    CHECK(r.chainage <= 102);
+    CHECK_THAT(r.ground, WithinAbs(l.ground.at(r.chainage), 1e-9));
+    sw::Lowest b = sw::over_crossing(l, brook, hot, sw::Stage::final);
+    CHECK_THAT(b.ground, WithinAbs(237.6, 1e-12));
+    // over a level surface the lowest is where the conductor is lowest along the stretch
+    for (double x = 1004; x <= 1016; x += 0.5) {
+        CHECK(sw::conductor_elevation(l, 3, hot.final.horizontal, hot.load, x - 861) >=
+              b.conductor - 1e-9);
+    }
+    auto checks = sw::crossings(l, st);
+    REQUIRE(checks.size() == 2);
+    CHECK(checks[0].enough());
+    CHECK(checks[1].enough());
+    CHECK(checks[1].lowest.clearance() <= b.clearance() + 1e-12);
+}
+
+TEST_CASE("a crossing over two spans takes the lower of them") {
+    sw::Line l = ridge();
+    sw::Crossing wide{"pasture", 200, 400, 3, NAN};
+    sw::SagTension st = sw::sag_tension(l);
+    sw::Lowest w = sw::over_crossing(l, wide, st.find("hot"), sw::Stage::final);
+    auto spans = sw::lowest(l, st.find("hot"), sw::Stage::final);
+    CHECK(w.clearance() <= spans[0].clearance() + 1e-9);
+    sw::Crossing off{"off", 1100, 1200, 3, NAN};
+    CHECK_THROWS_WITH(sw::over_crossing(l, off, st.find("hot"), sw::Stage::final),
+                      "crossing off is not under the line");
+}
+
 TEST_CASE("a clearance needs structures and ground") {
     sw::Line bare =
         sw::parse_line("[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n");

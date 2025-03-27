@@ -58,6 +58,20 @@ struct Structure {
     double attachment() const { return ground + height; }
 };
 
+/// Something the line passes over that needs more clearance than open ground: a road, a
+/// railway, a river or another line.
+struct Crossing {
+    std::string name;
+    /// Where it starts and ends along the line, metres.
+    double from = 0;
+    double to = 0;
+    /// The least the conductor may come to its surface.
+    double clearance = 0;
+    /// The elevation of its surface, a road's crown or a river's high water; NaN to take the
+    /// ground's.
+    double surface = 0;
+};
+
 /// A line as its file describes it: one conductor strung across a tension section, and the
 /// weather it must be worked out in.
 struct Line {
@@ -74,6 +88,7 @@ struct Line {
     Ground ground;
     /// The least the conductor may come to the ground, metres; nothing when the file sets none.
     double ground_clearance = 0;
+    std::vector<Crossing> crossings;
 
     /// A weather case by name. Throws InputError naming the cases when there is none.
     const Weather& weather_case(std::string_view name) const;
@@ -96,6 +111,8 @@ struct Line {
 ///                   share of the rated strength, 60%, or a force; the name followed by
 ///                   "final" limits the conductor once it has crept
 ///     [clearance]   ground, the least the conductor may come to the ground
+///     [crossing NAME] from and to (chainages), clearance, and surface (its elevation, the
+///                   ground's when not given)
 ///     [weather NAME] district (heavy, medium or light, to start from), temperature, ice, wind
 ///                   (a pressure), wind speed, constant and ice density
 ///

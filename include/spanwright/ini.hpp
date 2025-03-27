@@ -10,9 +10,15 @@ namespace sw::ini {
 /// One [section] of a file and its keys, each remembered with the line it was given on.
 class Section {
   public:
-    Section(std::string name, int line) : name_(std::move(name)), line_(line) {}
+    Section(std::string name, int line, std::string written = "")
+        : name_(std::move(name)),
+          written_(written.empty() ? name_ : std::move(written)),
+          line_(line) {}
 
     const std::string& name() const { return name_; }
+
+    /// The name as the file wrote it, in its own case, for showing to people.
+    const std::string& written() const { return written_; }
     int line() const { return line_; }
 
     bool has(const std::string& key) const { return values_.count(key) > 0; }
@@ -34,6 +40,7 @@ class Section {
 
   private:
     std::string name_;
+    std::string written_;
     int line_;
     std::map<std::string, std::string> values_;
     std::map<std::string, int> lines_;

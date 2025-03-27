@@ -23,6 +23,8 @@ TEST_CASE("sections and keys") {
         "kN\n");
     REQUIRE(s.size() == 2);
     CHECK(s[0].name() == "line");
+    CHECK(s[0].written() == "Line");
+    CHECK(s[1].written() == "stringing");
     CHECK(s[0].get("conductor") == "Drake");
     CHECK(s[0].line("spans") == 4);
     CHECK(s[0].keys() == std::vector<std::string>{"conductor", "spans"});
