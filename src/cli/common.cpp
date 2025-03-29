@@ -1,4 +1,7 @@
+#include <fstream>
+
 #include "commands.hpp"
+#include "spanwright/error.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/version.hpp"
 
@@ -20,6 +23,14 @@ std::string span_name(const Line& line, std::size_t i) {
         return std::to_string(i + 1);
     }
     return line.structures.at(i).name + "-" + line.structures.at(i + 1).name;
+}
+
+void save(const std::string& path, const std::string& text) {
+    std::ofstream file(path, std::ios::binary);
+    file << text;
+    if (!file) {
+        throw InputError("cannot write the file", 0, path);
+    }
 }
 
 std::string thin(double metres) {

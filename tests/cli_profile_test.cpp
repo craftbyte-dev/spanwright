@@ -74,3 +74,20 @@ TEST_CASE("a line with no requirement only reports, and one with no ground canno
     CHECK(none.err ==
           "spanwright clearance: a clearance needs the line's structures and its ground profile\n");
 }
+
+TEST_CASE("the profile is drawn to a file, or printed") {
+    auto path = (std::filesystem::temp_directory_path() / "spanwright-cli-profile.svg").string();
+    auto r = run({"profile", example("ridge-crossing.ini"), "--cases", "Hot,heavy", "--out", path});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out == "drew Ridge Crossing to " + path + "\n");
+    std::ifstream in(path, std::ios::binary);
+    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK(svg.starts_with("<svg "));
+    CHECK(has(svg, ">heavy</text>"));
+    auto printed = run({"profile", example("ridge-crossing.ini"), "--exaggeration", "8"});
+    CHECK(printed.out.starts_with("<svg "));
+    CHECK(has(printed.out, ">heights 8 times lengths</text>"));
+    auto nowhere = run({"profile", example("ridge-crossing.ini"), "--out", "/no/such/dir/x.svg"});
+    CHECK(nowhere.status == sw::cli::failed);
+    CHECK(nowhere.err == "spanwright profile: /no/such/dir/x.svg: cannot write the file\n");
+}

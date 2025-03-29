@@ -33,6 +33,9 @@ Line load_line(Args& args);
 /// documents are always SI, and each key names its unit.
 json::Value document(const std::string& kind);
 
+/// Writes a file as given, an InputError naming it if it cannot be written.
+void save(const std::string& path, const std::string& text);
+
 /// The name of a line's span: its number, or the structures at its ends, as "4-5".
 std::string span_name(const Line& line, std::size_t i);
 
@@ -49,6 +52,7 @@ int conductors_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
 int design_command(Args& args, Streams& io);
 int districts_command(Args& args, Streams& io);
+int profile_command(Args& args, Streams& io);
 int sag_command(Args& args, Streams& io);
 
 }  // namespace sw::cli

@@ -24,6 +24,7 @@ add_library(spanwright_core
   src/clearance.cpp
   src/conductor.cpp
   src/design.cpp
+  src/drawing.cpp
   src/ground.cpp
   src/ini.cpp
   src/json.cpp

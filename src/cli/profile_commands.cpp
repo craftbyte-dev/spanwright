@@ -3,6 +3,7 @@
 #include "commands.hpp"
 #include "spanwright/clearance.hpp"
 #include "spanwright/cli.hpp"
+#include "spanwright/drawing.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/units.hpp"
 
@@ -106,6 +107,26 @@ int clearance_command(Args& args, Streams& io) {
     }
     io.out << "\n" << x.str();
     return short_of ? findings : ok;
+}
+
+int profile_command(Args& args, Streams& io) {
+    DrawingStyle style;
+    if (auto cases = args.option("cases")) {
+        style.cases = text::split(text::lower(*cases), ',');
+    }
+    style.exaggeration = args.number("exaggeration").value_or(style.exaggeration);
+    style.scale = args.number("scale").value_or(style.scale);
+    auto out = args.option("out");
+    Line line = load_line(args);
+    SagTension st = sag_tension(line);
+    std::string svg = profile_svg(line, st, style);
+    if (!out) {
+        io.out << svg;
+        return ok;
+    }
+    save(*out, svg);
+    io.out << "drew " << line.name << " to " << *out << "\n";
+    return ok;
 }
 
 }  // namespace sw::cli

@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 8> commands{{
+constexpr std::array<Command, 9> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -56,6 +56,15 @@ constexpr std::array<Command, 8> commands{{
      "Lists the heavy, medium and light districts with their temperature, radial ice, wind\n"
      "pressure and the constant added to the resultant load.",
      districts_command},
+    {"profile", "the line's profile drawn as SVG",
+     "FILE [--cases NAME,NAME] [--exaggeration N] [--scale PX] [--out FILE.svg]",
+     "Draws the ground, the clearance line above it, the crossings, each structure and the final\n"
+     "conductor in every weather case, or in the --cases named, heights drawn --exaggeration "
+     "times\n"
+     "the lengths, 5 unless given, at --scale pixels a metre, 0.8 unless given. Writes the drawing "
+     "to\n"
+     "--out, or prints it.",
+     profile_command},
     {"sag", "the sags and tensions of a line in each weather case", "FILE [--json]",
      "Strings the line's conductor across the ruling span of its section at the stringing tension\n"
      "and works out each weather case of the file: the load per metre, the horizontal tension, "
