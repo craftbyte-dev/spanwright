@@ -68,6 +68,16 @@ spanwright_coverage(spanwright)
 spanwright_sanitize(spanwright)
 
 install(TARGETS spanwright RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS spanwright_core EXPORT spanwrightTargets
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(DIRECTORY include/spanwright DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES ${PROJECT_BINARY_DIR}/generated/spanwright/version.hpp
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/spanwright)
+install(EXPORT spanwrightTargets NAMESPACE spanwright::
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/spanwright)
+install(FILES cmake/spanwrightConfig.cmake
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/spanwright)
 
 if(SPANWRIGHT_BUILD_TESTS)
   enable_testing()

@@ -1,0 +1,170 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install clang-format==19.1.7
+      - name: check formatting
+        run: git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror
+
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gcc 14 on ubuntu
+            os: ubuntu-24.04
+            cxx: g++-14
+            type: Debug
+            werror: "ON"
+          - name: gcc 14 release on ubuntu
+            os: ubuntu-24.04
+            cxx: g++-14
+            type: Release
+            werror: "ON"
+          - name: clang 18 on ubuntu
+            os: ubuntu-24.04
+            cxx: clang++-18
+            type: Release
+            werror: "ON"
+          - name: msvc on windows
+            os: windows-2022
+            type: Release
+            werror: "OFF"
+          - name: apple clang on macos
+            os: macos-latest
+            type: Release
+            werror: "ON"
+    steps:
+      - uses: actions/checkout@v4
+      - name: configure
+        shell: bash
+        run: |
+          args=(-DCMAKE_BUILD_TYPE=${{ matrix.type }} -DSPANWRIGHT_WARNINGS_AS_ERRORS=${{ matrix.werror }})
+          if [[ -n "${{ matrix.cxx }}" ]]; then args+=(-DCMAKE_CXX_COMPILER=${{ matrix.cxx }}); fi
+          cmake -S . -B build "${args[@]}"
+      - name: build
+        run: cmake --build build --config ${{ matrix.type }} --parallel 4
+      - name: test
+        run: ctest --test-dir build -C ${{ matrix.type }} --output-on-failure --parallel 4
+
+  sanitizers:
+    name: address and undefined behaviour sanitizers
+    runs-on: ubuntu-24.04
+    env:
+      ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+      UBSAN_OPTIONS: print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+      - name: configure
+        run: >
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++-14
+          -DSPANWRIGHT_WARNINGS_AS_ERRORS=ON -DSPANWRIGHT_SANITIZE=ON
+      - name: build
+        run: cmake --build build --parallel 4
+      - name: test
+        run: ctest --test-dir build --output-on-failure --parallel 4
+
+  examples:
+    name: examples
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-14 -DSPANWRIGHT_BUILD_TESTS=OFF
+          cmake --build build --parallel 4
+      - name: run every command over the examples
+        run: |
+          set -e
+          bin=build/spanwright
+          $bin --version
+          $bin help
+          $bin conductors
+          $bin conductors --family aaac --us
+          $bin districts
+          $bin convert 795 kcmil mm2
+          $bin catenary --span 300m --tension 28kN --conductor Drake
+          $bin catenary --span 300m --rise 40m --tension 28kN --conductor Drake --us
+          $bin catenary --span 1000ft --sag 30ft --weight 1.094lb/ft --us
+          for line in examples/*.ini; do
+            $bin sag $line
+            $bin sag $line --us
+            $bin sag $line --json > build/$(basename $line .ini)-sag.json
+            $bin chart $line
+            $bin chart $line --final --csv > build/$(basename $line .ini)-chart.csv
+          done
+          $bin design examples/marsh-road.ini
+          $bin design examples/marsh-road.ini --json > build/marsh-road-design.json
+          $bin design examples/ridge-crossing.ini
+          $bin clearance examples/ridge-crossing.ini
+          $bin clearance examples/ridge-crossing.ini --us --json > build/ridge-clearance.json
+          $bin profile examples/ridge-crossing.ini --out build/ridge.svg
+          $bin profile examples/ridge-crossing.ini --cases hot,heavy --exaggeration 8 --out build/ridge-hot.svg
+          expect() { want=$1; shift; set +e; "$@" > /dev/null; got=$?; set -e; [ $got -eq $want ] || { echo "$* exited $got, not $want"; exit 1; }; }
+          expect 2 $bin catenary --span 300m
+          expect 1 $bin sag examples/no-such-line.ini
+          expect 1 $bin design examples/kettle-creek.ini
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drawings-and-reports
+          path: |
+            build/*.svg
+            build/*.json
+            build/*.csv
+
+  package:
+    name: install and use the package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: build and install
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-14 -DSPANWRIGHT_BUILD_TESTS=OFF
+          cmake --build build --parallel 4
+          cmake --install build --prefix "$RUNNER_TEMP/spanwright"
+      - name: build a project against it
+        run: |
+          cmake -S tests/package -B build/package -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/spanwright"
+          cmake --build build/package
+          build/package/consumer
+          "$RUNNER_TEMP/spanwright/bin/spanwright" --version
+
+  coverage:
+    name: coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install gcovr==8.3
+      - name: configure
+        run: >
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++-14
+          -DSPANWRIGHT_ENABLE_COVERAGE=ON
+      - name: build
+        run: cmake --build build --parallel 4
+      - name: test
+        run: ctest --test-dir build --output-on-failure --parallel 4
+      - name: report
+        run: >
+          gcovr --gcov-executable gcov-14 --root . --filter src/ --filter include/
+          --exclude src/cli/main.cpp --exclude-throw-branches --fail-under-line 90
+          --print-summary build
