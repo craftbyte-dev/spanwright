@@ -31,6 +31,7 @@ add_executable(spanwright_tests
   section_test.cpp
   state_test.cpp
   text_test.cpp
+  thermal_test.cpp
   units_test.cpp)
 target_link_libraries(spanwright_tests PRIVATE spanwright::cli Catch2::Catch2WithMain)
 target_include_directories(spanwright_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)

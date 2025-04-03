@@ -34,6 +34,7 @@ add_library(spanwright_core
   src/section.cpp
   src/state.cpp
   src/text.cpp
+  src/thermal.cpp
   src/units.cpp)
 add_library(spanwright::core ALIAS spanwright_core)
 configure_file(cmake/templates/version.hpp.in
