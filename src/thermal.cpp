@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "spanwright/error.hpp"
+#include "spanwright/units.hpp"
 
 namespace sw::thermal {
 namespace {
@@ -71,6 +72,55 @@ double radiation(const Conductor& c, const Surface& s, const Air& air, double su
     double hot = (surface_temperature + 273) / 100;
     double cold = (air.temperature + 273) / 100;
     return 17.8 * c.diameter * s.emissivity * (std::pow(hot, 4) - std::pow(cold, 4));
+}
+
+SunPosition position(const Sun& sun) {
+    if (!(std::abs(sun.latitude) <= units::pi / 2) || sun.day < 1 || sun.day > 366 ||
+        !(sun.hour >= 0 && sun.hour <= 24) || !std::isfinite(sun.azimuth)) {
+        throw DesignError("a sun needs a latitude, a day of the year, an hour and a line azimuth");
+    }
+    constexpr double degree = units::pi / 180;
+    double declination = 23.46 * degree * std::sin((284.0 + sun.day) / 365 * 360 * degree);
+    double hour_angle = (sun.hour - 12) * 15 * degree;
+    double lat = sun.latitude;
+    SunPosition p;
+    p.altitude = std::asin(std::cos(lat) * std::cos(declination) * std::cos(hour_angle) +
+                           std::sin(lat) * std::sin(declination));
+    double chi = std::sin(hour_angle) /
+                 (std::sin(lat) * std::cos(hour_angle) - std::cos(lat) * std::tan(declination));
+    // the quadrant the arctangent cannot tell, from the hour and the sign of chi
+    double base =
+        hour_angle < 0 ? (chi >= 0 ? 0 : units::pi) : (chi >= 0 ? units::pi : 2 * units::pi);
+    p.azimuth = base + std::atan(chi);
+    p.incidence = std::acos(std::cos(p.altitude) * std::cos(p.azimuth - sun.azimuth));
+    return p;
+}
+
+double solar_flux(const Sun& sun, double elevation) {
+    double h = position(sun).altitude * 180 / units::pi;
+    if (h <= 0) {
+        return 0;
+    }
+    // IEEE 738's polynomials in the altitude in degrees, for a clear and an industrial sky
+    static constexpr double clear[] = {-42.2391,    63.8044,    -1.9220,    3.46921e-2,
+                                       -3.61118e-4, 1.94318e-6, -4.07608e-9};
+    static constexpr double hazy[] = {53.1821,   14.2110,    6.6138e-1, -3.1658e-2,
+                                      5.4654e-4, -4.3446e-6, 1.3236e-8};
+    const double* k = sun.clear ? clear : hazy;
+    double q = 0;
+    for (int i = 6; i >= 0; --i) {
+        q = q * h + k[i];
+    }
+    double thin = 1 + 1.148e-4 * elevation - 1.108e-8 * elevation * elevation;
+    return std::max(0.0, q * thin);
+}
+
+double solar(const Conductor& c, const Surface& s, const Sun& sun, double elevation) {
+    if (!(s.absorptivity >= 0.1 && s.absorptivity <= 1)) {
+        throw DesignError("an absorptivity from 0.1 to 1");
+    }
+    return s.absorptivity * solar_flux(sun, elevation) * std::sin(position(sun).incidence) *
+           c.diameter;
 }
 
 }  // namespace sw::thermal

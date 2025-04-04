@@ -95,3 +95,80 @@ TEST_CASE("air and surfaces that cannot be are refused") {
     CHECK_THROWS_AS(th::natural_convection(drake(), air, 100), sw::DesignError);
     CHECK_THROWS_AS(th::radiation(drake(), {0, 0.5}, example_air(), 100), sw::DesignError);
 }
+
+// The example's sun: 30 degrees north on the tenth of June at eleven, the line running east and
+// west under a clear sky. The standard gives the sun at 74.88 degrees and an azimuth of 114.1,
+// rays at 76.2 degrees to the conductor, 1027 W/m2 and 22.44 W/m taken in.
+TEST_CASE("the sun of the example") {
+    th::Sun sun;
+    th::SunPosition p = th::position(sun);
+    double degree = sw::units::pi / 180;
+    CHECK_THAT(p.altitude / degree, WithinAbs(74.8912, 1e-4));
+    CHECK_THAT(p.azimuth / degree, WithinAbs(113.9521, 1e-4));
+    CHECK_THAT(p.incidence / degree, WithinAbs(76.2193, 1e-4));
+    CHECK_THAT(th::solar_flux(sun, 0), WithinRel(1027.2725, 1e-6));
+    double q = th::solar(drake(), {0.8, 0.8}, sun, 0);
+    CHECK_THAT(q, WithinRel(22.46027, 1e-6));
+    CHECK_THAT(q, WithinRel(22.44, 2e-3));
+}
+
+TEST_CASE("the sun is strongest at noon, high up, and gone at night") {
+    th::Sun sun;
+    sun.hour = 12;
+    double noon = th::solar_flux(sun, 0);
+    sun.hour = 9;
+    CHECK(th::solar_flux(sun, 0) < noon);
+    sun.hour = 12;
+    CHECK(th::solar_flux(sun, 2000) > noon);
+    sun.hour = 23;
+    CHECK(th::solar_flux(sun, 0) == 0);
+    CHECK(th::solar(drake(), {}, sun, 0) == 0);
+    sun.hour = 12;
+    sun.clear = false;
+    CHECK(th::solar_flux(sun, 0) < noon);
+}
+
+TEST_CASE("the sun's azimuth swings through every quadrant of the day") {
+    th::Sun sun;
+    double degree = sw::units::pi / 180;
+    sun.day = 355;
+    sun.latitude = 45 * degree;
+    sun.hour = 9;
+    double morning = th::position(sun).azimuth / degree;
+    sun.hour = 15;
+    double afternoon = th::position(sun).azimuth / degree;
+    // in a northern winter the sun is east of south in the morning and west of it after
+    CHECK(morning > 90);
+    CHECK(morning < 180);
+    CHECK(afternoon > 180);
+    CHECK(afternoon < 270);
+    CHECK_THAT(morning + afternoon, WithinAbs(360, 1e-9));
+    // and in a southern summer, high in the north at noon
+    sun.latitude = -10 * degree;
+    sun.day = 172;
+    sun.hour = 11;
+    double south = th::position(sun).azimuth / degree;
+    CHECK((south < 90 || south > 270));
+}
+
+TEST_CASE("a line square to the sun takes in more than one running toward it") {
+    th::Sun sun;
+    sun.hour = 12;
+    th::Sun along = sun;
+    along.azimuth = 0;
+    sun.azimuth = sw::units::pi / 2;
+    CHECK(th::solar(drake(), {}, sun, 0) > th::solar(drake(), {}, along, 0));
+}
+
+TEST_CASE("a sun that cannot be is refused") {
+    th::Sun sun;
+    sun.day = 0;
+    CHECK_THROWS_AS(th::position(sun), sw::DesignError);
+    sun = th::Sun{};
+    sun.hour = 25;
+    CHECK_THROWS_AS(th::solar_flux(sun, 0), sw::DesignError);
+    sun = th::Sun{};
+    sun.latitude = 2;
+    CHECK_THROWS_AS(th::position(sun), sw::DesignError);
+    CHECK_THROWS_AS(th::solar(drake(), {0.5, 0}, th::Sun{}, 0), sw::DesignError);
+}

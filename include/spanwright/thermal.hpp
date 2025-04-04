@@ -24,6 +24,39 @@ struct Surface {
     double absorptivity = 0.5;
 };
 
+/// Where and when the sun shines on the line.
+struct Sun {
+    /// Degrees north, negative south, in radians.
+    double latitude = 0.5235987755982988;
+    /// The day of the year, 1 for the first of January.
+    int day = 161;
+    /// The hour by the sun, 12 at noon.
+    double hour = 11;
+    /// The direction the line runs, radians clockwise from north.
+    double azimuth = 1.5707963267948966;
+    /// A clear sky, or the haze of an industrial one.
+    bool clear = true;
+};
+
+/// Where the sun is in the sky.
+struct SunPosition {
+    /// Its altitude above the horizon and its azimuth from north, radians.
+    double altitude = 0;
+    double azimuth = 0;
+    /// The angle its rays make with the conductor's axis.
+    double incidence = 0;
+};
+
+/// The sun's place in the sky for a line, by the declination and hour angle IEEE 738 uses.
+SunPosition position(const Sun& sun);
+
+/// The sun's heat falling on a surface square to it, W/m2, at the sun's altitude, corrected for
+/// the line's elevation; nothing when the sun is down.
+double solar_flux(const Sun& sun, double elevation);
+
+/// The heat a metre of conductor takes from the sun, W/m.
+double solar(const Conductor& c, const Surface& s, const Sun& sun, double elevation);
+
 /// The air's properties in a film round the conductor at a temperature, as IEEE 738 gives them.
 struct Film {
     /// Dynamic viscosity, kg/m s.
