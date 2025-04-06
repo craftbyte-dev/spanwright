@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 9> commands{{
+constexpr std::array<Command, 10> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -65,6 +65,21 @@ constexpr std::array<Command, 9> commands{{
      "to\n"
      "--out, or prints it.",
      profile_command},
+    {"rating", "the current a conductor carries at a temperature, or the reverse",
+     "(--conductor NAME | FILE) [--temperature TEMP | --current A] [--air TEMP] [--wind SPEED] "
+     "[--angle DEG] [--elevation LEN] [--emissivity E] [--absorptivity A] [--latitude DEG [--day "
+     "N] [--hour H] [--azimuth DEG] [--hazy]]",
+     "Works the IEEE 738 steady heat balance of a library conductor, or a line file's. Gives the\n"
+     "current that holds it at --temperature, 75 C unless given, or with --current the "
+     "temperature\n"
+     "that current runs it at. The air is at --air, 40 C unless given, with a --wind of 0.61 m/s\n"
+     "unless given, at --angle to the line, square across it unless given. Emissivity and\n"
+     "absorptivity are 0.5 unless given. With the line's --latitude the sun shines on the --day "
+     "of\n"
+     "the year at the --hour by the sun on a line running at --azimuth from north; without it "
+     "there\n"
+     "is no sun.",
+     rating_command},
     {"sag", "the sags and tensions of a line in each weather case", "FILE [--json]",
      "Strings the line's conductor across the ruling span of its section at the stringing tension\n"
      "and works out each weather case of the file: the load per metre, the horizontal tension, "

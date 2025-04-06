@@ -7,6 +7,7 @@
 #include "args.hpp"
 #include "spanwright/json.hpp"
 #include "spanwright/line.hpp"
+#include "spanwright/thermal.hpp"
 
 namespace sw::cli {
 
@@ -39,6 +40,13 @@ void save(const std::string& path, const std::string& text);
 /// The name of a line's span: its number, or the structures at its ends, as "4-5".
 std::string span_name(const Line& line, std::size_t i);
 
+/// The air, surface and sun from --air, --wind, --angle, --elevation, --emissivity,
+/// --absorptivity, and --latitude with --day, --hour, --azimuth and --hazy.
+thermal::Conditions conditions(Args& args);
+
+/// The conditions in a line or two for people.
+std::string describe(const thermal::Conditions& k);
+
 /// A thin length, as ice or a conductor's diameter, in mm or in, without its unit.
 std::string thin(double metres);
 
@@ -53,6 +61,7 @@ int convert_command(Args& args, Streams& io);
 int design_command(Args& args, Streams& io);
 int districts_command(Args& args, Streams& io);
 int profile_command(Args& args, Streams& io);
+int rating_command(Args& args, Streams& io);
 int sag_command(Args& args, Streams& io);
 
 }  // namespace sw::cli

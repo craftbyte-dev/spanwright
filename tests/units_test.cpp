@@ -125,7 +125,7 @@ TEST_CASE("quantities are shown in SI unless US units are asked for") {
         CHECK(std::string(u::unit_of(Kind::speed)) == "mph");
         {
             u::ShowIn si(u::System::si);
-            CHECK(u::show(17.8816, Kind::speed) == "17.9 m/s");
+            CHECK(u::show(17.8816, Kind::speed) == "17.88 m/s");
         }
         CHECK(u::show(17.8816, Kind::speed) == "40.0 mph");
     }

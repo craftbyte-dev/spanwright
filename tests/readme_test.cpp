@@ -104,7 +104,7 @@ TEST_CASE("the README's commands run on the examples") {
         CHECK(cli_test::run(argv).status == sw::cli::ok);
         ++ran;
     }
-    CHECK(ran == 6);
+    CHECK(ran == 7);
     CHECK(sh.find("cmake -S . -B build") != std::string::npos);
 }
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include "spanwright/conductor.hpp"
 
 namespace sw::thermal {
@@ -83,5 +85,34 @@ double natural_convection(const Conductor& c, const Air& air, double surface_tem
 
 /// The heat a metre of conductor loses by radiation, W/m.
 double radiation(const Conductor& c, const Surface& s, const Air& air, double surface_temperature);
+
+/// Everything round a conductor that sets how hot a current runs it.
+struct Conditions {
+    Air air;
+    Surface surface;
+    /// The sun, or none at night or under cloud.
+    std::optional<Sun> sun;
+};
+
+/// The heat a metre of conductor gains and loses at a temperature, W/m.
+struct HeatBalance {
+    double convection = 0;
+    double radiation = 0;
+    double solar = 0;
+
+    /// What the current must make up: the losses less the sun's heat.
+    double net() const { return convection + radiation - solar; }
+};
+
+/// The balance at a conductor temperature.
+HeatBalance balance(const Conductor& c, const Conditions& k, double temperature);
+
+/// The current a conductor carries steadily at a temperature: the square root of the net loss
+/// over the resistance at that temperature. Throws DesignError when the sun alone heats it past
+/// that temperature.
+double rating(const Conductor& c, const Conditions& k, double temperature);
+
+/// The temperature a steady current runs a conductor at, where its heat balances.
+double temperature(const Conductor& c, const Conditions& k, double current);
 
 }  // namespace sw::thermal

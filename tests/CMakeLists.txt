@@ -17,6 +17,7 @@ add_executable(spanwright_tests
   cli_profile_test.cpp
   cli_span_test.cpp
   cli_test.cpp
+  cli_thermal_test.cpp
   conductor_test.cpp
   design_test.cpp
   drawing_test.cpp

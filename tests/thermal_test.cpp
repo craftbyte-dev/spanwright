@@ -172,3 +172,49 @@ TEST_CASE("a sun that cannot be is refused") {
     CHECK_THROWS_AS(th::position(sun), sw::DesignError);
     CHECK_THROWS_AS(th::solar(drake(), {0.5, 0}, th::Sun{}, 0), sw::DesignError);
 }
+
+TEST_CASE("the example's Drake carries 1025 A at 100 C") {
+    th::Conditions k{example_air(), {0.8, 0.8}, th::Sun{}};
+    th::HeatBalance b = th::balance(drake(), k, 100);
+    CHECK_THAT(b.net(), WithinRel(82.08310 + 39.10545 - 22.46027, 1e-6));
+    CHECK_THAT(drake().resistance(100), WithinRel(9.3905e-5, 1e-9));
+    double amps = th::rating(drake(), k, 100);
+    CHECK_THAT(amps, WithinRel(1025.360, 1e-6));
+    CHECK_THAT(amps, WithinAbs(1025, 1));
+}
+
+TEST_CASE("the temperature a current runs it at is the rating's inverse") {
+    th::Conditions k{example_air(), {0.8, 0.8}, th::Sun{}};
+    for (double t : {60.0, 75.0, 100.0, 150.0, 200.0}) {
+        INFO(t);
+        CHECK_THAT(th::temperature(drake(), k, th::rating(drake(), k, t)), WithinAbs(t, 1e-6));
+    }
+    // with no current the sun alone warms it above the air, so no rating is below that
+    double idle = th::temperature(drake(), k, 0);
+    CHECK_THAT(idle, WithinAbs(51.875, 1e-3));
+    CHECK_THROWS_WITH(
+        th::rating(drake(), k, 50),
+        "the sun alone holds the conductor above 50 C: it can carry no current there");
+    k.sun.reset();
+    CHECK_THAT(th::temperature(drake(), k, 0), WithinAbs(40, 1e-6));
+}
+
+TEST_CASE("more wind carries more current, a hotter day less") {
+    th::Conditions k{example_air(), {}, std::nullopt};
+    double base = th::rating(drake(), k, 75);
+    k.air.wind = 2;
+    CHECK(th::rating(drake(), k, 75) > base);
+    k.air.wind = 0.61;
+    k.air.temperature = 30;
+    CHECK(th::rating(drake(), k, 75) > base);
+    CHECK(th::rating(sw::find_conductor("Hawk"), {example_air(), {}, std::nullopt}, 75) < base);
+}
+
+TEST_CASE("a rating the sun has already spent, or a current past melting, is refused") {
+    th::Conditions k{example_air(), {0.9, 0.9}, th::Sun{}};
+    k.sun->hour = 12;
+    k.air.wind = 0;
+    CHECK_THROWS_AS(th::rating(drake(), k, 41), sw::DesignError);
+    CHECK_THROWS_AS(th::temperature(drake(), k, 20000), sw::DesignError);
+    CHECK_THROWS_AS(th::temperature(drake(), k, -5), sw::DesignError);
+}

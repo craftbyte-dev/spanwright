@@ -238,7 +238,7 @@ Shown shown_as(Kind kind) {
         case Kind::temperature:
             return {"C", 1, "F", 1};
         case Kind::speed:
-            return {"m/s", 1, "mph", 1};
+            return {"m/s", 2, "mph", 1};
         case Kind::angle:
             return {"deg", 1, "deg", 1};
         case Kind::linear_mass:

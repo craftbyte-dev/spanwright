@@ -13,6 +13,7 @@ It is the arithmetic a line designer does with a sag tension program and a profi
   ruling span of the section, with the conductor's first loading curve and its final modulus
 - the stringing tension that the line's limits allow together, and which of them governs
 - the stringing chart crews sag the conductor by
+- the current a conductor carries at a temperature, by the heat balance of IEEE 738
 - the lowest the conductor comes to the ground in every span, and over each crossing
 - a profile drawing of the ground, the structures and the conductor
 
@@ -91,6 +92,7 @@ station (ft),elevation (ft)
 | `design` | the stringing tension a line's limits allow |
 | `districts` | the NESC loading districts |
 | `profile` | the line's profile drawn as SVG |
+| `rating` | the current a conductor carries at a temperature, or the reverse |
 | `sag` | the sags and tensions of a line in each weather case |
 
 `spanwright COMMAND --help` gives a command's options. Every command takes `--us` to show its
@@ -104,6 +106,7 @@ spanwright chart examples/kettle-creek.ini --us --from 0F --to 100F --step 10F
 spanwright clearance examples/ridge-crossing.ini
 spanwright profile examples/ridge-crossing.ini --cases hot,heavy --out ridge.svg
 spanwright catenary --span 300m --rise 40m --tension 28kN --conductor Drake
+spanwright rating --conductor Drake --temperature 100C --latitude 30 --day 161 --hour 11
 ```
 
 The exit status is 0 when the work is done, 1 when the input cannot be read or built, 2 when the

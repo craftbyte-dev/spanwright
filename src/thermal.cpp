@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 #include "spanwright/error.hpp"
 #include "spanwright/units.hpp"
@@ -121,6 +122,44 @@ double solar(const Conductor& c, const Surface& s, const Sun& sun, double elevat
     }
     return s.absorptivity * solar_flux(sun, elevation) * std::sin(position(sun).incidence) *
            c.diameter;
+}
+
+HeatBalance balance(const Conductor& c, const Conditions& k, double temperature) {
+    HeatBalance b;
+    b.convection = convection(c, k.air, temperature);
+    b.radiation = radiation(c, k.surface, k.air, temperature);
+    b.solar = k.sun ? solar(c, k.surface, *k.sun, k.air.elevation) : 0;
+    return b;
+}
+
+double rating(const Conductor& c, const Conditions& k, double temperature) {
+    double net = balance(c, k, temperature).net();
+    if (!(net > 0)) {
+        throw DesignError("the sun alone holds the conductor above " +
+                          std::to_string(static_cast<int>(std::lround(temperature))) +
+                          " C: it can carry no current there");
+    }
+    return std::sqrt(net / c.resistance(temperature));
+}
+
+double temperature(const Conductor& c, const Conditions& k, double current) {
+    if (!(current >= 0) || !std::isfinite(current)) {
+        throw DesignError("a current of nothing or more");
+    }
+    // the heat lost rises faster than the heat made as the conductor warms, so they cross once
+    auto surplus = [&](double t) {
+        return current * current * c.resistance(t) - balance(c, k, t).net();
+    };
+    double lo = k.air.temperature - 30;
+    double hi = 999;
+    if (surplus(hi) > 0) {
+        throw DesignError("the current would run the conductor past 1000 C");
+    }
+    for (int i = 0; i < 100 && hi - lo > 1e-9; ++i) {
+        double mid = (lo + hi) / 2;
+        (surplus(mid) > 0 ? lo : hi) = mid;
+    }
+    return (lo + hi) / 2;
 }
 
 }  // namespace sw::thermal
