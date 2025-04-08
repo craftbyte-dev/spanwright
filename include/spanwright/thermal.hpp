@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <vector>
 
 #include "spanwright/conductor.hpp"
 
@@ -114,5 +115,27 @@ double rating(const Conductor& c, const Conditions& k, double temperature);
 
 /// The temperature a steady current runs a conductor at, where its heat balances.
 double temperature(const Conductor& c, const Conditions& k, double current);
+
+/// A moment of a conductor warming or cooling toward a new current.
+struct Moment {
+    /// Seconds since the current changed.
+    double time = 0;
+    double temperature = 0;
+};
+
+/// How a conductor's temperature moves after its current steps from `from` to `to` amperes,
+/// starting steady at the first: the heat the current and the sun put in less what the air
+/// takes, over the conductor's heat capacity, stepped every `step` seconds for `duration`.
+std::vector<Moment> transient(const Conductor& c, const Conditions& k, double from, double to,
+                              double duration, double step = 10);
+
+/// The temperature `duration` seconds after the current steps from `from` to `to`.
+double after(const Conductor& c, const Conditions& k, double from, double to, double duration);
+
+/// The most current the conductor can step up to from `from` and stay at or below `limit` C for
+/// `duration` seconds: the emergency rating, which a cooler start makes higher than the steady
+/// one.
+double emergency(const Conductor& c, const Conditions& k, double from, double limit,
+                 double duration);
 
 }  // namespace sw::thermal

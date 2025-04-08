@@ -66,7 +66,8 @@ constexpr std::array<Command, 10> commands{{
      "--out, or prints it.",
      profile_command},
     {"rating", "the current a conductor carries at a temperature, or the reverse",
-     "(--conductor NAME | FILE) [--temperature TEMP | --current A] [--air TEMP] [--wind SPEED] "
+     "(--conductor NAME | FILE) [--temperature TEMP | --current A] [--from A --for TIME] [--air "
+     "TEMP] [--wind SPEED] "
      "[--angle DEG] [--elevation LEN] [--emissivity E] [--absorptivity A] [--latitude DEG [--day "
      "N] [--hour H] [--azimuth DEG] [--hazy]]",
      "Works the IEEE 738 steady heat balance of a library conductor, or a line file's. Gives the\n"
@@ -78,7 +79,9 @@ constexpr std::array<Command, 10> commands{{
      "of\n"
      "the year at the --hour by the sun on a line running at --azimuth from north; without it "
      "there\n"
-     "is no sun.",
+     "is no sun. With the current --from which it steps, and how long the step lasts --for, gives\n"
+     "the temperature the --current reaches by then, or the most current that keeps it at or\n"
+     "below --temperature: the emergency rating.",
      rating_command},
     {"sag", "the sags and tensions of a line in each weather case", "FILE [--json]",
      "Strings the line's conductor across the ruling span of its section at the stringing tension\n"

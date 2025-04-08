@@ -218,3 +218,57 @@ TEST_CASE("a rating the sun has already spent, or a current past melting, is ref
     CHECK_THROWS_AS(th::temperature(drake(), k, 20000), sw::DesignError);
     CHECK_THROWS_AS(th::temperature(drake(), k, -5), sw::DesignError);
 }
+
+TEST_CASE("a Drake's heat capacity is its aluminium's and its steel's") {
+    const sw::Conductor& d = drake();
+    double steel = 65.7e-6 * 7780;
+    CHECK_THAT(d.heat_capacity(20), WithinRel((1.628 - steel) * 897 + steel * 481, 1e-12));
+    CHECK(d.heat_capacity(100) > d.heat_capacity(20));
+    // an all aluminium conductor is aluminium through
+    const sw::Conductor& a = sw::find_conductor("Arbutus");
+    CHECK_THAT(a.heat_capacity(20), WithinRel(a.mass * 897, 1e-12));
+}
+
+TEST_CASE("after a step in current the conductor warms toward its new steady temperature") {
+    th::Conditions k{example_air(), {0.8, 0.8}, th::Sun{}};
+    auto path = th::transient(drake(), k, 600, 1025.36, 3 * 3600, 30);
+    REQUIRE(path.size() == 361);
+    CHECK_THAT(path.front().temperature, WithinAbs(th::temperature(drake(), k, 600), 1e-9));
+    for (std::size_t i = 1; i < path.size(); ++i) {
+        CHECK(path[i].temperature > path[i - 1].temperature);
+        CHECK(path[i].temperature < 100);
+    }
+    // three hours is many time constants, so it has all but arrived
+    CHECK_THAT(path.back().temperature, WithinAbs(100, 0.05));
+    CHECK_THAT(path.back().time, WithinAbs(3 * 3600, 1e-9));
+    // and stepping down it cools back to where it started
+    double cooled = th::after(drake(), k, 1025.36, 600, 3 * 3600);
+    CHECK_THAT(cooled, WithinAbs(path.front().temperature, 0.05));
+}
+
+TEST_CASE("the step's length does not change the answer") {
+    th::Conditions k{example_air(), {}, std::nullopt};
+    double coarse = th::transient(drake(), k, 400, 1400, 900, 60).back().temperature;
+    double fine = th::transient(drake(), k, 400, 1400, 900, 1).back().temperature;
+    CHECK_THAT(coarse, WithinAbs(fine, 1e-3));
+    CHECK_THAT(th::after(drake(), k, 400, 1400, 900), WithinAbs(fine, 1e-3));
+}
+
+TEST_CASE("a short emergency carries more than the steady rating, and reaches its limit") {
+    th::Conditions k{example_air(), {0.8, 0.8}, th::Sun{}};
+    double steady = th::rating(drake(), k, 100);
+    double fifteen = th::emergency(drake(), k, 600, 100, 900);
+    double hour = th::emergency(drake(), k, 600, 100, 3600);
+    CHECK(fifteen > hour);
+    CHECK(hour > steady);
+    CHECK_THAT(th::after(drake(), k, 600, fifteen, 900), WithinAbs(100, 0.01));
+    CHECK_THROWS_AS(th::emergency(drake(), k, 1100, 100, 900), sw::DesignError);
+}
+
+TEST_CASE("a transient that cannot be run is refused") {
+    th::Conditions k{example_air(), {}, std::nullopt};
+    CHECK_THROWS_AS(th::transient(drake(), k, 0, 500, 0), sw::DesignError);
+    CHECK_THROWS_AS(th::transient(drake(), k, 0, 500, 60, 0), sw::DesignError);
+    CHECK_THROWS_AS(th::transient(drake(), k, 0, -5, 60), sw::DesignError);
+    CHECK_THROWS_AS(th::transient(drake(), k, 0, 20000, 3600), sw::DesignError);
+}

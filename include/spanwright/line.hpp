@@ -101,7 +101,8 @@ struct Line {
 ///     [structure NAME] chainage, ground (its elevation, from the profile when not given),
 ///                   height (of the attachment above the ground) and hold (suspension or dead
 ///                   end); the first and last are dead ends and those between are suspensions
-///     [conductor]   base (a library name), then name, family, stranding, area, diameter, mass,
+///     [conductor]   base (a library name), then name, family, stranding, area, core (the
+///                   steel's area), diameter, mass,
 ///                   strength, modulus, initial modulus, creep, expansion, resistance and hot
 ///                   resistance, each resistance written as "0.0728 ohm/km at 25 C"; taken
 ///                   instead of the line's conductor

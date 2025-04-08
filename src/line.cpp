@@ -80,7 +80,7 @@ const Conductor& library_conductor(const ini::Section& s, const std::string& key
 }
 
 Conductor conductor(const ini::Section& s) {
-    s.only({"base", "name", "family", "stranding", "area", "diameter", "mass", "strength",
+    s.only({"base", "name", "family", "stranding", "area", "core", "diameter", "mass", "strength",
             "modulus", "initial modulus", "creep", "expansion", "resistance", "hot resistance"});
     Conductor c;
     if (s.has("base")) {
@@ -92,6 +92,7 @@ Conductor conductor(const ini::Section& s) {
     }
     c.stranding = s.get("stranding", c.stranding);
     set(c.area, s, "area", Kind::area);
+    set(c.core, s, "core", Kind::area);
     set(c.diameter, s, "diameter", Kind::length);
     set(c.mass, s, "mass", Kind::linear_mass);
     set(c.strength, s, "strength", Kind::force);

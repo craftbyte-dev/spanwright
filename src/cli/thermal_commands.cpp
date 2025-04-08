@@ -77,6 +77,8 @@ int rating_command(Args& args, Streams& io) {
     auto name = args.option("conductor");
     auto hot = args.quantity("temperature", Kind::temperature);
     auto current = args.quantity("current", Kind::current);
+    auto from = args.quantity("from", Kind::current);
+    auto lasting = args.quantity("for", Kind::time);
     thermal::Conditions k = conditions(args);
     std::vector<std::string> words = args.finish(0, 1);
     if (name.has_value() == !words.empty()) {
@@ -85,8 +87,30 @@ int rating_command(Args& args, Streams& io) {
     if (hot && current) {
         throw UsageError("give the --temperature or the --current, not both");
     }
+    if (from.has_value() != lasting.has_value()) {
+        throw UsageError("a step in current needs the current --from and how long it is --for");
+    }
     Conductor c = name ? find_conductor(*name) : read_line(words.front()).conductor;
     io.out << c.title() << ", " << describe(k);
+    if (from) {
+        double start = thermal::temperature(c, k, *from);
+        io.out << "steady at " << show(*from, Kind::current) << " it runs at "
+               << show(start, Kind::temperature) << "\n";
+        std::string minutes = text::fixed(*lasting / 60, 0) + " minutes";
+        if (current) {
+            io.out << "stepped to " << show(*current, Kind::current) << ", it reaches "
+                   << show(thermal::after(c, k, *from, *current, *lasting), Kind::temperature)
+                   << " after " << minutes << " and would settle at "
+                   << show(thermal::temperature(c, k, *current), Kind::temperature) << "\n";
+            return ok;
+        }
+        double limit = hot.value_or(75);
+        double amps = thermal::emergency(c, k, *from, limit, *lasting);
+        io.out << "for " << minutes << " it can carry " << show(amps, Kind::current)
+               << " before it reaches " << show(limit, Kind::temperature) << ", against "
+               << show(thermal::rating(c, k, limit), Kind::current) << " steadily\n";
+        return ok;
+    }
     if (current) {
         double t = thermal::temperature(c, k, *current);
         io.out << show(*current, Kind::current) << " runs it at " << show(t, Kind::temperature)

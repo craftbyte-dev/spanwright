@@ -34,6 +34,8 @@ struct Conductor {
     std::string stranding;
     /// The whole cross section, square metres.
     double area = 0;
+    /// The steel core's share of it, nothing for an all aluminium conductor.
+    double core = 0;
     /// The outside diameter, metres.
     double diameter = 0;
     /// Kilograms per metre.
@@ -57,6 +59,10 @@ struct Conductor {
 
     /// The weight per metre, newtons.
     double weight() const;
+
+    /// The heat a metre takes to warm a degree at a temperature, J/m C: the aluminium's and the
+    /// steel's together, each warming more readily as it gets hotter.
+    double heat_capacity(double celsius) const;
 
     /// The AC resistance per metre at a temperature, by a straight line through the two given.
     double resistance(double celsius) const;

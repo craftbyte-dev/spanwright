@@ -162,4 +162,66 @@ double temperature(const Conductor& c, const Conditions& k, double current) {
     return (lo + hi) / 2;
 }
 
+std::vector<Moment> transient(const Conductor& c, const Conditions& k, double from, double to,
+                              double duration, double step) {
+    if (!(duration > 0) || !(step > 0) || duration / step > 1e6) {
+        throw DesignError("a transient runs for a time and steps through it in a part of it");
+    }
+    if (!(to >= 0) || !std::isfinite(to)) {
+        throw DesignError("a current of nothing or more");
+    }
+    auto rate = [&](double t) {
+        double heat = to * to * c.resistance(t) - balance(c, k, t).net();
+        return heat / c.heat_capacity(t);
+    };
+    double t = temperature(c, k, from);
+    std::vector<Moment> out{{0, t}};
+    for (double time = 0; time < duration - 1e-9;) {
+        double dt = std::min(step, duration - time);
+        // fourth order Runge Kutta, steady enough for steps of a minute
+        double k1 = rate(t);
+        double k2 = rate(t + dt / 2 * k1);
+        double k3 = rate(t + dt / 2 * k2);
+        double k4 = rate(t + dt * k3);
+        t += dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+        if (!(t < 1000)) {
+            throw DesignError("the current would run the conductor past 1000 C");
+        }
+        time += dt;
+        out.push_back({time, t});
+    }
+    return out;
+}
+
+double after(const Conductor& c, const Conditions& k, double from, double to, double duration) {
+    return transient(c, k, from, to, duration, std::min(10.0, duration / 10)).back().temperature;
+}
+
+double emergency(const Conductor& c, const Conditions& k, double from, double limit,
+                 double duration) {
+    double start = temperature(c, k, from);
+    if (!(start < limit)) {
+        throw DesignError("the conductor already runs at the limit before the step");
+    }
+    // at least the steady rating, and short of what melts it within the time
+    double lo = rating(c, k, limit);
+    double hi = lo * 2;
+    auto hotter = [&](double amps) {
+        try {
+            return after(c, k, from, amps, duration) > limit;
+        } catch (const DesignError&) {
+            return true;
+        }
+    };
+    while (!hotter(hi)) {
+        lo = hi;
+        hi *= 2;
+    }
+    for (int i = 0; i < 60 && hi - lo > 1e-6 * hi; ++i) {
+        double mid = (lo + hi) / 2;
+        (hotter(mid) ? hi : lo) = mid;
+    }
+    return lo;
+}
+
 }  // namespace sw::thermal

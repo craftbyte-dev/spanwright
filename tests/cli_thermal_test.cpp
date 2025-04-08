@@ -51,3 +51,28 @@ TEST_CASE("a rating asked for wrongly") {
     CHECK(spent.status == sw::cli::failed);
     CHECK(has(spent.err, "it can carry no current there"));
 }
+
+TEST_CASE("a step in current, and the emergency rating it allows") {
+    std::vector<std::string> base{"rating", "--conductor",    "Drake", "--emissivity",
+                                  "0.8",    "--absorptivity", "0.8",   "--latitude",
+                                  "30",     "--day",          "161",   "--hour",
+                                  "11",     "--azimuth",      "90"};
+    auto step = base;
+    step.insert(step.end(), {"--from", "600A", "--current", "1400A", "--for", "15min"});
+    auto r = run(step);
+    CHECK(r.status == sw::cli::ok);
+    CHECK(has(r.out, "steady at 600 A it runs at "));
+    CHECK(has(r.out, "stepped to 1400 A, it reaches "));
+    CHECK(has(r.out, " after 15 minutes and would settle at "));
+    auto e = base;
+    e.insert(e.end(), {"--from", "600A", "--temperature", "100C", "--for", "15min"});
+    auto em = run(e);
+    CHECK(em.status == sw::cli::ok);
+    CHECK(has(em.out, "for 15 minutes it can carry "));
+    CHECK(has(em.out, " before it reaches 100.0 C, against 1025 A steadily\n"));
+    auto half = run({"rating", "--conductor", "Drake", "--from", "600A"});
+    CHECK(half.status == sw::cli::usage);
+    CHECK(
+        half.err.starts_with("spanwright rating: a step in current needs the current --from and "
+                             "how long it is --for\n"));
+}

@@ -1,5 +1,6 @@
 #include "spanwright/conductor.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "spanwright/error.hpp"
@@ -15,14 +16,15 @@ constexpr double kn = 1000;
 constexpr double gpa = 1e9;
 constexpr double per_km = 1e-3;
 
-Conductor make(const char* name, Family f, const char* stranding, double area_mm2, double dia_mm,
-               double kg_per_m, double strength_kn, double modulus_gpa, double expansion_e6,
-               double r25_ohm_km, double r75_ohm_km) {
+Conductor make(const char* name, Family f, const char* stranding, double area_mm2, double core_mm2,
+               double dia_mm, double kg_per_m, double strength_kn, double modulus_gpa,
+               double expansion_e6, double r25_ohm_km, double r75_ohm_km) {
     Conductor c;
     c.name = name;
     c.family = f;
     c.stranding = stranding;
     c.area = area_mm2 * mm2;
+    c.core = core_mm2 * mm2;
     c.diameter = dia_mm * mm;
     c.mass = kg_per_m;
     c.strength = strength_kn * kn;
@@ -39,21 +41,25 @@ std::vector<Conductor> stock() {
     using F = Family;
     // ASTM B232 ACSR, B231 AAC and B399 AAAC sizes, from the makers' published tables
     return {
-        make("Partridge", F::acsr, "26/7", 157.2, 16.31, 0.5468, 50.3, 74.6, 18.9, 0.2143, 0.2562),
-        make("Linnet", F::acsr, "26/7", 198.4, 18.29, 0.6893, 63.2, 74.6, 18.9, 0.1702, 0.2033),
-        make("Hawk", F::acsr, "26/7", 280.8, 21.79, 0.9760, 86.7, 74.6, 18.9, 0.1199, 0.1434),
-        make("Dove", F::acsr, "26/7", 327.9, 23.55, 1.1400, 99.6, 74.6, 18.9, 0.1028, 0.1230),
-        make("Drake", F::acsr, "26/7", 468.5, 28.14, 1.6280, 140.1, 74.6, 18.9, 0.07283, 0.08688),
-        make("Cardinal", F::acsr, "54/7", 547.3, 30.38, 1.8290, 150.5, 67.6, 19.4, 0.06020,
+        make("Partridge", F::acsr, "26/7", 157.2, 22.0, 16.31, 0.5468, 50.3, 74.6, 18.9, 0.2143,
+             0.2562),
+        make("Linnet", F::acsr, "26/7", 198.4, 27.9, 18.29, 0.6893, 63.2, 74.6, 18.9, 0.1702,
+             0.2033),
+        make("Hawk", F::acsr, "26/7", 280.8, 39.1, 21.79, 0.9760, 86.7, 74.6, 18.9, 0.1199, 0.1434),
+        make("Dove", F::acsr, "26/7", 327.9, 45.9, 23.55, 1.1400, 99.6, 74.6, 18.9, 0.1028, 0.1230),
+        make("Drake", F::acsr, "26/7", 468.5, 65.7, 28.14, 1.6280, 140.1, 74.6, 18.9, 0.07283,
+             0.08688),
+        make("Cardinal", F::acsr, "54/7", 547.3, 63.9, 30.38, 1.8290, 150.5, 67.6, 19.4, 0.06020,
              0.07200),
-        make("Bluebird", F::acsr, "84/19", 1181.0, 44.75, 3.7410, 268.0, 61.4, 20.7, 0.02750,
+        make("Bluebird", F::acsr, "84/19", 1181.0, 88.5, 44.75, 3.7410, 268.0, 61.4, 20.7, 0.02750,
              0.03230),
-        make("Poppy", F::aac, "7", 53.5, 9.36, 0.1462, 9.4, 59.0, 23.0, 0.5410, 0.6460),
-        make("Tulip", F::aac, "19", 170.5, 16.92, 0.4704, 27.7, 56.5, 23.0, 0.1700, 0.2030),
-        make("Arbutus", F::aac, "37", 402.8, 26.06, 1.1120, 62.4, 55.2, 23.0, 0.07240, 0.08650),
-        make("Azusa", F::aaac, "7", 62.4, 10.11, 0.1707, 20.5, 61.7, 23.0, 0.5420, 0.6460),
-        make("Darien", F::aaac, "19", 283.5, 21.79, 0.7818, 81.6, 58.6, 23.0, 0.1196, 0.1428),
-        make("Greeley", F::aaac, "37", 469.2, 28.14, 1.2950, 135.1, 57.2, 23.0, 0.07220, 0.08620),
+        make("Poppy", F::aac, "7", 53.5, 0, 9.36, 0.1462, 9.4, 59.0, 23.0, 0.5410, 0.6460),
+        make("Tulip", F::aac, "19", 170.5, 0, 16.92, 0.4704, 27.7, 56.5, 23.0, 0.1700, 0.2030),
+        make("Arbutus", F::aac, "37", 402.8, 0, 26.06, 1.1120, 62.4, 55.2, 23.0, 0.07240, 0.08650),
+        make("Azusa", F::aaac, "7", 62.4, 0, 10.11, 0.1707, 20.5, 61.7, 23.0, 0.5420, 0.6460),
+        make("Darien", F::aaac, "19", 283.5, 0, 21.79, 0.7818, 81.6, 58.6, 23.0, 0.1196, 0.1428),
+        make("Greeley", F::aaac, "37", 469.2, 0, 28.14, 1.2950, 135.1, 57.2, 23.0, 0.07220,
+             0.08620),
     };
 }
 
@@ -101,6 +107,15 @@ double Conductor::weight() const {
     return mass * units::gravity;
 }
 
+double Conductor::heat_capacity(double celsius) const {
+    // steel at 7780 kg/m3 laid straight in the core, the rest of the mass aluminium; the
+    // specific heats at 20 C and their rise per degree, as IEEE 738 takes them
+    double steel = core * 7780;
+    double aluminium = std::max(0.0, mass - steel);
+    double warm = celsius - 20;
+    return aluminium * 897 * (1 + 3.8e-4 * warm) + steel * 481 * (1 + 1.0e-4 * warm);
+}
+
 double Conductor::resistance(double celsius) const {
     double slope = (hot_resistance - cool_resistance) / (hot_temperature - cool_temperature);
     return cool_resistance + slope * (celsius - cool_temperature);
@@ -117,6 +132,9 @@ void Conductor::check() const {
         refuse("a conductor needs an area and a diameter greater than nothing");
     }
     // a round wire is the most cross section a circle of the diameter can hold
+    if (!(core >= 0 && core < area) || (family != Family::acsr && core != 0)) {
+        refuse("only an ACSR has a steel core, and it is less than the whole area");
+    }
     if (area > units::pi / 4 * diameter * diameter) {
         refuse("its area is more than a circle of its diameter holds");
     }
