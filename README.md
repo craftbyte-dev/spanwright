@@ -63,7 +63,8 @@ The sections are:
 | `[conductor]` | `base`, then any of `name`, `family`, `stranding`, `area`, `diameter`, `mass`, `strength`, `modulus`, `initial modulus`, `creep`, `expansion`, `resistance`, `hot resistance` |
 | `[stringing]` | `temperature`, `tension` (horizontal); without a tension, the most the limits allow |
 | `[limits]` | a case name, or `strung`, with a share of the rated strength (`60%`) or a force; add `final` to the name to limit the crept conductor |
-| `[weather NAME]` | `district`, `temperature`, `ice`, `wind` or `wind speed`, `constant`, `ice density` |
+| `[weather NAME]` | `district`, `temperature`, `ice`, `wind` or `wind speed`, `constant`, `ice density`; or a `current`, and the `air` it runs in, for the temperature to be worked out |
+| `[rating]` | `air`, `wind`, `angle`, `elevation`, `emissivity`, `absorptivity`, and `latitude`, `day`, `hour`, `azimuth` and `sky` for the sun |
 | `[structure NAME]` | `chainage`, `ground` (from the profile when not given), `height`, `hold` (`suspension` or `dead end`) |
 | `[clearance]` | `ground`, the least the conductor may come to the ground |
 | `[crossing NAME]` | `from`, `to`, `clearance`, `surface` (the ground's when not given) |

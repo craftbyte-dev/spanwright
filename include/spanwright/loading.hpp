@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,6 +24,12 @@ struct Weather {
     double constant = 0;
     /// Kilograms per cubic metre; glaze ice, 913, unless given.
     double ice_density = 913;
+    /// The current that heats the conductor to its temperature, when the case is a rating's:
+    /// nothing when the temperature is given.
+    double current = 0;
+    /// The air the current runs it in, when it differs from the line's rating air; NaN to take
+    /// that.
+    double air = std::numeric_limits<double>::quiet_NaN();
 
     /// Throws DesignError naming the case when any figure cannot be weather's.
     void check() const;

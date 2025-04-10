@@ -1,5 +1,6 @@
 #include "spanwright/line.hpp"
 
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 
@@ -280,4 +281,51 @@ TEST_CASE("structures stand on the ground profile the line names") {
            "[stringing]\ntension = 28 kN\n";
     CHECK_THROWS_WITH(sw::read_line((dir / "lost.ini").string()),
                       (dir / "nowhere.csv").string() + ": cannot read the file");
+}
+
+TEST_CASE("a weather case given a current runs at the temperature it heats the conductor to") {
+    std::string base =
+        "[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n"
+        "[rating]\nair = 40 C\nwind = 0.61 m/s\nemissivity = 0.8\nabsorptivity = 0.8\n"
+        "latitude = 30\nday = 161\nhour = 11\nazimuth = 90\n";
+    sw::Line l = sw::parse_line(base +
+                                "[weather peak]\ncurrent = 1025.36 A\n"
+                                "[weather evening]\ncurrent = 1025.36 A\nair = 30 C\n");
+    REQUIRE(l.rating.sun.has_value());
+    CHECK(l.rating.sun->day == 161);
+    CHECK_THAT(l.rating.surface.emissivity, WithinAbs(0.8, 1e-12));
+    // the IEEE 738 example's current runs its Drake at 100 C
+    CHECK_THAT(l.weather_case("peak").temperature, WithinAbs(100, 1e-3));
+    CHECK_THAT(l.weather_case("peak").current, WithinAbs(1025.36, 1e-9));
+    CHECK(std::isnan(l.weather_case("peak").air));
+    CHECK(l.weather_case("evening").temperature < 95);
+    // with no [rating] the current runs in IEEE 738's air at 40 C, a 0.61 m/s wind and no sun
+    sw::Line plain = sw::parse_line(
+        "[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n"
+        "[weather peak]\ncurrent = 900 A\n");
+    CHECK_FALSE(plain.rating.sun.has_value());
+    CHECK(plain.weather_case("peak").temperature > 40);
+}
+
+TEST_CASE("a rating or a current that cannot be is refused where it is written") {
+    std::string base = "[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n";
+    CHECK(message(base + "[weather x]\ncurrent = 900 A\ntemperature = 80\n") ==
+          "line 7: give the temperature or the current that heats it, not both");
+    CHECK(message(base + "[weather x]\nair = 30 C\n") ==
+          "line 7: air is the air a current runs in; give the current too");
+    CHECK(message(base + "[weather x]\ncurrent = 0 A\n") ==
+          "line 7: current: a current is more than nothing");
+    CHECK(message(base + "[weather x]\ncurrent = 40 kA\n") ==
+          "line 6: weather x: the current would run the conductor past 1000 C");
+    CHECK(message(base + "[rating]\nemissivity = 1.5\n") == "line 7: emissivity is from 0.1 to 1");
+    CHECK(message(base + "[rating]\nhour = 12\n") ==
+          "line 7: hour places the sun, which needs the latitude");
+    CHECK(message(base + "[rating]\nlatitude = 45\nday = 400\n") ==
+          "line 8: day is the day of the year, from 1 to 366");
+    CHECK(message(base + "[rating]\nlatitude = 45\nhour = noon\n") ==
+          "line 8: hour is the hour by the sun, from 0 to 24");
+    CHECK(message(base + "[rating]\nlatitude = 45\nsky = grey\n") ==
+          "line 8: sky is clear or hazy, not grey");
+    CHECK(message(base + "[rating]\nwind = calm\n") == "line 7: wind: \"calm\" is not a speed");
+    CHECK_FALSE(sw::parse_line(base + "[rating]\nlatitude = 45\nsky = Hazy\n").rating.sun->clear);
 }

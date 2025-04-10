@@ -1,3 +1,4 @@
+#include <cmath>
 #include <string>
 
 #include "commands.hpp"
@@ -96,7 +97,16 @@ int sag_command(Args& args, Streams& io) {
     }
     io.out << t.str()
            << "new and final, once the conductor has crept or been stretched by its worst "
-              "load\n\n";
+              "load\n";
+    for (const Weather& w : line.weather) {
+        if (w.current > 0) {
+            double air = std::isnan(w.air) ? line.rating.air.temperature : w.air;
+            io.out << w.name << ": " << show(w.current, Kind::current) << " in air at "
+                   << show(air, Kind::temperature) << " runs the conductor at "
+                   << show(w.temperature, Kind::temperature) << "\n";
+        }
+    }
+    io.out << "\n";
     bool standing = !line.structures.empty();
     std::vector<std::string> head{"span", heading("length", Kind::length)};
     if (standing) {

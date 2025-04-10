@@ -129,7 +129,8 @@ Conductor conductor(const ini::Section& s) {
 }
 
 Weather weather(const ini::Section& s, const std::string& name) {
-    s.only({"district", "temperature", "ice", "wind", "wind speed", "constant", "ice density"});
+    s.only({"district", "temperature", "ice", "wind", "wind speed", "constant", "ice density",
+            "current", "air"});
     Weather w;
     if (s.has("district")) {
         try {
@@ -149,6 +150,18 @@ Weather weather(const ini::Section& s, const std::string& name) {
         w.wind = wind_pressure(*v);
     }
     set(w.constant, s, "constant", Kind::load);
+    if (s.has("current") && s.has("temperature")) {
+        throw InputError("give the temperature or the current that heats it, not both",
+                         s.line("current"));
+    }
+    if (s.has("air") && !s.has("current")) {
+        throw InputError("air is the air a current runs in; give the current too", s.line("air"));
+    }
+    set(w.current, s, "current", Kind::current);
+    if (s.has("current") && !(w.current > 0)) {
+        throw InputError("current: a current is more than nothing", s.line("current"));
+    }
+    set(w.air, s, "air", Kind::temperature);
     if (s.has("ice density")) {
         auto d = text::number(s.get("ice density"));
         if (!d) {
@@ -218,6 +231,59 @@ std::vector<Limit> read_limits(const ini::Section& s, const Line& line) {
         throw InputError("[limits] names no limit", s.line());
     }
     return out;
+}
+
+thermal::Conditions rating(const ini::Section& s) {
+    s.only({"air", "wind", "angle", "elevation", "emissivity", "absorptivity", "latitude", "day",
+            "hour", "azimuth", "sky"});
+    thermal::Conditions k;
+    set(k.air.temperature, s, "air", Kind::temperature);
+    set(k.air.wind, s, "wind", Kind::speed);
+    set(k.air.angle, s, "angle", Kind::angle);
+    set(k.air.elevation, s, "elevation", Kind::length);
+    for (auto [key, target] : {std::pair{"emissivity", &k.surface.emissivity},
+                               std::pair{"absorptivity", &k.surface.absorptivity}}) {
+        if (s.has(key)) {
+            auto v = text::number(s.get(key));
+            if (!v || !(*v >= 0.1 && *v <= 1)) {
+                throw InputError(std::string(key) + " is from 0.1 to 1", s.line(key));
+            }
+            *target = *v;
+        }
+    }
+    if (s.has("latitude")) {
+        thermal::Sun sun;
+        set(sun.latitude, s, "latitude", Kind::angle);
+        if (s.has("day")) {
+            auto d = text::number(s.get("day"));
+            if (!d || *d != std::floor(*d) || *d < 1 || *d > 366) {
+                throw InputError("day is the day of the year, from 1 to 366", s.line("day"));
+            }
+            sun.day = static_cast<int>(*d);
+        }
+        if (s.has("hour")) {
+            auto h = text::number(s.get("hour"));
+            if (!h || !(*h >= 0 && *h <= 24)) {
+                throw InputError("hour is the hour by the sun, from 0 to 24", s.line("hour"));
+            }
+            sun.hour = *h;
+        }
+        set(sun.azimuth, s, "azimuth", Kind::angle);
+        std::string sky = text::lower(s.get("sky", "clear"));
+        if (sky != "clear" && sky != "hazy") {
+            throw InputError("sky is clear or hazy, not " + s.get("sky"), s.line("sky"));
+        }
+        sun.clear = sky == "clear";
+        k.sun = sun;
+    } else {
+        for (const char* key : {"day", "hour", "azimuth", "sky"}) {
+            if (s.has(key)) {
+                throw InputError(std::string(key) + " places the sun, which needs the latitude",
+                                 s.line(key));
+            }
+        }
+    }
+    return k;
 }
 
 Structure structure(const ini::Section& s, const std::string& name) {
@@ -335,10 +401,11 @@ Line parse_line(std::string_view text, const std::string& directory) {
     bool strung = false;
     const ini::Section* limits = nullptr;
     std::vector<const ini::Section*> standing;
+    std::vector<int> weather_lines;
     for (const ini::Section& s : sections) {
         const std::string& n = s.name();
         if (n == "line" || n == "conductor" || n == "stringing" || n == "limits" ||
-            n == "clearance") {
+            n == "clearance" || n == "rating") {
             for (const ini::Section& other : sections) {
                 if (&other != &s && other.name() == n) {
                     throw InputError("[" + n + "] is given twice", other.line());
@@ -361,6 +428,8 @@ Line parse_line(std::string_view text, const std::string& directory) {
             strung = true;
         } else if (n == "limits") {
             limits = &s;
+        } else if (n == "rating") {
+            line.rating = rating(s);
         } else if (n == "clearance") {
             s.only({"ground"});
             set(line.ground_clearance, s, "ground", Kind::length);
@@ -386,6 +455,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
                 }
             }
             line.weather.push_back(weather(s, name));
+            weather_lines.push_back(s.line());
         } else {
             throw InputError("no section [" + n +
                                  "]; a line file has [line], [conductor], [stringing], "
@@ -411,6 +481,22 @@ Line parse_line(std::string_view text, const std::string& directory) {
     }
     if (!strung) {
         throw InputError("a line file needs a [stringing] section");
+    }
+    // a case given a current runs the conductor at the temperature that current heats it to
+    for (std::size_t i = 0; i < line.weather.size(); ++i) {
+        Weather& w = line.weather[i];
+        if (w.current == 0) {
+            continue;
+        }
+        thermal::Conditions k = line.rating;
+        if (!std::isnan(w.air)) {
+            k.air.temperature = w.air;
+        }
+        try {
+            w.temperature = thermal::temperature(line.conductor, k, w.current);
+        } catch (const DesignError& e) {
+            throw InputError("weather " + w.name + ": " + e.what(), weather_lines[i]);
+        }
     }
     if (limits) {
         line.limits = read_limits(*limits, line);

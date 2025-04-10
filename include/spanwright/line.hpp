@@ -8,6 +8,7 @@
 #include "spanwright/conductor.hpp"
 #include "spanwright/ground.hpp"
 #include "spanwright/loading.hpp"
+#include "spanwright/thermal.hpp"
 
 namespace sw {
 
@@ -89,6 +90,8 @@ struct Line {
     /// The least the conductor may come to the ground, metres; nothing when the file sets none.
     double ground_clearance = 0;
     std::vector<Crossing> crossings;
+    /// The air, surface and sun a current is rated in, for weather cases given a current.
+    thermal::Conditions rating;
 
     /// A weather case by name. Throws InputError naming the cases when there is none.
     const Weather& weather_case(std::string_view name) const;
@@ -115,7 +118,10 @@ struct Line {
 ///     [crossing NAME] from and to (chainages), clearance, and surface (its elevation, the
 ///                   ground's when not given)
 ///     [weather NAME] district (heavy, medium or light, to start from), temperature, ice, wind
-///                   (a pressure), wind speed, constant and ice density
+///                   (a pressure), wind speed, constant and ice density; or a current, and the
+///                   air it runs in, for the conductor's temperature to be worked out
+///     [rating]      air, wind (speed, for cooling), angle, elevation, emissivity,
+///                   absorptivity, and latitude, day, hour and azimuth for the sun
 ///
 /// A ground profile is read from `directory`, the line file's own, unless its path is absolute.
 /// Throws InputError naming the line of anything it cannot read.

@@ -179,3 +179,12 @@ TEST_CASE("spans between structures are named by them and show their rise") {
     CHECK(has(run({"design", example("ridge-crossing.ini")}).out,
               "the file strings it to 19.00 kN, within every limit\n"));
 }
+
+TEST_CASE("a case given a current is noted under the sag table") {
+    auto r = run({"sag", example("marsh-road.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(has(r.out,
+              "emergency   89.8     0.0        0      9.57  10.05   9.31        10.13   11.7"
+              "   5.89   6.36\n"));
+    CHECK(has(r.out, "load\nemergency: 700 A in air at 35.0 C runs the conductor at 89.8 C\n\n"));
+}
