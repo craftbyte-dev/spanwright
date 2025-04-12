@@ -31,6 +31,7 @@ add_executable(spanwright_tests
   sagtension_test.cpp
   section_test.cpp
   state_test.cpp
+  structures_test.cpp
   text_test.cpp
   thermal_test.cpp
   units_test.cpp)

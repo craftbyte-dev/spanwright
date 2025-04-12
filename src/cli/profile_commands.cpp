@@ -4,6 +4,8 @@
 #include "spanwright/clearance.hpp"
 #include "spanwright/cli.hpp"
 #include "spanwright/drawing.hpp"
+#include "spanwright/error.hpp"
+#include "spanwright/structures.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/units.hpp"
 
@@ -107,6 +109,51 @@ int clearance_command(Args& args, Streams& io) {
     }
     io.out << "\n" << x.str();
     return short_of ? findings : ok;
+}
+
+int structures_command(Args& args, Streams& io) {
+    Line line = load_line(args);
+    if (line.structures.empty()) {
+        throw InputError("the line gives its spans but no structures");
+    }
+    SagTension st = sag_tension(line);
+    std::vector<std::vector<Support>> each;
+    for (const Case& c : st.cases) {
+        each.push_back(supports(line, c, Stage::final));
+    }
+    std::vector<std::string> head{"structure", "hold", heading("at", Kind::length),
+                                  heading("wind span", Kind::length)};
+    for (const Case& c : st.cases) {
+        head.push_back(c.weather.name);
+    }
+    text::Table t(head);
+    std::vector<std::string> lifted;
+    for (std::size_t j = 0; j < line.structures.size(); ++j) {
+        const Structure& s = line.structures[j];
+        std::vector<std::string> row{s.name, s.hold == Hold::dead_end ? "dead end" : "suspension",
+                                     figure(s.chainage, Kind::length),
+                                     figure(each.front()[j].wind_span, Kind::length)};
+        for (std::size_t k = 0; k < st.cases.size(); ++k) {
+            row.push_back(figure(each[k][j].weight_span, Kind::length));
+            if (each[k][j].uplift()) {
+                lifted.push_back(s.name + " under " + st.cases[k].weather.name);
+            }
+        }
+        t.row(row);
+    }
+    io.out << line.name
+           << ": the wind span and each case's weight span at every structure, final\n\n"
+           << t.str();
+    if (lifted.empty()) {
+        io.out << "\nthe conductor hangs from every structure in every case\n";
+        return ok;
+    }
+    io.out << "\nuplift: the conductor pulls up";
+    for (std::size_t i = 0; i < lifted.size(); ++i) {
+        io.out << (i == 0 ? " " : ", ") << lifted[i];
+    }
+    io.out << "\n";
+    return findings;
 }
 
 int profile_command(Args& args, Streams& io) {

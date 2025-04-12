@@ -15,6 +15,7 @@ It is the arithmetic a line designer does with a sag tension program and a profi
 - the stringing chart crews sag the conductor by
 - the current a conductor carries at a temperature, by the heat balance of IEEE 738
 - the lowest the conductor comes to the ground in every span, and over each crossing
+- the wind and weight spans of every structure, and any structure the conductor pulls up
 - a profile drawing of the ground, the structures and the conductor
 
 ## Building
@@ -95,6 +96,7 @@ station (ft),elevation (ft)
 | `profile` | the line's profile drawn as SVG |
 | `rating` | the current a conductor carries at a temperature, or the reverse |
 | `sag` | the sags and tensions of a line in each weather case |
+| `structures` | each structure's wind and weight spans, and any uplift |
 
 `spanwright COMMAND --help` gives a command's options. Every command takes `--us` to show its
 quantities in feet, pounds and degrees Fahrenheit. `sag`, `design` and `clearance` take `--json`

@@ -33,6 +33,7 @@ add_library(spanwright_core
   src/sagtension.cpp
   src/section.cpp
   src/state.cpp
+  src/structures.cpp
   src/text.cpp
   src/thermal.cpp
   src/units.cpp)

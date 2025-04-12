@@ -91,3 +91,33 @@ TEST_CASE("the profile is drawn to a file, or printed") {
     CHECK(nowhere.status == sw::cli::failed);
     CHECK(nowhere.err == "spanwright profile: /no/such/dir/x.svg: cannot write the file\n");
 }
+
+TEST_CASE("the wind and weight spans of the Ridge Crossing") {
+    auto r = run({"structures", example("ridge-crossing.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out ==
+          "Ridge Crossing: the wind span and each case's weight span at every structure, final\n\n"
+          "structure  hold           at m  wind span m  strung   heavy     hot\n"
+          "       10  dead end       0.00       138.00   14.85   28.84   45.01\n"
+          "       11  suspension   276.00       294.50  283.46  284.96  286.76\n"
+          "       12  suspension   589.00       292.50  493.83  471.43  445.64\n"
+          "       13  suspension   861.00       279.50  360.81  351.89  341.65\n"
+          "       14  dead end    1148.00       143.50    0.15   16.43   35.26\n\n"
+          "the conductor hangs from every structure in every case\n");
+}
+
+TEST_CASE("a structure the cold conductor pulls up is named and exits 3") {
+    std::string text =
+        "[line]\nname = Hollow\nconductor = Drake\n[stringing]\ntension = 28 kN\n"
+        "[weather cold]\ntemperature = -30 C\n"
+        "[structure A]\nchainage = 0\nground = 200\nheight = 20\nhold = dead end\n"
+        "[structure B]\nchainage = 300\nground = 200\nheight = 20\n"
+        "[structure C]\nchainage = 600\nground = 160\nheight = 20\n"
+        "[structure D]\nchainage = 900\nground = 200\nheight = 20\nhold = dead end\n";
+    auto r = run({"structures", cli_test::scratch("hollow.ini", text)});
+    CHECK(r.status == sw::cli::findings);
+    CHECK(has(r.out, "uplift: the conductor pulls up C under strung, C under cold\n"));
+    auto spans = run({"structures", example("kettle-creek.ini")});
+    CHECK(spans.status == sw::cli::failed);
+    CHECK(spans.err == "spanwright structures: the line gives its spans but no structures\n");
+}
