@@ -64,5 +64,6 @@ int profile_command(Args& args, Streams& io);
 int rating_command(Args& args, Streams& io);
 int sag_command(Args& args, Streams& io);
 int structures_command(Args& args, Streams& io);
+int swing_command(Args& args, Streams& io);
 
 }  // namespace sw::cli

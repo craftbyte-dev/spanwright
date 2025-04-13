@@ -54,6 +54,13 @@ struct Structure {
     /// How far above the ground the conductor is attached, metres.
     double height = 0;
     Hold hold = Hold::suspension;
+    /// How far the line turns at the structure, radians: its tension then pulls the structure
+    /// toward the inside of the turn.
+    double angle = 0;
+    /// The suspension insulator string's length and weight, which the wind swings with the
+    /// conductor.
+    double insulator = 1.2;
+    double insulator_weight = 400;
 
     /// The elevation of the attachment.
     double attachment() const { return ground + height; }
@@ -92,6 +99,9 @@ struct Line {
     std::vector<Crossing> crossings;
     /// The air, surface and sun a current is rated in, for weather cases given a current.
     thermal::Conditions rating;
+    /// The most a suspension insulator may swing before the conductor comes too near the
+    /// structure, radians; nothing when the file sets no limit.
+    double swing_limit = 0;
 
     /// A weather case by name. Throws InputError naming the cases when there is none.
     const Weather& weather_case(std::string_view name) const;
@@ -102,8 +112,9 @@ struct Line {
 ///     [line]        name, conductor (a library name), spans (lengths, comma separated, when
 ///                   the file gives no structures), ground (a CSV profile, beside the file)
 ///     [structure NAME] chainage, ground (its elevation, from the profile when not given),
-///                   height (of the attachment above the ground) and hold (suspension or dead
-///                   end); the first and last are dead ends and those between are suspensions
+///                   height (of the attachment above the ground), hold (suspension or dead
+///                   end), angle (the line's turn there), insulator and insulator weight; the
+///                   first and last are dead ends and those between are suspensions
 ///     [conductor]   base (a library name), then name, family, stranding, area, core (the
 ///                   steel's area), diameter, mass,
 ///                   strength, modulus, initial modulus, creep, expansion, resistance and hot
@@ -114,7 +125,8 @@ struct Line {
 ///     [limits]      a weather case's name, or strung, = the most tension it may cause, as a
 ///                   share of the rated strength, 60%, or a force; the name followed by
 ///                   "final" limits the conductor once it has crept
-///     [clearance]   ground, the least the conductor may come to the ground
+///     [clearance]   ground, the least the conductor may come to the ground, and swing, the
+///                   most a suspension insulator may swing
 ///     [crossing NAME] from and to (chainages), clearance, and surface (its elevation, the
 ///                   ground's when not given)
 ///     [weather NAME] district (heavy, medium or light, to start from), temperature, ice, wind

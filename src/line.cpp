@@ -287,7 +287,7 @@ thermal::Conditions rating(const ini::Section& s) {
 }
 
 Structure structure(const ini::Section& s, const std::string& name) {
-    s.only({"chainage", "ground", "height", "hold"});
+    s.only({"chainage", "ground", "height", "hold", "angle", "insulator", "insulator weight"});
     Structure st;
     st.name = name;
     // a ground of NaN is taken from the profile
@@ -302,6 +302,16 @@ Structure structure(const ini::Section& s, const std::string& name) {
     set(st.height, s, "height", Kind::length);
     if (!(st.height > 0)) {
         throw InputError("height: a conductor is attached above the ground", s.line("height"));
+    }
+    set(st.angle, s, "angle", Kind::angle);
+    if (!(std::abs(st.angle) < units::pi / 2)) {
+        throw InputError("angle: a line turns less than a right angle at a structure",
+                         s.line("angle"));
+    }
+    set(st.insulator, s, "insulator", Kind::length);
+    set(st.insulator_weight, s, "insulator weight", Kind::force);
+    if (!(st.insulator >= 0) || !(st.insulator_weight >= 0)) {
+        throw InputError("an insulator's length and weight are nothing or more", s.line());
     }
     std::string hold = text::lower(s.get("hold", "suspension"));
     if (hold == "dead end" || hold == "dead-end" || hold == "deadend") {
@@ -431,10 +441,15 @@ Line parse_line(std::string_view text, const std::string& directory) {
         } else if (n == "rating") {
             line.rating = rating(s);
         } else if (n == "clearance") {
-            s.only({"ground"});
+            s.only({"ground", "swing"});
             set(line.ground_clearance, s, "ground", Kind::length);
-            if (!(line.ground_clearance > 0)) {
+            if (s.has("ground") && !(line.ground_clearance > 0)) {
                 throw InputError("ground: a clearance is more than nothing", s.line("ground"));
+            }
+            set(line.swing_limit, s, "swing", Kind::angle);
+            if (s.has("swing") && !(line.swing_limit > 0 && line.swing_limit < units::pi / 2)) {
+                throw InputError("swing: a limit between nothing and a right angle",
+                                 s.line("swing"));
             }
         } else if (n.rfind("structure ", 0) == 0) {
             std::string name(text::trim(s.written().substr(10)));

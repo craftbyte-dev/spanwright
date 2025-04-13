@@ -8,6 +8,7 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include "spanwright/error.hpp"
+#include "spanwright/units.hpp"
 
 using Catch::Matchers::WithinAbs;
 using Catch::Matchers::WithinRel;
@@ -229,6 +230,27 @@ TEST_CASE("structures that cannot make a section are refused") {
                   b) == "line 3: give the spans or the structures, not both");
     CHECK(message(head + "[structure a]\nchainage = 0\nheight = 15\nhold = dead end\n" + b) ==
           "line 5: structure a needs its ground, or the line a profile");
+}
+
+TEST_CASE("a structure's turn and insulator, and the swing limit") {
+    std::string head = "[line]\nconductor = Drake\n[stringing]\ntension = 28 kN\n";
+    std::string a = "[structure a]\nchainage = 0\nground = 200\nheight = 15\nhold = dead end\n";
+    std::string b = "[structure b]\nchainage = 600\nground = 200\nheight = 15\nhold = dead end\n";
+    sw::Line l = sw::parse_line(head + a +
+                                "[structure m]\nchainage = 300\nground = 200\nheight = 15\n"
+                                "angle = 12 deg\ninsulator = 2.1 m\ninsulator weight = 120 lb\n" +
+                                b + "[clearance]\nswing = 45 deg\n");
+    CHECK_THAT(l.structures[1].angle, WithinAbs(12 * sw::units::pi / 180, 1e-12));
+    CHECK_THAT(l.structures[1].insulator, WithinAbs(2.1, 1e-12));
+    CHECK_THAT(l.structures[1].insulator_weight, WithinAbs(533.787, 1e-3));
+    CHECK_THAT(l.swing_limit, WithinAbs(sw::units::pi / 4, 1e-12));
+    CHECK_THAT(l.structures[0].insulator_weight, WithinAbs(400, 1e-12));
+    CHECK(message(head + "[structure m]\nchainage = 300\nheight = 15\nangle = 95\n") ==
+          "line 8: angle: a line turns less than a right angle at a structure");
+    CHECK(message(head + "[structure m]\nchainage = 300\nheight = 15\ninsulator = -1\n") ==
+          "line 5: an insulator's length and weight are nothing or more");
+    CHECK(message(head + a + b + "[clearance]\nswing = 120 deg\n") ==
+          "line 16: swing: a limit between nothing and a right angle");
 }
 
 TEST_CASE("crossings are read with their names as written") {

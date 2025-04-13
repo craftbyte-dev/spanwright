@@ -1,9 +1,12 @@
 #include "spanwright/structures.hpp"
 
+#include <cmath>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include "spanwright/error.hpp"
+#include "spanwright/units.hpp"
 
 using Catch::Matchers::WithinAbs;
 using Catch::Matchers::WithinRel;
@@ -99,4 +102,25 @@ TEST_CASE("supports need structures") {
         sw::parse_line("[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n");
     sw::SagTension st = sw::sag_tension(bare);
     CHECK_THROWS_AS(sw::supports(bare, st.cases[0], sw::Stage::final), sw::DesignError);
+}
+
+TEST_CASE("an insulator swings by the push across the line over the pull down") {
+    CHECK_THAT(sw::insulator_swing(1000, 800, 400), WithinAbs(std::atan(1.0), 1e-12));
+    CHECK_THAT(sw::insulator_swing(-1000, 800, 400), WithinAbs(std::atan(1.0), 1e-12));
+    CHECK(sw::insulator_swing(0, 800, 400) == 0);
+    CHECK_THAT(sw::insulator_swing(100, -500, 400), WithinAbs(sw::units::pi / 2, 1e-12));
+}
+
+TEST_CASE("a turn in the line pulls its structure inward by twice the tension's share") {
+    sw::Line l = flat(0);
+    l.structures[1].angle = 10 * sw::units::pi / 180;
+    sw::SagTension st = sw::sag_tension(l);
+    const sw::Case& cold = st.find("cold");
+    auto s = sw::supports(l, cold, sw::Stage::final);
+    double pull = 2 * cold.final.horizontal * std::sin(5 * sw::units::pi / 180);
+    CHECK_THAT(s[1].transverse, WithinRel(pull, 1e-12));
+    CHECK(s[1].swing > 0);
+    CHECK(s[2].swing == 0);
+    // dead ends hold the conductor and do not swing
+    CHECK(s[0].swing == 0);
 }

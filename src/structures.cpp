@@ -1,8 +1,20 @@
 #include "spanwright/structures.hpp"
 
+#include <cmath>
+
 #include "spanwright/error.hpp"
+#include "spanwright/units.hpp"
 
 namespace sw {
+
+double insulator_swing(double transverse, double vertical, double insulator_weight) {
+    double down = vertical + insulator_weight / 2;
+    if (!(down > 0)) {
+        // a string pulled up has no pendulum to swing; it stands out sideways
+        return units::pi / 2;
+    }
+    return std::atan(std::abs(transverse) / down);
+}
 
 std::vector<Support> supports(const Line& line, const Case& c, Stage stage) {
     if (line.structures.empty()) {
@@ -32,7 +44,11 @@ std::vector<Support> supports(const Line& line, const Case& c, Stage stage) {
         // its ice's along it
         s.weight_span = lift / w;
         s.vertical = s.weight_span * c.load.vertical;
-        s.transverse = c.load.horizontal * s.wind_span;
+        const Structure& here = line.structures[j];
+        s.transverse = c.load.horizontal * s.wind_span + 2 * h * std::sin(std::abs(here.angle) / 2);
+        if (here.hold == Hold::suspension) {
+            s.swing = insulator_swing(s.transverse, s.vertical, here.insulator_weight);
+        }
         out.push_back(s);
     }
     return out;

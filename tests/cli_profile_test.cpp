@@ -97,12 +97,12 @@ TEST_CASE("the wind and weight spans of the Ridge Crossing") {
     CHECK(r.status == sw::cli::ok);
     CHECK(r.out ==
           "Ridge Crossing: the wind span and each case's weight span at every structure, final\n\n"
-          "structure  hold           at m  wind span m  strung   heavy     hot\n"
-          "       10  dead end       0.00       138.00   14.85   28.84   45.01\n"
-          "       11  suspension   276.00       294.50  283.46  284.96  286.76\n"
-          "       12  suspension   589.00       292.50  493.83  471.43  445.64\n"
-          "       13  suspension   861.00       279.50  360.81  351.89  341.65\n"
-          "       14  dead end    1148.00       143.50    0.15   16.43   35.26\n\n"
+          "structure  hold           at m  wind span m  strung   heavy    gale     hot\n"
+          "       10  dead end       0.00       138.00   14.85   28.84   18.79   45.01\n"
+          "       11  suspension   276.00       294.50  283.46  284.96  283.88  286.76\n"
+          "       12  suspension   589.00       292.50  493.83  471.43  487.51  445.64\n"
+          "       13  suspension   861.00       279.50  360.81  351.89  358.29  341.65\n"
+          "       14  dead end    1148.00       143.50    0.15   16.43    4.73   35.26\n\n"
           "the conductor hangs from every structure in every case\n");
 }
 
@@ -120,4 +120,39 @@ TEST_CASE("a structure the cold conductor pulls up is named and exits 3") {
     auto spans = run({"structures", example("kettle-creek.ini")});
     CHECK(spans.status == sw::cli::failed);
     CHECK(spans.err == "spanwright structures: the line gives its spans but no structures\n");
+}
+
+TEST_CASE("how far the Ridge Crossing's insulators swing, the turn on the ridge the most") {
+    auto r = run({"swing", example("ridge-crossing.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out ==
+          "Ridge Crossing: how far each suspension insulator swings, in degrees, final\n"
+          "it may swing 50.0 deg\n\n"
+          "structure  turn deg  strung  heavy  gale   hot\n"
+          "       11       0.0     0.0   21.3  30.6   0.0\n"
+          "       12       6.0    17.7   31.6  35.6  14.9\n"
+          "       13       0.0     0.0   16.8  24.2   0.0\n\n"
+          "the most is 35.6 deg, at 12 under gale\n");
+}
+
+TEST_CASE("an insulator past its swing limit is named and exits 3") {
+    auto dir = std::filesystem::temp_directory_path() / "spanwright-cli-swing";
+    std::filesystem::create_directories(dir);
+    std::filesystem::copy_file(example("ridge-ground.csv"), dir / "ridge-ground.csv",
+                               std::filesystem::copy_options::overwrite_existing);
+    std::ifstream in(example("ridge-crossing.ini"), std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    text.replace(text.find("swing = 50 deg"), 14, "swing = 30 deg");
+    std::ofstream(dir / "line.ini", std::ios::binary) << text;
+    auto r = run({"swing", (dir / "line.ini").string()});
+    CHECK(r.status == sw::cli::findings);
+    CHECK(has(r.out, "past the limit: 11 under gale, 12 under heavy, 12 under gale\n"));
+    CHECK(run({"swing", example("kettle-creek.ini")}).status == sw::cli::failed);
+    auto ends = cli_test::scratch(
+        "ends.ini",
+        "[line]\nconductor = Drake\n[stringing]\ntension = 28 kN\n"
+        "[structure A]\nchainage = 0\nground = 200\nheight = 20\nhold = dead end\n"
+        "[structure B]\nchainage = 300\nground = 200\nheight = 20\nhold = dead end\n");
+    CHECK(run({"swing", ends}).err ==
+          "spanwright swing: the line has no suspension structures to swing\n");
 }

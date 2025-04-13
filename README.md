@@ -66,8 +66,8 @@ The sections are:
 | `[limits]` | a case name, or `strung`, with a share of the rated strength (`60%`) or a force; add `final` to the name to limit the crept conductor |
 | `[weather NAME]` | `district`, `temperature`, `ice`, `wind` or `wind speed`, `constant`, `ice density`; or a `current`, and the `air` it runs in, for the temperature to be worked out |
 | `[rating]` | `air`, `wind`, `angle`, `elevation`, `emissivity`, `absorptivity`, and `latitude`, `day`, `hour`, `azimuth` and `sky` for the sun |
-| `[structure NAME]` | `chainage`, `ground` (from the profile when not given), `height`, `hold` (`suspension` or `dead end`) |
-| `[clearance]` | `ground`, the least the conductor may come to the ground |
+| `[structure NAME]` | `chainage`, `ground` (from the profile when not given), `height`, `hold` (`suspension` or `dead end`), `angle` (the line's turn), `insulator`, `insulator weight` |
+| `[clearance]` | `ground`, the least the conductor may come to the ground, and `swing`, the most an insulator may swing |
 | `[crossing NAME]` | `from`, `to`, `clearance`, `surface` (the ground's when not given) |
 
 Every quantity takes its unit: `28 kN`, `6300 lb`, `0.5 in`, `4 psf`, `60 F`, `795 kcmil`. A bare
@@ -97,6 +97,7 @@ station (ft),elevation (ft)
 | `rating` | the current a conductor carries at a temperature, or the reverse |
 | `sag` | the sags and tensions of a line in each weather case |
 | `structures` | each structure's wind and weight spans, and any uplift |
+| `swing` | how far each suspension insulator swings in the wind and at line angles |
 
 `spanwright COMMAND --help` gives a command's options. Every command takes `--us` to show its
 quantities in feet, pounds and degrees Fahrenheit. `sag`, `design` and `clearance` take `--json`

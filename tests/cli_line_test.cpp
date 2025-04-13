@@ -171,11 +171,11 @@ TEST_CASE("spans between structures are named by them and show their rise") {
     CHECK(r.status == sw::cli::ok);
     CHECK(has(r.out, "ruling span 287.03 m over 4 spans, 1148.00 m\n"));
     CHECK(has(r.out,
-              "span   length m  rise m  strung  heavy    hot\n"
-              "10-11    276.00   21.80    6.12   6.90   8.09\n"
-              "11-12    313.00   27.20    7.87   8.88  10.42\n"
-              "12-13    272.00  -11.10    5.93   6.68   7.84\n"
-              "13-14    287.00  -26.40    6.62   7.47   8.76\n"));
+              "span   length m  rise m  strung  heavy  gale    hot\n"
+              "10-11    276.00   21.80    6.12   6.90  6.32   8.09\n"
+              "11-12    313.00   27.20    7.87   8.88  8.13  10.42\n"
+              "12-13    272.00  -11.10    5.93   6.68  6.12   7.84\n"
+              "13-14    287.00  -26.40    6.62   7.47  6.84   8.76\n"));
     CHECK(has(run({"design", example("ridge-crossing.ini")}).out,
               "the file strings it to 19.00 kN, within every limit\n"));
 }

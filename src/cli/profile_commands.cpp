@@ -156,6 +156,63 @@ int structures_command(Args& args, Streams& io) {
     return findings;
 }
 
+int swing_command(Args& args, Streams& io) {
+    Line line = load_line(args);
+    if (line.structures.empty()) {
+        throw InputError("the line gives its spans but no structures");
+    }
+    SagTension st = sag_tension(line);
+    std::vector<std::vector<Support>> each;
+    for (const Case& c : st.cases) {
+        each.push_back(supports(line, c, Stage::final));
+    }
+    std::vector<std::string> head{"structure", heading("turn", Kind::angle)};
+    for (const Case& c : st.cases) {
+        head.push_back(c.weather.name);
+    }
+    text::Table t(head);
+    double worst = 0;
+    std::string where;
+    std::vector<std::string> over;
+    for (std::size_t j = 0; j < line.structures.size(); ++j) {
+        const Structure& s = line.structures[j];
+        if (s.hold != Hold::suspension) {
+            continue;
+        }
+        std::vector<std::string> row{s.name, figure(s.angle, Kind::angle)};
+        for (std::size_t k = 0; k < st.cases.size(); ++k) {
+            double a = each[k][j].swing;
+            row.push_back(figure(a, Kind::angle));
+            if (a > worst) {
+                worst = a;
+                where = s.name + " under " + st.cases[k].weather.name;
+            }
+            if (line.swing_limit > 0 && a > line.swing_limit) {
+                over.push_back(s.name + " under " + st.cases[k].weather.name);
+            }
+        }
+        t.row(row);
+    }
+    if (t.str().find('\n') == t.str().size() - 1) {
+        throw InputError("the line has no suspension structures to swing");
+    }
+    io.out << line.name << ": how far each suspension insulator swings, in degrees, final\n";
+    if (line.swing_limit > 0) {
+        io.out << "it may swing " << show(line.swing_limit, Kind::angle) << "\n";
+    }
+    io.out << "\n"
+           << t.str() << "\nthe most is " << show(worst, Kind::angle) << ", at " << where << "\n";
+    if (over.empty()) {
+        return ok;
+    }
+    io.out << "past the limit:";
+    for (std::size_t i = 0; i < over.size(); ++i) {
+        io.out << (i == 0 ? " " : ", ") << over[i];
+    }
+    io.out << "\n";
+    return findings;
+}
+
 int profile_command(Args& args, Streams& io) {
     DrawingStyle style;
     if (auto cases = args.option("cases")) {
