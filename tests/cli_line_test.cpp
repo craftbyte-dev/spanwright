@@ -188,3 +188,38 @@ TEST_CASE("a case given a current is noted under the sag table") {
               "   5.89   6.36\n"));
     CHECK(has(r.out, "load\nemergency: 700 A in air at 35.0 C runs the conductor at 89.8 C\n\n"));
 }
+
+TEST_CASE("sagging one span of the Ridge Crossing on a warm morning") {
+    auto r = run({"sagging", example("ridge-crossing.ini"), "--span", "11-12", "--temperature",
+                  "22C", "--below", "3m"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out ==
+          "Ridge Crossing, span 11-12: 313.00 m, rising 27.20 m, the new conductor at 22.0 C\n"
+          "horizontal 18.27 kN; sag 7.53 m below the chord at 156.72 m from the near end\n"
+          "stopwatch: 3 returns in 14.87 s\n"
+          "targets: sight between marks 7.53 m below each attachment\n"
+          "angle of sight from 3.00 m below the near attachment: 2.9 deg up, touching the "
+          "conductor 99.01 m out\n");
+    auto by_number =
+        run({"sagging", example("ridge-crossing.ini"), "--span", "2", "--temperature", "22C"});
+    CHECK(by_number.out.starts_with("Ridge Crossing, span 11-12: "));
+}
+
+TEST_CASE("sagging at the stringing temperature by default, in US units") {
+    auto r = run({"sagging", example("kettle-creek.ini"), "--span", "5", "--us", "--returns", "1"});
+    CHECK(r.out ==
+          "Kettle Creek tap, span 5: 1154.86 ft, level, the new conductor at 59.0 F\n"
+          "horizontal 6295 lb; sag 29.00 ft below the chord at 577.43 ft from the near end\n"
+          "stopwatch: 1 return in 5.37 s\n"
+          "targets: sight between marks 29.00 ft below each attachment\n");
+    auto none = run({"sagging", example("kettle-creek.ini"), "--span", "9"});
+    CHECK(none.status == sw::cli::usage);
+    CHECK(none.err.starts_with("spanwright sagging: no span 9; the spans are 1, 2, 3, 4, 5\n"));
+    CHECK(run({"sagging", example("kettle-creek.ini")})
+              .err.starts_with(
+                  "spanwright sagging: give the --span to sag, by its number or its structures\n"));
+    CHECK(run({"sagging", example("kettle-creek.ini"), "--span", "1", "--returns", "50"}).status ==
+          sw::cli::usage);
+    CHECK(run({"sagging", example("kettle-creek.ini"), "--span", "1", "--below", "40m"}).status ==
+          sw::cli::failed);
+}

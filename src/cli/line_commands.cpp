@@ -6,6 +6,7 @@
 #include "spanwright/cli.hpp"
 #include "spanwright/design.hpp"
 #include "spanwright/error.hpp"
+#include "spanwright/sagging.hpp"
 #include "spanwright/sagtension.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/units.hpp"
@@ -189,6 +190,44 @@ int chart_command(Args& args, Streams& io) {
            << "ruling span " << show(st.section.ruling(), Kind::length) << "; sags in "
            << unit_of(Kind::length) << " for each span\n\n"
            << t.str();
+    return ok;
+}
+
+int sagging_command(Args& args, Streams& io) {
+    auto which = args.option("span");
+    auto at = args.quantity("temperature", Kind::temperature);
+    int returns = args.whole("returns", 1, 20).value_or(3);
+    auto below = args.quantity("below", Kind::length);
+    Line line = load_line(args);
+    if (!which) {
+        throw UsageError("give the --span to sag, by its number or its structures");
+    }
+    std::size_t i = find_span(line, *which);
+    SagTension st = sag_tension(line);
+    double t = at.value_or(line.stringing.temperature);
+    double weight = line.conductor.weight();
+    double h = st.initial.horizontal(weight, t);
+    const catenary::Span& span = line.spans[i];
+    catenary::Curve c(span, h, weight);
+    io.out << line.name << ", span " << span_name(line, i) << ": "
+           << show(span.length, Kind::length)
+           << (span.rise == 0 ? ", level"
+                              : (span.rise > 0 ? ", rising " : ", falling ") +
+                                    show(std::abs(span.rise), Kind::length))
+           << ", the new conductor at " << show(t, Kind::temperature) << "\n"
+           << "horizontal " << show(h, Kind::force) << "; sag " << show(c.sag(), Kind::length)
+           << " below the chord at " << show(c.sag_point(), Kind::length) << " from the near end\n"
+           << "stopwatch: " << returns << (returns == 1 ? " return" : " returns") << " in "
+           << text::fixed(sagging::stopwatch(c, line.conductor.mass, returns), 2) << " s\n"
+           << "targets: sight between marks " << show(c.sag(), Kind::length)
+           << " below each attachment\n";
+    if (below) {
+        sagging::Sight s = sagging::angle_of_sight(c, *below);
+        io.out << "angle of sight from " << show(*below, Kind::length)
+               << " below the near attachment: " << show(std::abs(s.angle), Kind::angle)
+               << (s.angle < 0 ? " down" : " up") << ", touching the conductor "
+               << show(s.touches, Kind::length) << " out\n";
+    }
     return ok;
 }
 

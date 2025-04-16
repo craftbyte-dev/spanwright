@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 12> commands{{
+constexpr std::array<Command, 13> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -91,6 +91,16 @@ constexpr std::array<Command, 12> commands{{
      "sag.\n"
      "Then lists each span's sag in every case.",
      sag_command},
+    {"sagging", "how a crew checks one span's sag: stopwatch, targets and angle of sight",
+     "FILE --span NAME [--temperature TEMP] [--returns N] [--below LEN]",
+     "For the --span named by its number or its structures, the new conductor at --temperature,\n"
+     "the stringing temperature unless given: its sag and where it is, the time for --returns "
+     "waves,\n"
+     "3 unless given, to come back to a stopwatch, and the marks for sighting between targets. "
+     "With\n"
+     "the instrument --below the near attachment, the angle of sight that just touches the "
+     "conductor.",
+     sagging_command},
     {"structures", "each structure's wind and weight spans, and any uplift", "FILE",
      "Needs the file's structures. For each one lists the wind span, half of each span either "
      "side,\n"

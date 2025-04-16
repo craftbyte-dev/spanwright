@@ -45,6 +45,10 @@ double Curve::height(double x) const {
     return c_ * (std::cosh((x + x1_) / c_) - std::cosh(x1_ / c_));
 }
 
+double Curve::slope(double x) const {
+    return std::sinh((x + x1_) / c_);
+}
+
 double Curve::below_chord(double x) const {
     return span_.rise * x / span_.length - height(x);
 }

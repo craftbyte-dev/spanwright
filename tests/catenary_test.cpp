@@ -62,6 +62,16 @@ TEST_CASE("the attachments together hold up the conductor's whole weight") {
     }
 }
 
+TEST_CASE("the slope is the height's rate of change, and level at the low point") {
+    Curve c({380, 25}, 26000, drake);
+    for (double x : {0.0, 60.0, 190.0, 380.0}) {
+        double h = 1e-4;
+        CHECK_THAT(c.slope(x), WithinAbs((c.height(x + h) - c.height(x - h)) / (2 * h), 1e-7));
+    }
+    CHECK_THAT(c.slope(c.low_point()), WithinAbs(0, 1e-12));
+    CHECK_THAT(c.slope(c.sag_point()), WithinAbs(25.0 / 380, 1e-12));
+}
+
 TEST_CASE("a span falling away is the mirror of one rising") {
     Curve up({380, 25}, 26000, drake);
     Curve down({380, -25}, 26000, drake);

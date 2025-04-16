@@ -28,6 +28,7 @@ add_executable(spanwright_tests
   line_test.cpp
   loading_test.cpp
   readme_test.cpp
+  sagging_test.cpp
   sagtension_test.cpp
   section_test.cpp
   state_test.cpp

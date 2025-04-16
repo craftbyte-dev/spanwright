@@ -47,6 +47,9 @@ thermal::Conditions conditions(Args& args);
 /// The conditions in a line or two for people.
 std::string describe(const thermal::Conditions& k);
 
+/// A span of the line by its number, from 1, or by the structures at its ends, as "4-5".
+std::size_t find_span(const Line& line, const std::string& which);
+
 /// A thin length, as ice or a conductor's diameter, in mm or in, without its unit.
 std::string thin(double metres);
 
@@ -63,6 +66,7 @@ int districts_command(Args& args, Streams& io);
 int profile_command(Args& args, Streams& io);
 int rating_command(Args& args, Streams& io);
 int sag_command(Args& args, Streams& io);
+int sagging_command(Args& args, Streams& io);
 int structures_command(Args& args, Streams& io);
 int swing_command(Args& args, Streams& io);
 

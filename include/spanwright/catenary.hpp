@@ -33,6 +33,9 @@ class Curve {
     /// The height of the conductor at x, from the near attachment.
     double height(double x) const;
 
+    /// The conductor's slope at x, rise over run.
+    double slope(double x) const;
+
     /// How far the conductor is below the straight line between the attachments at x.
     double below_chord(double x) const;
 
