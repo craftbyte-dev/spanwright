@@ -156,3 +156,25 @@ TEST_CASE("an insulator past its swing limit is named and exits 3") {
     CHECK(run({"swing", ends}).err ==
           "spanwright swing: the line has no suspension structures to swing\n");
 }
+
+TEST_CASE("the Ridge Crossing's clipping offsets") {
+    auto r = run({"clipping", example("ridge-crossing.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out ==
+          "Ridge Crossing: sagged in blocks at 15.0 C, then clipped in at 19.00 kN\n\n"
+          "span   in blocks kN\n"
+          "10-11         18.81\n"
+          "11-12         19.05\n"
+          "12-13         19.21\n"
+          "13-14         18.93\n\n"
+          "structure  offset mm  toward\n"
+          "       11        9.0      10\n"
+          "       12        6.0      11\n"
+          "       13        3.4      14\n\n"
+          "move the clamp along the conductor from its mark toward the structure named, by the "
+          "offset\n");
+    auto us = run({"clipping", example("ridge-crossing.ini"), "--us", "--temperature", "80F"});
+    CHECK(has(us.out, "then clipped in at 4007 lb\n"));
+    CHECK(has(us.out, "       11       0.41      10\n"));
+    CHECK(run({"clipping", example("kettle-creek.ini")}).status == sw::cli::failed);
+}

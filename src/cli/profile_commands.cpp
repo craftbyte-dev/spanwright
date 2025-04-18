@@ -3,6 +3,7 @@
 #include "commands.hpp"
 #include "spanwright/clearance.hpp"
 #include "spanwright/cli.hpp"
+#include "spanwright/clipping.hpp"
 #include "spanwright/drawing.hpp"
 #include "spanwright/error.hpp"
 #include "spanwright/structures.hpp"
@@ -211,6 +212,37 @@ int swing_command(Args& args, Streams& io) {
     }
     io.out << "\n";
     return findings;
+}
+
+int clipping_command(Args& args, Streams& io) {
+    auto at = args.quantity("temperature", Kind::temperature);
+    Line line = load_line(args);
+    if (line.structures.empty()) {
+        throw InputError("the line gives its spans but no structures");
+    }
+    SagTension st = sag_tension(line);
+    double t = at.value_or(line.stringing.temperature);
+    InBlocks blocks = in_blocks(line, st, t);
+    std::vector<Offset> offsets = clipping_offsets(line, st, t);
+    io.out << line.name << ": sagged in blocks at " << show(t, Kind::temperature)
+           << ", then clipped in at "
+           << show(st.initial.horizontal(line.conductor.weight(), t), Kind::force) << "\n\n";
+    text::Table spans({"span", heading("in blocks", Kind::force)});
+    for (std::size_t i = 0; i < line.spans.size(); ++i) {
+        spans.row({span_name(line, i), figure(blocks.horizontal[i], Kind::force)});
+    }
+    io.out << spans.str() << "\n";
+    text::Table t2({"structure", "offset " + thin_unit(), "toward"});
+    for (const Offset& o : offsets) {
+        const std::string& ahead = line.structures[o.structure + 1].name;
+        const std::string& behind = line.structures[o.structure - 1].name;
+        t2.row({line.structures[o.structure].name, thin(std::abs(o.shift)),
+                std::abs(o.shift) < 5e-4 ? "" : (o.shift > 0 ? behind : ahead)});
+    }
+    io.out << t2.str()
+           << "\nmove the clamp along the conductor from its mark toward the structure named, by "
+              "the offset\n";
+    return ok;
 }
 
 int profile_command(Args& args, Streams& io) {

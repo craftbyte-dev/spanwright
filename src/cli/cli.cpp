@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 13> commands{{
+constexpr std::array<Command, 14> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -36,6 +36,17 @@ constexpr std::array<Command, 13> commands{{
      "where.\n"
      "With [clearance] ground in the file, marks each span short of it and exits 3 when any is.",
      clearance_command},
+    {"clipping", "the clipping offsets for a conductor sagged in blocks",
+     "FILE [--temperature TEMP]",
+     "Needs the file's structures. A conductor sagged in free running blocks at --temperature, "
+     "the\n"
+     "stringing temperature unless given, passes its whole tension through each block, so its\n"
+     "horizontal tension differs from span to span on a slope. Lists it in each span, then how far "
+     "to\n"
+     "move each suspension clamp from the mark made at its block so that, clipped in, every span "
+     "hangs\n"
+     "at the one horizontal tension.",
+     clipping_command},
     {"conductors", "the conductors spanwright knows by name", "[--family acsr|aac|aaac]",
      "Lists each conductor of the library with its stranding, area, diameter, mass, rated\n"
      "strength, final modulus, thermal expansion and resistance; --family shows one family.",
