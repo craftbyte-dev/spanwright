@@ -31,6 +31,7 @@ add_library(spanwright_core
   src/json.cpp
   src/line.cpp
   src/loading.cpp
+  src/pulling.cpp
   src/sagging.cpp
   src/sagtension.cpp
   src/section.cpp

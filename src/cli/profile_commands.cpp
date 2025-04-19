@@ -6,6 +6,7 @@
 #include "spanwright/clipping.hpp"
 #include "spanwright/drawing.hpp"
 #include "spanwright/error.hpp"
+#include "spanwright/pulling.hpp"
 #include "spanwright/structures.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/units.hpp"
@@ -242,6 +243,46 @@ int clipping_command(Args& args, Streams& io) {
     io.out << t2.str()
            << "\nmove the clamp along the conductor from its mark toward the structure named, by "
               "the offset\n";
+    return ok;
+}
+
+int pull_command(Args& args, Streams& io) {
+    auto held = args.quantity("tension", Kind::force);
+    double friction = 0.015;
+    if (auto f = args.option("friction")) {
+        std::string v(text::trim(*f));
+        bool percent = !v.empty() && v.back() == '%';
+        auto n = text::number(percent ? v.substr(0, v.size() - 1) : v);
+        if (!n) {
+            throw UsageError("--friction is a share of the tension, as 1.5%");
+        }
+        friction = percent ? *n / 100 : *n;
+    }
+    bool back = args.flag("back");
+    Line line = load_line(args);
+    if (line.structures.empty()) {
+        throw InputError("the line gives its spans but no structures");
+    }
+    double tensioner = held.value_or(line.stringing.horizontal);
+    if (!(tensioner > 0)) {
+        throw UsageError("give the --tension the tensioner holds back");
+    }
+    Pull p = pull(line, tensioner, friction, back ? Direction::back : Direction::forward);
+    const Structure& first = back ? line.structures.back() : line.structures.front();
+    const Structure& last = back ? line.structures.front() : line.structures.back();
+    io.out << line.name << ": " << line.conductor.title() << " pulled from " << first.name << " to "
+           << last.name << ", each block taking " << text::fixed(friction * 100, 1) << "%\n\n";
+    text::Table t({"block", heading("in", Kind::force), heading("out", Kind::force)});
+    for (const BlockTension& b : p.blocks) {
+        t.row({line.structures[b.structure].name, figure(b.in, Kind::force),
+               figure(b.out, Kind::force)});
+    }
+    io.out << "the tensioner at " << first.name << " holds " << show(p.tensioner, Kind::force)
+           << "\n\n"
+           << t.str() << "\nthe puller at " << last.name << " pulls " << show(p.puller, Kind::force)
+           << "; the most anywhere is " << show(p.greatest(), Kind::force) << ", "
+           << text::fixed(100 * p.greatest() / line.conductor.strength, 1)
+           << "% of the rated strength\n";
     return ok;
 }
 

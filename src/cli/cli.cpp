@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 14> commands{{
+constexpr std::array<Command, 15> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -76,6 +76,16 @@ constexpr std::array<Command, 14> commands{{
      "to\n"
      "--out, or prints it.",
      profile_command},
+    {"pull", "the tensions through the stringing blocks as the conductor is pulled",
+     "FILE [--tension F] [--friction SHARE] [--back]",
+     "Needs the file's structures. The tensioner at the first structure holds back --tension, the\n"
+     "stringing tension unless given, and the conductor runs through a block at each structure to "
+     "the\n"
+     "puller at the last; with --back it runs the other way. Along each span the tension rises by "
+     "the\n"
+     "conductor's weight times the height it climbs, and each block adds --friction, 1.5% unless\n"
+     "given. Lists the tension into and out of each block and what the puller must pull.",
+     pull_command},
     {"rating", "the current a conductor carries at a temperature, or the reverse",
      "(--conductor NAME | FILE) [--temperature TEMP | --current A] [--from A --for TIME] [--air "
      "TEMP] [--wind SPEED] "

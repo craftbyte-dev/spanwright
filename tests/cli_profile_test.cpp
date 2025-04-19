@@ -178,3 +178,28 @@ TEST_CASE("the Ridge Crossing's clipping offsets") {
     CHECK(has(us.out, "       11       0.41      10\n"));
     CHECK(run({"clipping", example("kettle-creek.ini")}).status == sw::cli::failed);
 }
+
+TEST_CASE("pulling the Ridge Crossing's conductor over the ridge") {
+    auto r = run({"pull", example("ridge-crossing.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out ==
+          "Ridge Crossing: ACSR Dove pulled from 10 to 14, each block taking 1.5%\n\n"
+          "the tensioner at 10 holds 19.00 kN\n\n"
+          "block  in kN  out kN\n"
+          "   11  19.24   19.53\n"
+          "   12  19.84   20.13\n"
+          "   13  20.01   20.31\n\n"
+          "the puller at 14 pulls 20.01 kN; the most anywhere is 20.31 kN, 20.4% of the rated "
+          "strength\n");
+    auto back = run({"pull", example("ridge-crossing.ini"), "--back", "--tension", "12kN",
+                     "--friction", "2%", "--us"});
+    CHECK(has(back.out, "pulled from 14 to 10, each block taking 2.0%\n"));
+    CHECK(has(back.out, "the puller at 10 pulls 2838 lb; the most anywhere is 2904 lb, 13.0% of"));
+    CHECK(run({"pull", example("ridge-crossing.ini"), "--friction", "0.02"}).out.find("2.0%") !=
+          std::string::npos);
+    CHECK(run({"pull", example("ridge-crossing.ini"), "--friction", "lots"})
+              .err.starts_with("spanwright pull: --friction is a share of the tension, as 1.5%\n"));
+    CHECK(run({"pull", example("ridge-crossing.ini"), "--back", "--tension", "50N"}).status ==
+          sw::cli::failed);
+    CHECK(run({"pull", example("kettle-creek.ini")}).status == sw::cli::failed);
+}
