@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 15> commands{{
+constexpr std::array<Command, 16> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -104,6 +104,14 @@ constexpr std::array<Command, 15> commands{{
      "the temperature the --current reaches by then, or the most current that keeps it at or\n"
      "below --temperature: the emergency rating.",
      rating_command},
+    {"reels", "the reels a phase takes, and where their splices go",
+     "FILE --reel LEN [--tail LEN] [--clear LEN]",
+     "Needs the file's structures. Lays reels of --reel conductor along the line from its first\n"
+     "structure, the conductor as long as it hangs strung with a --tail past each dead end, 30 m\n"
+     "unless given. Each reel runs to the last place a splice may go: in no span with a crossing, "
+     "no\n"
+     "nearer a structure than --clear, 15 m unless given, and never two in one span.",
+     reels_command},
     {"sag", "the sags and tensions of a line in each weather case", "FILE [--json]",
      "Strings the line's conductor across the ruling span of its section at the stringing tension\n"
      "and works out each weather case of the file: the load per metre, the horizontal tension, "

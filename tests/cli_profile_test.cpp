@@ -203,3 +203,24 @@ TEST_CASE("pulling the Ridge Crossing's conductor over the ridge") {
           sw::cli::failed);
     CHECK(run({"pull", example("kettle-creek.ini")}).status == sw::cli::failed);
 }
+
+TEST_CASE("the reels a Ridge Crossing phase takes") {
+    auto r = run({"reels", example("ridge-crossing.ini"), "--reel", "500m"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out ==
+          "Ridge Crossing: 1212.85 m of ACSR Dove for each phase, 30.00 m tails included, on "
+          "reels of 500.00 m\n\n"
+          "reel  used m  left m  spliced in  along it m\n"
+          "   1  500.00    0.00  11-12           192.48\n"
+          "   2  379.29  120.71  12-13           257.00\n"
+          "   3  333.56  166.44\n\n"
+          "3 reels and 2 splices a phase; 287.15 m left on the reels\n");
+    auto one = run({"reels", example("ridge-crossing.ini"), "--reel", "5000ft", "--us"});
+    CHECK(has(one.out, "1 reel and 0 splices a phase; 1020.83 ft left on the reels\n"));
+    CHECK(run({"reels", example("ridge-crossing.ini")})
+              .err.starts_with("spanwright reels: give the length of conductor on a --reel\n"));
+    auto short_reel = run({"reels", example("ridge-crossing.ini"), "--reel", "300m"});
+    CHECK(short_reel.status == sw::cli::failed);
+    CHECK(short_reel.err ==
+          "spanwright reels: a reel of 300 m cannot reach the next place a splice may go\n");
+}

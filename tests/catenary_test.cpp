@@ -72,6 +72,16 @@ TEST_CASE("the slope is the height's rate of change, and level at the low point"
     CHECK_THAT(c.slope(c.sag_point()), WithinAbs(25.0 / 380, 1e-12));
 }
 
+TEST_CASE("the length run along the conductor, and the place it runs to") {
+    Curve c({380, 25}, 26000, drake);
+    CHECK_THAT(c.length_to(0), WithinAbs(0, 1e-12));
+    CHECK_THAT(c.length_to(380), WithinAbs(c.arc_length(), 1e-9));
+    for (double x : {10.0, 150.0, 377.5}) {
+        CHECK_THAT(c.at_length(c.length_to(x)), WithinAbs(x, 1e-9));
+        CHECK(c.length_to(x) > std::hypot(x, c.height(x)) - 1e-12);
+    }
+}
+
 TEST_CASE("a span falling away is the mirror of one rising") {
     Curve up({380, 25}, 26000, drake);
     Curve down({380, -25}, 26000, drake);

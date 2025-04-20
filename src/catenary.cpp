@@ -70,6 +70,15 @@ double Curve::arc_length() const {
     return c_ * (std::sinh(x2_ / c_) - std::sinh(x1_ / c_));
 }
 
+double Curve::length_to(double x) const {
+    return c_ * (std::sinh((x + x1_) / c_) - std::sinh(x1_ / c_));
+}
+
+double Curve::at_length(double length) const {
+    // the inverse of length_to: sinh((x + x1) / c) = length / c + sinh(x1 / c)
+    return c_ * std::asinh(length / c_ + std::sinh(x1_ / c_)) - x1_;
+}
+
 double Curve::average_tension() const {
     // T ds is H cosh^2(u / c) du along the curve, integrated between the attachments
     auto integral = [&](double u) { return u / 2 + c_ * std::sinh(2 * u / c_) / 4; };

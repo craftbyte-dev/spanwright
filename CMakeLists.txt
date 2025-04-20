@@ -32,6 +32,7 @@ add_library(spanwright_core
   src/line.cpp
   src/loading.cpp
   src/pulling.cpp
+  src/reels.cpp
   src/sagging.cpp
   src/sagtension.cpp
   src/section.cpp

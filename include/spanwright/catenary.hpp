@@ -51,6 +51,12 @@ class Curve {
     /// The conductor's length between the attachments.
     double arc_length() const;
 
+    /// The conductor's length from the near attachment to x.
+    double length_to(double x) const;
+
+    /// Where along the span the conductor has run `length` from the near attachment.
+    double at_length(double length) const;
+
     /// The tension averaged along the conductor's length, which is what stretches it.
     double average_tension() const;
 

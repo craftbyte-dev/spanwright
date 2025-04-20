@@ -7,6 +7,7 @@
 #include "spanwright/drawing.hpp"
 #include "spanwright/error.hpp"
 #include "spanwright/pulling.hpp"
+#include "spanwright/reels.hpp"
 #include "spanwright/structures.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/units.hpp"
@@ -283,6 +284,44 @@ int pull_command(Args& args, Streams& io) {
            << "; the most anywhere is " << show(p.greatest(), Kind::force) << ", "
            << text::fixed(100 * p.greatest() / line.conductor.strength, 1)
            << "% of the rated strength\n";
+    return ok;
+}
+
+int reels_command(Args& args, Streams& io) {
+    ReelRules rules;
+    auto reel = args.quantity("reel", Kind::length);
+    rules.tail = args.quantity("tail", Kind::length).value_or(rules.tail);
+    rules.clear = args.quantity("clear", Kind::length).value_or(rules.clear);
+    Line line = load_line(args);
+    if (!reel) {
+        throw UsageError("give the length of conductor on a --reel");
+    }
+    if (line.structures.empty()) {
+        throw InputError("the line gives its spans but no structures");
+    }
+    rules.reel = *reel;
+    SagTension st = sag_tension(line);
+    ReelPlan plan = plan_reels(line, st, rules);
+    io.out << line.name << ": " << show(plan.needed, Kind::length) << " of "
+           << line.conductor.title() << " for each phase, " << show(rules.tail, Kind::length)
+           << " tails included, on reels of " << show(rules.reel, Kind::length) << "\n\n";
+    text::Table t({"reel", heading("used", Kind::length), heading("left", Kind::length),
+                   "spliced in", heading("along it", Kind::length)});
+    for (std::size_t i = 0; i < plan.reels.size(); ++i) {
+        bool spliced = i < plan.splices.size();
+        const Splice* s = spliced ? &plan.splices[i] : nullptr;
+        t.row({std::to_string(i + 1), figure(plan.reels[i].used, Kind::length),
+               figure(plan.reels[i].left, Kind::length), s ? span_name(line, s->span) : "",
+               s ? figure(s->along, Kind::length) : ""});
+    }
+    double waste = 0;
+    for (const Reel& r : plan.reels) {
+        waste += r.left;
+    }
+    io.out << t.str() << "\n"
+           << plan.reels.size() << (plan.reels.size() == 1 ? " reel" : " reels") << " and "
+           << plan.splices.size() << (plan.splices.size() == 1 ? " splice" : " splices")
+           << " a phase; " << show(waste, Kind::length) << " left on the reels\n";
     return ok;
 }
 
