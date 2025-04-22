@@ -72,5 +72,6 @@ int sag_command(Args& args, Streams& io);
 int sagging_command(Args& args, Streams& io);
 int structures_command(Args& args, Streams& io);
 int swing_command(Args& args, Streams& io);
+int vibration_command(Args& args, Streams& io);
 
 }  // namespace sw::cli

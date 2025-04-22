@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 16> commands{{
+constexpr std::array<Command, 17> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -145,6 +145,15 @@ constexpr std::array<Command, 16> commands{{
      "and the pull of the tension at a turn in the line, over the conductor's weight and half the\n"
      "string's. With [clearance] swing in the file, names every swing past it and exits 3.",
      swing_command},
+    {"vibration", "whether the conductor is strung tight enough to sing, and its dampers", "FILE",
+     "Judges the final conductor's horizontal tension at the everyday temperature of the file's\n"
+     "[vibration], the stringing temperature unless given, as H/w against CIGRE's safe design\n"
+     "tension for its terrain. Gives the frequencies winds of 1 to 7 m/s set it vibrating at and "
+     "the\n"
+     "loops they make; when H/w is past the safe value, the Stockbridge dampers each span wants a "
+     "side\n"
+     "and how far from the clamp the first goes.",
+     vibration_command},
 }};
 
 const Command* find(const std::string& name) {

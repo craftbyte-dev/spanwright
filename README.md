@@ -101,6 +101,7 @@ station (ft),elevation (ft)
 | `sag` | the sags and tensions of a line in each weather case |
 | `sagging` | how a crew checks one span's sag: stopwatch, targets and angle of sight |
 | `structures` | each structure's wind and weight spans, and any uplift |
+| `vibration` | whether the conductor is strung tight enough to sing, and its dampers |
 | `swing` | how far each suspension insulator swings in the wind and at line angles |
 
 `spanwright COMMAND --help` gives a command's options. Every command takes `--us` to show its

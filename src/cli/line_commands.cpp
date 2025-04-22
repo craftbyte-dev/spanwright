@@ -231,6 +231,45 @@ int sagging_command(Args& args, Streams& io) {
     return ok;
 }
 
+int vibration_command(Args& args, Streams& io) {
+    Line line = load_line(args);
+    SagTension st = sag_tension(line);
+    double t = std::isnan(line.everyday) ? line.stringing.temperature : line.everyday;
+    double w = line.conductor.weight();
+    double h = st.final.horizontal(w, t);
+    double constant = h / w;
+    double safe = vibration::safe_constant(line.terrain);
+    const char* terrains[] = {"", "open flat", "open with few obstacles", "open with obstacles",
+                              "built up, hilly or wooded"};
+    io.out
+        << line.name << ": " << line.conductor.title() << " final at " << show(t, Kind::temperature)
+        << ", " << show(h, Kind::force) << " horizontal\n"
+        << "H/w " << show(constant, Kind::length) << " against " << show(safe, Kind::length)
+        << " for ground " << terrains[static_cast<int>(line.terrain)] << ": "
+        << (constant > safe ? "it needs dampers" : "safe undamped") << "\n"
+        << "winds of 1 to 7 m/s set it singing at "
+        << text::fixed(vibration::frequency(line.conductor, 1), 1) << " to "
+        << text::fixed(vibration::frequency(line.conductor, 7), 1) << " Hz, in loops of "
+        << show(vibration::loop_length(line.conductor, h, vibration::frequency(line.conductor, 7)),
+                Kind::length)
+        << " to "
+        << show(vibration::loop_length(line.conductor, h, vibration::frequency(line.conductor, 1)),
+                Kind::length)
+        << "\n";
+    if (constant <= safe) {
+        return ok;
+    }
+    text::Table d(
+        {"span", heading("length", Kind::length), "dampers", heading("from clamp", Kind::length)});
+    for (std::size_t i = 0; i < line.spans.size(); ++i) {
+        vibration::Dampers x = vibration::dampers(line.conductor, h, line.spans[i].length);
+        d.row({span_name(line, i), figure(line.spans[i].length, Kind::length),
+               std::to_string(x.count) + " a side", figure(x.placement, Kind::length)});
+    }
+    io.out << "\n" << d.str();
+    return ok;
+}
+
 int design_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     Line line = load_line(args);

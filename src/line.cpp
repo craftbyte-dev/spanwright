@@ -415,7 +415,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
     for (const ini::Section& s : sections) {
         const std::string& n = s.name();
         if (n == "line" || n == "conductor" || n == "stringing" || n == "limits" ||
-            n == "clearance" || n == "rating") {
+            n == "clearance" || n == "rating" || n == "vibration") {
             for (const ini::Section& other : sections) {
                 if (&other != &s && other.name() == n) {
                     throw InputError("[" + n + "] is given twice", other.line());
@@ -438,6 +438,29 @@ Line parse_line(std::string_view text, const std::string& directory) {
             strung = true;
         } else if (n == "limits") {
             limits = &s;
+        } else if (n == "vibration") {
+            s.only({"terrain", "temperature"});
+            std::string t = text::lower(s.get("terrain", "obstacles"));
+            const std::pair<const char*, vibration::Terrain> kinds[] = {
+                {"open flat", vibration::Terrain::open_flat},
+                {"few obstacles", vibration::Terrain::few_obstacles},
+                {"obstacles", vibration::Terrain::obstacles},
+                {"sheltered", vibration::Terrain::sheltered}};
+            bool known = false;
+            for (const auto& [word, kind] : kinds) {
+                if (t == word || t == std::to_string(static_cast<int>(kind))) {
+                    line.terrain = kind;
+                    known = true;
+                }
+            }
+            if (!known) {
+                throw InputError(
+                    "terrain is open flat, few obstacles, obstacles or sheltered, "
+                    "not " +
+                        s.get("terrain"),
+                    s.line("terrain"));
+            }
+            set(line.everyday, s, "temperature", Kind::temperature);
         } else if (n == "rating") {
             line.rating = rating(s);
         } else if (n == "clearance") {

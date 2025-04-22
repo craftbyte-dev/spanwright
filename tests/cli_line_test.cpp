@@ -223,3 +223,30 @@ TEST_CASE("sagging at the stringing temperature by default, in US units") {
     CHECK(run({"sagging", example("kettle-creek.ini"), "--span", "1", "--below", "40m"}).status ==
           sw::cli::failed);
 }
+
+TEST_CASE("the Kettle Creek tap is strung tight enough to want dampers") {
+    auto r = run({"vibration", example("kettle-creek.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out ==
+          "Kettle Creek tap: ACSR Drake final at 15.0 C, 25.97 kN horizontal\n"
+          "H/w 1626.69 m against 1225.00 m for ground open with obstacles: it needs dampers\n"
+          "winds of 1 to 7 m/s set it singing at 6.6 to 46.0 Hz, in loops of 1.37 m to 9.61 m\n\n"
+          "span  length m  dampers   from clamp m\n"
+          "   1    268.00  1 a side          1.20\n"
+          "   2    305.00  1 a side          1.20\n"
+          "   3    331.00  1 a side          1.20\n"
+          "   4    290.00  1 a side          1.20\n"
+          "   5    352.00  2 a side          1.20\n");
+}
+
+TEST_CASE("a slack line over sheltered ground is safe undamped") {
+    auto slack = cli_test::scratch(
+        "slack.ini",
+        "[line]\nname = Slack\nconductor = Drake\nspans = 300\n[stringing]\ntension = 16 kN\n"
+        "[vibration]\nterrain = sheltered\ntemperature = -5 C\n");
+    auto r = run({"vibration", slack});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(has(r.out, "Slack: ACSR Drake final at -5.0 C, "));
+    CHECK(has(r.out, " against 1425.00 m for ground built up, hilly or wooded: safe undamped\n"));
+    CHECK_FALSE(has(r.out, "dampers"));
+}

@@ -40,7 +40,8 @@ add_library(spanwright_core
   src/structures.cpp
   src/text.cpp
   src/thermal.cpp
-  src/units.cpp)
+  src/units.cpp
+  src/vibration.cpp)
 add_library(spanwright::core ALIAS spanwright_core)
 configure_file(cmake/templates/version.hpp.in
   ${PROJECT_BINARY_DIR}/generated/spanwright/version.hpp @ONLY)

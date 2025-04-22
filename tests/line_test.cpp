@@ -351,3 +351,17 @@ TEST_CASE("a rating or a current that cannot be is refused where it is written")
     CHECK(message(base + "[rating]\nwind = calm\n") == "line 7: wind: \"calm\" is not a speed");
     CHECK_FALSE(sw::parse_line(base + "[rating]\nlatitude = 45\nsky = Hazy\n").rating.sun->clear);
 }
+
+TEST_CASE("the terrain and everyday temperature a line's vibration is judged by") {
+    std::string base = "[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n";
+    sw::Line plain = sw::parse_line(base);
+    CHECK(plain.terrain == sw::vibration::Terrain::obstacles);
+    CHECK(std::isnan(plain.everyday));
+    sw::Line flat = sw::parse_line(base + "[vibration]\nterrain = Open Flat\ntemperature = 0 F\n");
+    CHECK(flat.terrain == sw::vibration::Terrain::open_flat);
+    CHECK_THAT(flat.everyday, WithinAbs(-17.7778, 1e-4));
+    CHECK(sw::parse_line(base + "[vibration]\nterrain = 2\n").terrain ==
+          sw::vibration::Terrain::few_obstacles);
+    CHECK(message(base + "[vibration]\nterrain = swamp\n") ==
+          "line 7: terrain is open flat, few obstacles, obstacles or sheltered, not swamp");
+}

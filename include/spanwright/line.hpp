@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -9,6 +10,7 @@
 #include "spanwright/ground.hpp"
 #include "spanwright/loading.hpp"
 #include "spanwright/thermal.hpp"
+#include "spanwright/vibration.hpp"
 
 namespace sw {
 
@@ -99,6 +101,10 @@ struct Line {
     std::vector<Crossing> crossings;
     /// The air, surface and sun a current is rated in, for weather cases given a current.
     thermal::Conditions rating;
+    /// The ground the line crosses, for its vibration, and the everyday temperature its tension
+    /// is judged at; NaN for the stringing temperature.
+    vibration::Terrain terrain = vibration::Terrain::obstacles;
+    double everyday = std::numeric_limits<double>::quiet_NaN();
     /// The most a suspension insulator may swing before the conductor comes too near the
     /// structure, radians; nothing when the file sets no limit.
     double swing_limit = 0;
@@ -132,6 +138,8 @@ struct Line {
 ///     [weather NAME] district (heavy, medium or light, to start from), temperature, ice, wind
 ///                   (a pressure), wind speed, constant and ice density; or a current, and the
 ///                   air it runs in, for the conductor's temperature to be worked out
+///     [vibration]   terrain (open flat, few obstacles, obstacles or sheltered) and the everyday
+///                   temperature
 ///     [rating]      air, wind (speed, for cooling), angle, elevation, emissivity,
 ///                   absorptivity, and latitude, day, hour and azimuth for the sun
 ///
