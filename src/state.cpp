@@ -47,6 +47,19 @@ Strung Strung::final(double greatest) const {
     return f;
 }
 
+Strung Strung::across(catenary::Span span, double unstressed) const {
+    if (!(unstressed > 0) || !std::isfinite(unstressed)) {
+        throw DesignError("a conductor is cut to a length greater than nothing");
+    }
+    if (!(span.length > 0) || !std::isfinite(span.length) || !std::isfinite(span.rise)) {
+        throw DesignError("a span needs a length greater than nothing");
+    }
+    Strung s = *this;
+    s.span_ = span;
+    s.unstressed_ = unstressed;
+    return s;
+}
+
 double Strung::stretched(double average_tension, double temperature) const {
     double modulus = stage_ == Stage::initial ? conductor_.initial_modulus : conductor_.modulus;
     double ea = modulus * conductor_.area;

@@ -10,6 +10,7 @@
 #include "spanwright/reels.hpp"
 #include "spanwright/structures.hpp"
 #include "spanwright/text.hpp"
+#include "spanwright/unbalanced.hpp"
 #include "spanwright/units.hpp"
 
 namespace sw::cli {
@@ -322,6 +323,54 @@ int reels_command(Args& args, Streams& io) {
            << plan.reels.size() << (plan.reels.size() == 1 ? " reel" : " reels") << " and "
            << plan.splices.size() << (plan.splices.size() == 1 ? " splice" : " splices")
            << " a phase; " << show(waste, Kind::length) << " left on the reels\n";
+    return ok;
+}
+
+int unbalanced_command(Args& args, Streams& io) {
+    auto name = args.option("case");
+    auto shed = args.option("shed");
+    Line line = load_line(args);
+    if (!name || !shed) {
+        throw UsageError(
+            "give the --case whose ice is on the line and the spans it has --shed from");
+    }
+    if (line.structures.empty()) {
+        throw InputError("the line gives its spans but no structures");
+    }
+    SagTension st = sag_tension(line);
+    const Case& c = st.find(text::lower(*name));
+    std::vector<bool> bare(line.spans.size(), false);
+    for (const std::string& piece : text::split(*shed, ',')) {
+        bare[find_span(line, piece)] = true;
+    }
+    double w = line.conductor.weight();
+    std::vector<double> loads;
+    for (bool b : bare) {
+        loads.push_back(b ? w : c.load.vertical);
+    }
+    double t = c.weather.temperature;
+    Settled even = settle(line, st, std::vector<double>(line.spans.size(), c.load.vertical), t);
+    Settled s = settle(line, st, loads, t);
+    io.out << line.name << ": the " << c.weather.name
+           << " ice, still on some spans and shed from others, "
+           << "final at " << show(t, Kind::temperature) << "\n\n";
+    text::Table spans({"span", "ice", heading("H", Kind::force), "all iced",
+                       heading("sag", Kind::length), "all iced", heading("greatest", Kind::force)});
+    for (std::size_t i = 0; i < line.spans.size(); ++i) {
+        spans.row({span_name(line, i), bare[i] ? "shed" : "on",
+                   figure(s.horizontal[i], Kind::force), figure(even.horizontal[i], Kind::force),
+                   figure(s.sag[i], Kind::length), figure(even.sag[i], Kind::length),
+                   figure(s.greatest[i], Kind::force)});
+    }
+    text::Table swings({"structure", "swings " + thin_unit(), "toward"});
+    for (std::size_t j = 1; j + 1 < line.structures.size(); ++j) {
+        double d = s.shift[j] - even.shift[j];
+        swings.row({line.structures[j].name, thin(std::abs(d)),
+                    std::abs(d) < 5e-4 ? "" : line.structures[d > 0 ? j + 1 : j - 1].name});
+    }
+    io.out << spans.str() << "\n"
+           << swings.str()
+           << "\nthe insulators swing along the line from where the evenly iced line holds them\n";
     return ok;
 }
 

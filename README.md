@@ -16,6 +16,7 @@ It is the arithmetic a line designer does with a sag tension program and a profi
 - the current a conductor carries at a temperature, by the heat balance of IEEE 738
 - the lowest the conductor comes to the ground in every span, and over each crossing
 - the wind and weight spans of every structure, and any structure the conductor pulls up
+- how far the insulators swing along the line when ice falls from some spans and not others
 - a profile drawing of the ground, the structures and the conductor
 
 ## Building
@@ -101,6 +102,7 @@ station (ft),elevation (ft)
 | `sag` | the sags and tensions of a line in each weather case |
 | `sagging` | how a crew checks one span's sag: stopwatch, targets and angle of sight |
 | `structures` | each structure's wind and weight spans, and any uplift |
+| `unbalanced` | how the line settles when ice has fallen from some spans and not others |
 | `vibration` | whether the conductor is strung tight enough to sing, and its dampers |
 | `swing` | how far each suspension insulator swings in the wind and at line angles |
 

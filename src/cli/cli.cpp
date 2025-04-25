@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 17> commands{{
+constexpr std::array<Command, 18> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -145,6 +145,15 @@ constexpr std::array<Command, 17> commands{{
      "and the pull of the tension at a turn in the line, over the conductor's weight and half the\n"
      "string's. With [clearance] swing in the file, names every swing past it and exits 3.",
      swing_command},
+    {"unbalanced", "how the line settles when ice has fallen from some spans and not others",
+     "FILE --case NAME --shed SPAN,SPAN",
+     "Needs the file's structures. Leaves the ice of the weather --case on every span but those "
+     "it\n"
+     "has --shed from, which hang bare at the case's temperature, and lets the suspension "
+     "insulators\n"
+     "swing along the line until each takes up the difference in its spans' tensions. Lists each\n"
+     "span's tension and sag beside the evenly iced line's, and how far each insulator swings.",
+     unbalanced_command},
     {"vibration", "whether the conductor is strung tight enough to sing, and its dampers", "FILE",
      "Judges the final conductor's horizontal tension at the everyday temperature of the file's\n"
      "[vibration], the stringing temperature unless given, as H/w against CIGRE's safe design\n"

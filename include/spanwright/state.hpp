@@ -32,6 +32,10 @@ class Strung {
     /// The permanent strain a greatest average tension leaves in a new conductor.
     double set_by(double greatest) const;
 
+    /// The same conductor at the same stage, cut to another unstressed length and hung across
+    /// another span: one span of a section, or a span whose supports have moved.
+    Strung across(catenary::Span span, double unstressed) const;
+
     /// The length the conductor would have with no tension at 0 C.
     double unstressed() const { return unstressed_; }
 

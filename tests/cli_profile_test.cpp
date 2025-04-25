@@ -224,3 +224,29 @@ TEST_CASE("the reels a Ridge Crossing phase takes") {
     CHECK(short_reel.err ==
           "spanwright reels: a reel of 300 m cannot reach the next place a splice may go\n");
 }
+
+TEST_CASE("ice shed from alternate spans of the Ridge Crossing") {
+    auto r =
+        run({"unbalanced", example("ridge-crossing.ini"), "--case", "Heavy", "--shed", "10-11,3"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out ==
+          "Ridge Crossing: the heavy ice, still on some spans and shed from others, final at "
+          "-17.8 C\n\n"
+          "span   ice    H kN  all iced  sag m  all iced  greatest kN\n"
+          "10-11  shed  30.25     35.97   3.54      6.41        30.50\n"
+          "11-12  on    31.25     36.02   9.49      8.24        31.93\n"
+          "12-13  shed  31.02     35.96   3.34      6.22        31.15\n"
+          "13-14  on    31.78     35.96   7.85      6.94        32.42\n\n"
+          "structure  swings mm  toward\n"
+          "       11      207.2      12\n"
+          "       12       39.6      11\n"
+          "       13      174.0      14\n\n"
+          "the insulators swing along the line from where the evenly iced line holds them\n");
+    CHECK(run({"unbalanced", example("ridge-crossing.ini"), "--case", "heavy"})
+              .err.starts_with("spanwright unbalanced: give the --case whose ice is on the line "
+                               "and the spans it has --shed from\n"));
+    CHECK(run({"unbalanced", example("ridge-crossing.ini"), "--case", "storm", "--shed", "1"})
+              .status == sw::cli::failed);
+    CHECK(run({"unbalanced", example("ridge-crossing.ini"), "--case", "heavy", "--shed", "9"})
+              .status == sw::cli::usage);
+}

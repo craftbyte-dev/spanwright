@@ -38,6 +38,7 @@ add_executable(spanwright_tests
   structures_test.cpp
   text_test.cpp
   thermal_test.cpp
+  unbalanced_test.cpp
   units_test.cpp
   vibration_test.cpp)
 target_link_libraries(spanwright_tests PRIVATE spanwright::cli Catch2::Catch2WithMain)
