@@ -68,6 +68,7 @@ int profile_command(Args& args, Streams& io);
 int pull_command(Args& args, Streams& io);
 int rating_command(Args& args, Streams& io);
 int reels_command(Args& args, Streams& io);
+int report_command(Args& args, Streams& io);
 int sag_command(Args& args, Streams& io);
 int sagging_command(Args& args, Streams& io);
 int structures_command(Args& args, Streams& io);

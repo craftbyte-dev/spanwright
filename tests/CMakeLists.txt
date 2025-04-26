@@ -31,6 +31,7 @@ add_executable(spanwright_tests
   pulling_test.cpp
   readme_test.cpp
   reels_test.cpp
+  report_test.cpp
   sagging_test.cpp
   sagtension_test.cpp
   section_test.cpp

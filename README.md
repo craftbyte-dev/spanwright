@@ -99,6 +99,7 @@ station (ft),elevation (ft)
 | `pull` | the tensions through the stringing blocks as the conductor is pulled |
 | `rating` | the current a conductor carries at a temperature, or the reverse |
 | `reels` | the reels a phase takes, and where their splices go |
+| `report` | everything worked out for a line, as Markdown, its findings first |
 | `sag` | the sags and tensions of a line in each weather case |
 | `sagging` | how a crew checks one span's sag: stopwatch, targets and angle of sight |
 | `structures` | each structure's wind and weight spans, and any uplift |

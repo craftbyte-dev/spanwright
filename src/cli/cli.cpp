@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 18> commands{{
+constexpr std::array<Command, 19> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -112,6 +112,16 @@ constexpr std::array<Command, 18> commands{{
      "no\n"
      "nearer a structure than --clear, 15 m unless given, and never two in one span.",
      reels_command},
+    {"report", "everything worked out for a line, as Markdown, its findings first",
+     "FILE [--out FILE.md]",
+     "Writes the conductor and its stringing, every case's sag and tension, the limits, and with "
+     "the\n"
+     "file's structures and ground the clearances, crossings, structures' spans and swings, and "
+     "the\n"
+     "vibration, with what wants attention listed first. Prints it, or writes it to --out. Exits "
+     "3\n"
+     "when there is anything to attend to.",
+     report_command},
     {"sag", "the sags and tensions of a line in each weather case", "FILE [--json]",
      "Strings the line's conductor across the ruling span of its section at the stringing tension\n"
      "and works out each weather case of the file: the load per metre, the horizontal tension, "

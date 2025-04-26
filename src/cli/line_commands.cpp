@@ -6,6 +6,7 @@
 #include "spanwright/cli.hpp"
 #include "spanwright/design.hpp"
 #include "spanwright/error.hpp"
+#include "spanwright/report.hpp"
 #include "spanwright/sagging.hpp"
 #include "spanwright/sagtension.hpp"
 #include "spanwright/text.hpp"
@@ -268,6 +269,20 @@ int vibration_command(Args& args, Streams& io) {
     }
     io.out << "\n" << d.str();
     return ok;
+}
+
+int report_command(Args& args, Streams& io) {
+    auto out = args.option("out");
+    Line line = load_line(args);
+    Report r = report(line);
+    if (!out) {
+        io.out << r.markdown;
+    } else {
+        save(*out, r.markdown);
+        io.out << "wrote the report on " << line.name << " to " << *out << ", " << r.findings.size()
+               << (r.findings.size() == 1 ? " finding" : " findings") << "\n";
+    }
+    return r.findings.empty() ? ok : findings;
 }
 
 int design_command(Args& args, Streams& io) {

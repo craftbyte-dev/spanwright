@@ -250,3 +250,18 @@ TEST_CASE("a slack line over sheltered ground is safe undamped") {
     CHECK(has(r.out, " against 1425.00 m for ground built up, hilly or wooded: safe undamped\n"));
     CHECK_FALSE(has(r.out, "dampers"));
 }
+
+TEST_CASE("the report is printed, or written with its findings counted") {
+    auto r = run({"report", example("ridge-crossing.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out.starts_with("# Ridge Crossing\n"));
+    auto path = cli_test::scratch("report.md", "");
+    auto w = run({"report", example("kettle-creek.ini"), "--out", path});
+    CHECK(w.out == "wrote the report on Kettle Creek tap to " + path + ", 0 findings\n");
+    std::string over =
+        "[line]\nname = Over\nconductor = Drake\nspans = 300\n[stringing]\n"
+        "tension = 40 kN\n[limits]\nstrung = 20%\n";
+    auto o = run({"report", cli_test::scratch("over-report.ini", over), "--out", path});
+    CHECK(o.status == sw::cli::findings);
+    CHECK(has(o.out, ", 1 finding\n"));
+}

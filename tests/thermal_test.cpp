@@ -221,7 +221,7 @@ TEST_CASE("a rating the sun has already spent, or a current past melting, is ref
 
 TEST_CASE("a Drake's heat capacity is its aluminium's and its steel's") {
     const sw::Conductor& d = drake();
-    double steel = 65.7e-6 * 7780;
+    double steel = 65.67e-6 * 7780;
     CHECK_THAT(d.heat_capacity(20), WithinRel((1.628 - steel) * 897 + steel * 481, 1e-12));
     CHECK(d.heat_capacity(100) > d.heat_capacity(20));
     // an all aluminium conductor is aluminium through
