@@ -115,7 +115,39 @@ int clearance_command(Args& args, Streams& io) {
     return short_of ? findings : ok;
 }
 
+/// Every structure's supports in every case, final, as JSON.
+json::Value supports_json(const Line& line, const SagTension& st,
+                          const std::vector<std::vector<Support>>& each) {
+    json::Value structures = json::Value::array();
+    for (std::size_t j = 0; j < line.structures.size(); ++j) {
+        const Structure& s = line.structures[j];
+        json::Value cases = json::Value::array();
+        for (std::size_t k = 0; k < st.cases.size(); ++k) {
+            const Support& x = each[k][j];
+            json::Value c = json::Value::object();
+            c.put("case", st.cases[k].weather.name)
+                .put("weight_span_m", x.weight_span)
+                .put("vertical_n", x.vertical)
+                .put("transverse_n", x.transverse)
+                .put("uplift", x.uplift());
+            if (s.hold == Hold::suspension) {
+                c.put("swing_rad", x.swing);
+            }
+            cases.add(c);
+        }
+        structures.add(json::Value::object()
+                           .put("name", s.name)
+                           .put("hold", s.hold == Hold::dead_end ? "dead end" : "suspension")
+                           .put("chainage_m", s.chainage)
+                           .put("turn_rad", s.angle)
+                           .put("wind_span_m", each.front()[j].wind_span)
+                           .put("cases", cases));
+    }
+    return structures;
+}
+
 int structures_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     Line line = load_line(args);
     if (line.structures.empty()) {
         throw InputError("the line gives its spans but no structures");
@@ -124,6 +156,18 @@ int structures_command(Args& args, Streams& io) {
     std::vector<std::vector<Support>> each;
     for (const Case& c : st.cases) {
         each.push_back(supports(line, c, Stage::final));
+    }
+    if (as_json) {
+        bool lifted = false;
+        for (const auto& row : each) {
+            for (const Support& x : row) {
+                lifted = lifted || x.uplift();
+            }
+        }
+        json::Value doc = document("structures");
+        doc.put("line", line.name).put("structures", supports_json(line, st, each));
+        io.out << doc.str();
+        return lifted ? findings : ok;
     }
     std::vector<std::string> head{"structure", "hold", heading("at", Kind::length),
                                   heading("wind span", Kind::length)};
@@ -161,6 +205,7 @@ int structures_command(Args& args, Streams& io) {
 }
 
 int swing_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     Line line = load_line(args);
     if (line.structures.empty()) {
         throw InputError("the line gives its spans but no structures");
@@ -169,6 +214,20 @@ int swing_command(Args& args, Streams& io) {
     std::vector<std::vector<Support>> each;
     for (const Case& c : st.cases) {
         each.push_back(supports(line, c, Stage::final));
+    }
+    if (as_json) {
+        bool past = false;
+        for (std::size_t j = 0; j < line.structures.size(); ++j) {
+            for (const auto& row : each) {
+                past = past || (line.swing_limit > 0 && row[j].swing > line.swing_limit);
+            }
+        }
+        json::Value doc = document("swing");
+        doc.put("line", line.name)
+            .put("limit_rad", line.swing_limit)
+            .put("structures", supports_json(line, st, each));
+        io.out << doc.str();
+        return past ? findings : ok;
     }
     std::vector<std::string> head{"structure", heading("turn", Kind::angle)};
     for (const Case& c : st.cases) {

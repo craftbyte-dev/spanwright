@@ -117,10 +117,28 @@ jobs:
           $bin clearance examples/ridge-crossing.ini --us --json > build/ridge-clearance.json
           $bin profile examples/ridge-crossing.ini --out build/ridge.svg
           $bin profile examples/ridge-crossing.ini --cases hot,heavy --exaggeration 8 --out build/ridge-hot.svg
+          for line in examples/*.ini; do
+            $bin report $line --out build/$(basename $line .ini)-report.md
+            $bin vibration $line
+            $bin rating $line --latitude 41 --day 196 --hour 14
+            $bin sagging $line --span 1 --below 2m
+          done
+          ridge=examples/ridge-crossing.ini
+          $bin structures $ridge
+          $bin swing $ridge
+          $bin clipping $ridge --us
+          $bin pull $ridge
+          $bin pull $ridge --back --friction 2%
+          $bin reels $ridge --reel 500m
+          $bin unbalanced $ridge --case heavy --shed 10-11,12-13
+          $bin rating --conductor Drake --temperature 100C --emissivity 0.8 --absorptivity 0.8 --latitude 30 --day 161 --hour 11
+          $bin rating --conductor Hawk --from 400A --temperature 90C --for 15min
           expect() { want=$1; shift; set +e; "$@" > /dev/null; got=$?; set -e; [ $got -eq $want ] || { echo "$* exited $got, not $want"; exit 1; }; }
           expect 2 $bin catenary --span 300m
           expect 1 $bin sag examples/no-such-line.ini
           expect 1 $bin design examples/kettle-creek.ini
+          expect 2 $bin reels $ridge
+          expect 2 $bin unbalanced $ridge --case heavy
       - uses: actions/upload-artifact@v4
         with:
           name: drawings-and-reports
@@ -128,6 +146,7 @@ jobs:
             build/*.svg
             build/*.json
             build/*.csv
+            build/*.md
 
   package:
     name: install and use the package

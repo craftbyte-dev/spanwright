@@ -140,7 +140,7 @@ constexpr std::array<Command, 19> commands{{
      "the instrument --below the near attachment, the angle of sight that just touches the "
      "conductor.",
      sagging_command},
-    {"structures", "each structure's wind and weight spans, and any uplift", "FILE",
+    {"structures", "each structure's wind and weight spans, and any uplift", "FILE [--json]",
      "Needs the file's structures. For each one lists the wind span, half of each span either "
      "side,\n"
      "and in every weather case the weight span, from the low point behind it to the low point "
@@ -148,7 +148,8 @@ constexpr std::array<Command, 19> commands{{
      "for the final conductor. A weight span below nothing is uplift: the conductor pulls the\n"
      "structure up rather than hanging from it, and the command then exits 3.",
      structures_command},
-    {"swing", "how far each suspension insulator swings in the wind and at line angles", "FILE",
+    {"swing", "how far each suspension insulator swings in the wind and at line angles",
+     "FILE [--json]",
      "Needs the file's structures. For each suspension structure lists the angle its insulator\n"
      "string swings to in every weather case, final: the wind on the conductor across the wind "
      "span,\n"

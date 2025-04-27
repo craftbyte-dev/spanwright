@@ -250,3 +250,19 @@ TEST_CASE("ice shed from alternate spans of the Ridge Crossing") {
     CHECK(run({"unbalanced", example("ridge-crossing.ini"), "--case", "heavy", "--shed", "9"})
               .status == sw::cli::usage);
 }
+
+TEST_CASE("the structures and their swings as JSON") {
+    auto r = run({"structures", example("ridge-crossing.ini"), "--json"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(has(r.out, "  \"kind\": \"structures\",\n  \"line\": \"Ridge Crossing\",\n"));
+    CHECK(has(r.out,
+              "      \"name\": \"12\",\n      \"hold\": \"suspension\",\n"
+              "      \"chainage_m\": 589.0,\n"));
+    CHECK(has(r.out, "          \"uplift\": false,\n          \"swing_rad\": "));
+    auto dead = r.out.find("\"hold\": \"dead end\"");
+    REQUIRE(dead != std::string::npos);
+    auto swing = run({"swing", example("ridge-crossing.ini"), "--json"});
+    CHECK(swing.status == sw::cli::ok);
+    CHECK(has(swing.out, "  \"kind\": \"swing\",\n"));
+    CHECK(has(swing.out, "  \"limit_rad\": 0.872664626,\n"));
+}

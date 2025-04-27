@@ -34,6 +34,20 @@ TEST_CASE("every example line goes through every command that reads a line") {
             CHECK(run({"clearance", path}).status == sw::cli::ok);
             CHECK(run({"profile", path}).status == sw::cli::ok);
         }
+        CHECK(run({"report", path}).status == sw::cli::ok);
+        CHECK(run({"report", path, "--us"}).status == sw::cli::ok);
+        CHECK(run({"vibration", path}).status == sw::cli::ok);
+        CHECK(run({"rating", path}).status == sw::cli::ok);
+        CHECK(run({"sagging", path, "--span", "1"}).status == sw::cli::ok);
+        if (!l.structures.empty()) {
+            for (const char* cmd : {"structures", "swing", "clipping", "pull"}) {
+                INFO(cmd);
+                CHECK(run({cmd, path}).status == sw::cli::ok);
+            }
+            CHECK(run({"reels", path, "--reel", "3000m"}).status == sw::cli::ok);
+            std::string first = l.weather.empty() ? "strung" : l.weather.front().name;
+            CHECK(run({"unbalanced", path, "--case", first, "--shed", "1"}).status == sw::cli::ok);
+        }
     }
     CHECK(lines == 3);
 }
