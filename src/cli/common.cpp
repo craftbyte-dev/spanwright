@@ -8,8 +8,27 @@
 namespace sw::cli {
 
 Line load_line(Args& args) {
+    auto which = args.whole("section", 1, 1000);
     std::vector<std::string> words = args.finish(1, 1);
-    return read_line(words.front());
+    Line line = read_line(words.front());
+    std::vector<Line> parts = tension_sections(line);
+    if (which) {
+        if (static_cast<std::size_t>(*which) > parts.size()) {
+            throw UsageError("the line has " + std::to_string(parts.size()) +
+                             (parts.size() == 1 ? " tension section" : " tension sections"));
+        }
+        return parts[static_cast<std::size_t>(*which) - 1];
+    }
+    if (parts.size() > 1) {
+        std::string list;
+        for (std::size_t i = 0; i < parts.size(); ++i) {
+            list += "\n  " + std::to_string(i + 1) + ": " + parts[i].structures.front().name +
+                    " to " + parts[i].structures.back().name;
+        }
+        throw UsageError("the line has " + std::to_string(parts.size()) +
+                         " tension sections; give the --section to work:" + list);
+    }
+    return line;
 }
 
 json::Value document(const std::string& kind) {

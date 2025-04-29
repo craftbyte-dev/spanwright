@@ -120,7 +120,8 @@ struct Line {
 ///     [structure NAME] chainage, ground (its elevation, from the profile when not given),
 ///                   height (of the attachment above the ground), hold (suspension or dead
 ///                   end), angle (the line's turn there), insulator and insulator weight; the
-///                   first and last are dead ends and those between are suspensions
+///                   first and last are dead ends, and a dead end between them starts a new
+///                   tension section
 ///     [conductor]   base (a library name), then name, family, stranding, area, core (the
 ///                   steel's area), diameter, mass,
 ///                   strength, modulus, initial modulus, creep, expansion, resistance and hot
@@ -146,6 +147,10 @@ struct Line {
 /// A ground profile is read from `directory`, the line file's own, unless its path is absolute.
 /// Throws InputError naming the line of anything it cannot read.
 Line parse_line(std::string_view text, const std::string& directory = "");
+
+/// The line's tension sections, from one dead end to the next, each a line of its own with the
+/// structures, spans and crossings between its ends; a line of spans alone is one section.
+std::vector<Line> tension_sections(const Line& line);
 
 /// Reads a line file from disk, an InputError naming the file when it cannot be read.
 Line read_line(const std::string& path);

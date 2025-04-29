@@ -27,7 +27,8 @@ struct Command {
     int (*run)(Args&, Streams&);
 };
 
-/// The line a command works on, from the file named on the command line.
+/// The line a command works on, from the file named on the command line: its one tension
+/// section, or the one --section names.
 Line load_line(Args& args);
 
 /// A JSON object that says what wrote it, for every document a command prints. Quantities in

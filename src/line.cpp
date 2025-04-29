@@ -369,15 +369,11 @@ std::vector<catenary::Span> between(std::vector<Structure>& all,
         throw InputError("a line of structures needs two of them at least",
                          sections.front()->line());
     }
-    for (std::size_t i = 0; i < sorted.size(); ++i) {
-        bool end = i == 0 || i + 1 == sorted.size();
-        if (end != (sorted[i].hold == Hold::dead_end)) {
-            throw InputError(
-                "structure " + sorted[i].name +
-                    (end ? " ends the section, so it is a dead end"
-                         : " stands within the section, so it is a suspension; a line file "
-                           "holds one tension section"),
-                sections[order[i]]->line());
+    // a dead end between the ends splits the line into tension sections of their own
+    for (std::size_t i : {std::size_t{0}, sorted.size() - 1}) {
+        if (sorted[i].hold != Hold::dead_end) {
+            throw InputError("structure " + sorted[i].name + " ends the line, so it is a dead end",
+                             sections[order[i]]->line());
         }
     }
     all = sorted;
@@ -390,6 +386,39 @@ std::vector<catenary::Span> between(std::vector<Structure>& all,
 }
 
 }  // namespace
+
+std::vector<Line> tension_sections(const Line& line) {
+    if (line.structures.empty()) {
+        return {line};
+    }
+    std::vector<Line> out;
+    std::size_t start = 0;
+    for (std::size_t j = 1; j < line.structures.size(); ++j) {
+        if (line.structures[j].hold != Hold::dead_end) {
+            continue;
+        }
+        Line part = line;
+        part.structures.assign(line.structures.begin() + static_cast<std::ptrdiff_t>(start),
+                               line.structures.begin() + static_cast<std::ptrdiff_t>(j) + 1);
+        part.spans.assign(line.spans.begin() + static_cast<std::ptrdiff_t>(start),
+                          line.spans.begin() + static_cast<std::ptrdiff_t>(j));
+        double from = part.structures.front().chainage;
+        double to = part.structures.back().chainage;
+        part.crossings.clear();
+        for (const Crossing& x : line.crossings) {
+            // a crossing over a dead end is cleared by the stretch of it in each section
+            if (x.to >= from && x.from <= to) {
+                Crossing piece = x;
+                piece.from = std::max(x.from, from);
+                piece.to = std::min(x.to, to);
+                part.crossings.push_back(piece);
+            }
+        }
+        out.push_back(part);
+        start = j;
+    }
+    return out;
+}
 
 const Weather& Line::weather_case(std::string_view wanted) const {
     std::string names;

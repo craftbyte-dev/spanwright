@@ -265,3 +265,29 @@ TEST_CASE("the report is printed, or written with its findings counted") {
     CHECK(o.status == sw::cli::findings);
     CHECK(has(o.out, ", 1 finding\n"));
 }
+
+TEST_CASE("a line of two tension sections is worked a section at a time") {
+    std::string text = "[line]\nname = Two\nconductor = Drake\n[stringing]\ntension = 28 kN\n";
+    const char* rows[][3] = {{"A", "0", "dead end"},
+                             {"B", "300", "suspension"},
+                             {"C", "610", "dead end"},
+                             {"D", "900", "suspension"},
+                             {"E", "1200", "dead end"}};
+    for (auto& r : rows) {
+        text += std::string("[structure ") + r[0] + "]\nchainage = " + r[1] +
+                "\nground = 200\nheight = 18\nhold = " + r[2] + "\n";
+    }
+    auto path = cli_test::scratch("two-sections.ini", text);
+    auto both = run({"sag", path});
+    CHECK(both.status == sw::cli::usage);
+    CHECK(
+        both.err.starts_with("spanwright sag: the line has 2 tension sections; give the "
+                             "--section to work:\n  1: A to C\n  2: C to E\n"));
+    auto second = run({"sag", path, "--section", "2"});
+    CHECK(second.status == sw::cli::ok);
+    CHECK(has(second.out, "ruling span 295.13 m over 2 spans, 590.00 m\n"));
+    CHECK(has(second.out, "C-D "));
+    CHECK(run({"sag", path, "--section", "3"})
+              .err.starts_with("spanwright sag: the line has 2 tension sections\n"));
+    CHECK(run({"sag", example("kettle-creek.ini"), "--section", "1"}).status == sw::cli::ok);
+}

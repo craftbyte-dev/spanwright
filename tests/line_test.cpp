@@ -208,12 +208,7 @@ TEST_CASE("structures that cannot make a section are refused") {
     std::string b = "[structure b]\nchainage = 300\nground = 200\nheight = 15\nhold = dead end\n";
     CHECK(message(head + a) == "line 5: a line of structures needs two of them at least");
     CHECK(message(head + a + "[structure b]\nchainage = 300\nground = 200\nheight = 15\n") ==
-          "line 10: structure b ends the section, so it is a dead end");
-    CHECK(message(head + a +
-                  "[structure m]\nchainage = 150\nground = 200\nheight = 15\nhold = dead end\n" +
-                  b) ==
-          "line 10: structure m stands within the section, so it is a suspension; a line file "
-          "holds one tension section");
+          "line 10: structure b ends the line, so it is a dead end");
     CHECK(message(head + a +
                   "[structure b]\nchainage = 0\nground = 200\nheight = 15\nhold = dead end\n") ==
           "line 11: structures a and b stand at the same chainage");
@@ -364,4 +359,34 @@ TEST_CASE("the terrain and everyday temperature a line's vibration is judged by"
           sw::vibration::Terrain::few_obstacles);
     CHECK(message(base + "[vibration]\nterrain = swamp\n") ==
           "line 7: terrain is open flat, few obstacles, obstacles or sheltered, not swamp");
+}
+
+TEST_CASE("a dead end between the ends splits the line into tension sections") {
+    std::string head = "[line]\nname = Two\nconductor = Drake\n[stringing]\ntension = 28 kN\n";
+    auto at = [](const char* name, int chainage, const char* hold) {
+        return std::string("[structure ") + name + "]\nchainage = " + std::to_string(chainage) +
+               "\nground = 200\nheight = 18\n" + hold;
+    };
+    sw::Line l = sw::parse_line(head + at("1", 0, "hold = dead end\n") + at("2", 300, "") +
+                                at("3", 610, "hold = dead end\n") + at("4", 900, "") +
+                                at("5", 1180, "") + at("6", 1500, "hold = dead end\n") +
+                                "[crossing river]\nfrom = 590\nto = 640\nclearance = 9\n");
+    auto parts = sw::tension_sections(l);
+    REQUIRE(parts.size() == 2);
+    CHECK(parts[0].structures.size() == 3);
+    CHECK(parts[0].structures.back().name == "3");
+    CHECK(parts[1].structures.front().name == "3");
+    CHECK(parts[1].spans.size() == 3);
+    CHECK_THAT(parts[1].spans[0].length, WithinAbs(290, 1e-12));
+    // the river runs under the dead end, so each section clears its own stretch of it
+    REQUIRE(parts[0].crossings.size() == 1);
+    REQUIRE(parts[1].crossings.size() == 1);
+    CHECK_THAT(parts[0].crossings[0].to, WithinAbs(610, 1e-12));
+    CHECK_THAT(parts[1].crossings[0].from, WithinAbs(610, 1e-12));
+    CHECK(parts[1].name == "Two");
+    sw::Line spans = sw::parse_line(
+        "[line]\nconductor = Drake\nspans = 300, 200\n"
+        "[stringing]\ntension = 28 kN\n");
+    REQUIRE(sw::tension_sections(spans).size() == 1);
+    CHECK(sw::tension_sections(spans)[0].spans.size() == 2);
 }
