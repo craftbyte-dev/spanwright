@@ -153,8 +153,9 @@ TEST_CASE("an insulator past its swing limit is named and exits 3") {
         "[line]\nconductor = Drake\n[stringing]\ntension = 28 kN\n"
         "[structure A]\nchainage = 0\nground = 200\nheight = 20\nhold = dead end\n"
         "[structure B]\nchainage = 300\nground = 200\nheight = 20\nhold = dead end\n");
-    CHECK(run({"swing", ends}).err ==
-          "spanwright swing: the line has no suspension structures to swing\n");
+    auto none = run({"swing", ends});
+    CHECK(none.status == sw::cli::ok);
+    CHECK(none.out == "line: no suspension structures to swing between A and B\n");
 }
 
 TEST_CASE("the Ridge Crossing's clipping offsets") {
@@ -265,4 +266,21 @@ TEST_CASE("the structures and their swings as JSON") {
     CHECK(swing.status == sw::cli::ok);
     CHECK(has(swing.out, "  \"kind\": \"swing\",\n"));
     CHECK(has(swing.out, "  \"limit_rad\": 0.872664626,\n"));
+}
+
+TEST_CASE("the Sable River crossing clears the river from towers on its banks") {
+    auto r = run({"clearance", example("river-crossing.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out.starts_with("section 1 of 3: 20 to 22\n\n"));
+    CHECK(has(r.out, "\nsection 2 of 3: 22 to 23\n\n"));
+    CHECK(has(r.out, "Sable River  hot   871.62       198.02     184.50        13.52     12.00\n"));
+    CHECK(has(r.out, "\nsection 3 of 3: 23 to 25\n\n"));
+    auto river = run({"sag", example("river-crossing.ini"), "--section", "2"});
+    CHECK(has(river.out, "ruling span 614.00 m over 1 span, 614.00 m\n"));
+    auto swing = run({"swing", example("river-crossing.ini")});
+    CHECK(swing.status == sw::cli::ok);
+    CHECK(has(swing.out,
+              "\nsection 2 of 3: 22 to 23\n\nSable River crossing: no suspension "
+              "structures to swing between 22 and 23\n"));
+    CHECK(has(swing.out, "       24       4.0    27.2   45.1  50.2  18.5\n"));
 }

@@ -279,10 +279,17 @@ TEST_CASE("a line of two tension sections is worked a section at a time") {
     }
     auto path = cli_test::scratch("two-sections.ini", text);
     auto both = run({"sag", path});
-    CHECK(both.status == sw::cli::usage);
+    CHECK(both.status == sw::cli::ok);
+    CHECK(both.out.starts_with("section 1 of 2: A to C\n\nTwo: ACSR Drake strung to 28.00 kN"));
+    CHECK(has(both.out, "\nsection 2 of 2: C to E\n\n"));
+    CHECK(has(both.out, "ruling span 305.12 m over 2 spans, 610.00 m\n"));
+    // a command that draws up one section, or writes one document, must be told which
+    auto chart = run({"chart", path});
+    CHECK(chart.status == sw::cli::usage);
     CHECK(
-        both.err.starts_with("spanwright sag: the line has 2 tension sections; give the "
-                             "--section to work:\n  1: A to C\n  2: C to E\n"));
+        chart.err.starts_with("spanwright chart: the line has 2 tension sections; give the "
+                              "--section to work:\n  1: A to C\n  2: C to E\n"));
+    CHECK(run({"sag", path, "--json"}).status == sw::cli::usage);
     auto second = run({"sag", path, "--section", "2"});
     CHECK(second.status == sw::cli::ok);
     CHECK(has(second.out, "ruling span 295.13 m over 2 spans, 590.00 m\n"));

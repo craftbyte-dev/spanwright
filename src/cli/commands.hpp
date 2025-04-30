@@ -1,8 +1,10 @@
 #pragma once
 
+#include <functional>
 #include <istream>
 #include <ostream>
 #include <string_view>
+#include <vector>
 
 #include "args.hpp"
 #include "spanwright/json.hpp"
@@ -30,6 +32,14 @@ struct Command {
 /// The line a command works on, from the file named on the command line: its one tension
 /// section, or the one --section names.
 Line load_line(Args& args);
+
+/// The tension sections a command works on: every one of the file's, or the one --section
+/// names; with `one`, a line of several sections must name one.
+std::vector<Line> load_sections(Args& args, bool one);
+
+/// Runs `work` on each tension section the command line asks for, headed by its ends when there
+/// are several, and exits with the most serious status any gave.
+int each_section(Args& args, Streams& io, bool one, const std::function<int(const Line&)>& work);
 
 /// A JSON object that says what wrote it, for every document a command prints. Quantities in
 /// documents are always SI, and each key names its unit.

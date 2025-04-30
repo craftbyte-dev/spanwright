@@ -71,65 +71,67 @@ int sag_json(const Line& line, const SagTension& st, Streams& io) {
 
 int sag_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
-    Line line = load_line(args);
-    SagTension st = sag_tension(line);
-    if (as_json) {
-        return sag_json(line, st, io);
-    }
-    const Section& s = st.section;
-    io.out << line.name << ": " << line.conductor.title() << " strung to "
-           << show(st.cases.front().initial.horizontal, Kind::force) << " at "
-           << show(line.stringing.temperature, Kind::temperature)
-           << (line.stringing.horizontal > 0 ? "" : ", the most its limits allow") << "\n"
-           << "ruling span " << show(s.ruling(), Kind::length) << " over " << s.spans().size()
-           << (s.spans().size() == 1 ? " span, " : " spans, ") << show(s.length(), Kind::length)
-           << "\n\n";
-    text::Table t({"case", unit_of(Kind::temperature), "ice " + thin_unit(),
-                   heading("wind", Kind::pressure), heading("load", Kind::load),
-                   heading("H", Kind::force), "final", heading("greatest", Kind::force), "RTS %",
-                   heading("sag", Kind::length), "final"});
-    for (const Case& c : st.cases) {
-        t.row({c.weather.name, figure(c.weather.temperature, Kind::temperature),
-               thin(c.weather.ice), figure(c.weather.wind, Kind::pressure),
-               figure(c.load.resultant, Kind::load), figure(c.initial.horizontal, Kind::force),
-               figure(c.final.horizontal, Kind::force), figure(c.initial.greatest, Kind::force),
-               text::fixed(100 * c.initial.greatest / line.conductor.strength, 1),
-               figure(c.initial.ruling_sag, Kind::length),
-               figure(c.final.ruling_sag, Kind::length)});
-    }
-    io.out << t.str()
-           << "new and final, once the conductor has crept or been stretched by its worst "
-              "load\n";
-    for (const Weather& w : line.weather) {
-        if (w.current > 0) {
-            double air = std::isnan(w.air) ? line.rating.air.temperature : w.air;
-            io.out << w.name << ": " << show(w.current, Kind::current) << " in air at "
-                   << show(air, Kind::temperature) << " runs the conductor at "
-                   << show(w.temperature, Kind::temperature) << "\n";
+    return each_section(args, io, as_json, [&](const Line& line) -> int {
+        SagTension st = sag_tension(line);
+        if (as_json) {
+            return sag_json(line, st, io);
         }
-    }
-    io.out << "\n";
-    bool standing = !line.structures.empty();
-    std::vector<std::string> head{"span", heading("length", Kind::length)};
-    if (standing) {
-        head.push_back(heading("rise", Kind::length));
-    }
-    for (const Case& c : st.cases) {
-        head.push_back(c.weather.name);
-    }
-    text::Table spans(head);
-    for (std::size_t i = 0; i < s.spans().size(); ++i) {
-        std::vector<std::string> row{span_name(line, i), figure(s.spans()[i].length, Kind::length)};
+        const Section& s = st.section;
+        io.out << line.name << ": " << line.conductor.title() << " strung to "
+               << show(st.cases.front().initial.horizontal, Kind::force) << " at "
+               << show(line.stringing.temperature, Kind::temperature)
+               << (line.stringing.horizontal > 0 ? "" : ", the most its limits allow") << "\n"
+               << "ruling span " << show(s.ruling(), Kind::length) << " over " << s.spans().size()
+               << (s.spans().size() == 1 ? " span, " : " spans, ") << show(s.length(), Kind::length)
+               << "\n\n";
+        text::Table t({"case", unit_of(Kind::temperature), "ice " + thin_unit(),
+                       heading("wind", Kind::pressure), heading("load", Kind::load),
+                       heading("H", Kind::force), "final", heading("greatest", Kind::force),
+                       "RTS %", heading("sag", Kind::length), "final"});
+        for (const Case& c : st.cases) {
+            t.row({c.weather.name, figure(c.weather.temperature, Kind::temperature),
+                   thin(c.weather.ice), figure(c.weather.wind, Kind::pressure),
+                   figure(c.load.resultant, Kind::load), figure(c.initial.horizontal, Kind::force),
+                   figure(c.final.horizontal, Kind::force), figure(c.initial.greatest, Kind::force),
+                   text::fixed(100 * c.initial.greatest / line.conductor.strength, 1),
+                   figure(c.initial.ruling_sag, Kind::length),
+                   figure(c.final.ruling_sag, Kind::length)});
+        }
+        io.out << t.str()
+               << "new and final, once the conductor has crept or been stretched by its worst "
+                  "load\n";
+        for (const Weather& w : line.weather) {
+            if (w.current > 0) {
+                double air = std::isnan(w.air) ? line.rating.air.temperature : w.air;
+                io.out << w.name << ": " << show(w.current, Kind::current) << " in air at "
+                       << show(air, Kind::temperature) << " runs the conductor at "
+                       << show(w.temperature, Kind::temperature) << "\n";
+            }
+        }
+        io.out << "\n";
+        bool standing = !line.structures.empty();
+        std::vector<std::string> head{"span", heading("length", Kind::length)};
         if (standing) {
-            row.push_back(figure(s.spans()[i].rise, Kind::length));
+            head.push_back(heading("rise", Kind::length));
         }
         for (const Case& c : st.cases) {
-            row.push_back(figure(c.final.sags[i], Kind::length));
+            head.push_back(c.weather.name);
         }
-        spans.row(row);
-    }
-    io.out << spans.str() << "final sags in " << unit_of(Kind::length) << "\n";
-    return ok;
+        text::Table spans(head);
+        for (std::size_t i = 0; i < s.spans().size(); ++i) {
+            std::vector<std::string> row{span_name(line, i),
+                                         figure(s.spans()[i].length, Kind::length)};
+            if (standing) {
+                row.push_back(figure(s.spans()[i].rise, Kind::length));
+            }
+            for (const Case& c : st.cases) {
+                row.push_back(figure(c.final.sags[i], Kind::length));
+            }
+            spans.row(row);
+        }
+        io.out << spans.str() << "final sags in " << unit_of(Kind::length) << "\n";
+        return ok;
+    });
 }
 
 int chart_command(Args& args, Streams& io) {
@@ -233,56 +235,60 @@ int sagging_command(Args& args, Streams& io) {
 }
 
 int vibration_command(Args& args, Streams& io) {
-    Line line = load_line(args);
-    SagTension st = sag_tension(line);
-    double t = std::isnan(line.everyday) ? line.stringing.temperature : line.everyday;
-    double w = line.conductor.weight();
-    double h = st.final.horizontal(w, t);
-    double constant = h / w;
-    double safe = vibration::safe_constant(line.terrain);
-    const char* terrains[] = {"", "open flat", "open with few obstacles", "open with obstacles",
-                              "built up, hilly or wooded"};
-    io.out
-        << line.name << ": " << line.conductor.title() << " final at " << show(t, Kind::temperature)
-        << ", " << show(h, Kind::force) << " horizontal\n"
-        << "H/w " << show(constant, Kind::length) << " against " << show(safe, Kind::length)
-        << " for ground " << terrains[static_cast<int>(line.terrain)] << ": "
-        << (constant > safe ? "it needs dampers" : "safe undamped") << "\n"
-        << "winds of 1 to 7 m/s set it singing at "
-        << text::fixed(vibration::frequency(line.conductor, 1), 1) << " to "
-        << text::fixed(vibration::frequency(line.conductor, 7), 1) << " Hz, in loops of "
-        << show(vibration::loop_length(line.conductor, h, vibration::frequency(line.conductor, 7)),
-                Kind::length)
-        << " to "
-        << show(vibration::loop_length(line.conductor, h, vibration::frequency(line.conductor, 1)),
-                Kind::length)
-        << "\n";
-    if (constant <= safe) {
+    return each_section(args, io, false, [&](const Line& line) -> int {
+        SagTension st = sag_tension(line);
+        double t = std::isnan(line.everyday) ? line.stringing.temperature : line.everyday;
+        double w = line.conductor.weight();
+        double h = st.final.horizontal(w, t);
+        double constant = h / w;
+        double safe = vibration::safe_constant(line.terrain);
+        const char* terrains[] = {"", "open flat", "open with few obstacles", "open with obstacles",
+                                  "built up, hilly or wooded"};
+        io.out << line.name << ": " << line.conductor.title() << " final at "
+               << show(t, Kind::temperature) << ", " << show(h, Kind::force) << " horizontal\n"
+               << "H/w " << show(constant, Kind::length) << " against " << show(safe, Kind::length)
+               << " for ground " << terrains[static_cast<int>(line.terrain)] << ": "
+               << (constant > safe ? "it needs dampers" : "safe undamped") << "\n"
+               << "winds of 1 to 7 m/s set it singing at "
+               << text::fixed(vibration::frequency(line.conductor, 1), 1) << " to "
+               << text::fixed(vibration::frequency(line.conductor, 7), 1) << " Hz, in loops of "
+               << show(vibration::loop_length(line.conductor, h,
+                                              vibration::frequency(line.conductor, 7)),
+                       Kind::length)
+               << " to "
+               << show(vibration::loop_length(line.conductor, h,
+                                              vibration::frequency(line.conductor, 1)),
+                       Kind::length)
+               << "\n";
+        if (constant <= safe) {
+            return ok;
+        }
+        text::Table d({"span", heading("length", Kind::length), "dampers",
+                       heading("from clamp", Kind::length)});
+        for (std::size_t i = 0; i < line.spans.size(); ++i) {
+            vibration::Dampers x = vibration::dampers(line.conductor, h, line.spans[i].length);
+            d.row({span_name(line, i), figure(line.spans[i].length, Kind::length),
+                   std::to_string(x.count) + " a side", figure(x.placement, Kind::length)});
+        }
+        io.out << "\n" << d.str();
         return ok;
-    }
-    text::Table d(
-        {"span", heading("length", Kind::length), "dampers", heading("from clamp", Kind::length)});
-    for (std::size_t i = 0; i < line.spans.size(); ++i) {
-        vibration::Dampers x = vibration::dampers(line.conductor, h, line.spans[i].length);
-        d.row({span_name(line, i), figure(line.spans[i].length, Kind::length),
-               std::to_string(x.count) + " a side", figure(x.placement, Kind::length)});
-    }
-    io.out << "\n" << d.str();
-    return ok;
+    });
 }
 
 int report_command(Args& args, Streams& io) {
     auto out = args.option("out");
-    Line line = load_line(args);
-    Report r = report(line);
-    if (!out) {
-        io.out << r.markdown;
-    } else {
-        save(*out, r.markdown);
-        io.out << "wrote the report on " << line.name << " to " << *out << ", " << r.findings.size()
-               << (r.findings.size() == 1 ? " finding" : " findings") << "\n";
-    }
-    return r.findings.empty() ? ok : findings;
+    return each_section(args, io, out.has_value(), [&](const Line& line) -> int {
+        Report r = report(line);
+        if (!out) {
+            io.out << r.markdown;
+        } else {
+            save(*out, r.markdown);
+            io.out << "wrote the report on " << line.name << " to " << *out << ", "
+                   << r.findings.size() << (r.findings.size() == 1 ? " finding" : " findings")
+                   << "\n";
+        }
+        return r.findings.empty() ? ok : findings;
+    });
 }
 
 int design_command(Args& args, Streams& io) {

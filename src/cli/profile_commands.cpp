@@ -29,90 +29,93 @@ std::string heading(const char* what, Kind kind) {
 
 int clearance_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
-    Line line = load_line(args);
-    SagTension st = sag_tension(line);
-    std::vector<Lowest> low = clearances(line, st);
-    double needed = line.ground_clearance;
-    std::size_t least = 0;
-    bool short_of = false;
-    for (std::size_t i = 0; i < low.size(); ++i) {
-        if (low[i].clearance() < low[least].clearance()) {
-            least = i;
+    return each_section(args, io, as_json, [&](const Line& line) -> int {
+        SagTension st = sag_tension(line);
+        std::vector<Lowest> low = clearances(line, st);
+        double needed = line.ground_clearance;
+        std::size_t least = 0;
+        bool short_of = false;
+        for (std::size_t i = 0; i < low.size(); ++i) {
+            if (low[i].clearance() < low[least].clearance()) {
+                least = i;
+            }
+            short_of = short_of || (needed > 0 && low[i].clearance() < needed);
         }
-        short_of = short_of || (needed > 0 && low[i].clearance() < needed);
-    }
-    std::vector<CrossingCheck> over = crossings(line, st);
-    for (const CrossingCheck& c : over) {
-        short_of = short_of || !c.enough();
-    }
-    if (as_json) {
-        json::Value crossed = json::Value::array();
+        std::vector<CrossingCheck> over = crossings(line, st);
         for (const CrossingCheck& c : over) {
-            crossed.add(json::Value::object()
-                            .put("crossing", c.crossing.name)
-                            .put("case", c.lowest.weather)
-                            .put("chainage_m", c.lowest.chainage)
-                            .put("conductor_m", c.lowest.conductor)
-                            .put("surface_m", c.lowest.ground)
-                            .put("clearance_m", c.lowest.clearance())
-                            .put("needed_m", c.crossing.clearance)
-                            .put("enough", c.enough()));
+            short_of = short_of || !c.enough();
         }
-        json::Value spans = json::Value::array();
+        if (as_json) {
+            json::Value crossed = json::Value::array();
+            for (const CrossingCheck& c : over) {
+                crossed.add(json::Value::object()
+                                .put("crossing", c.crossing.name)
+                                .put("case", c.lowest.weather)
+                                .put("chainage_m", c.lowest.chainage)
+                                .put("conductor_m", c.lowest.conductor)
+                                .put("surface_m", c.lowest.ground)
+                                .put("clearance_m", c.lowest.clearance())
+                                .put("needed_m", c.crossing.clearance)
+                                .put("enough", c.enough()));
+            }
+            json::Value spans = json::Value::array();
+            for (const Lowest& l : low) {
+                spans.add(json::Value::object()
+                              .put("span", span_name(line, l.span))
+                              .put("case", l.weather)
+                              .put("chainage_m", l.chainage)
+                              .put("conductor_m", l.conductor)
+                              .put("ground_m", l.ground)
+                              .put("clearance_m", l.clearance())
+                              .put("enough", needed <= 0 || l.clearance() >= needed));
+            }
+            json::Value doc = document("clearance");
+            doc.put("line", line.name)
+                .put("needed_m", needed)
+                .put("spans", spans)
+                .put("crossings", crossed);
+            io.out << doc.str();
+            return short_of ? findings : ok;
+        }
+        io.out << line.name
+               << ": the lowest the conductor comes to the ground in each span, final\n";
+        if (needed > 0) {
+            io.out << "it must keep " << show(needed, Kind::length) << " clear\n";
+        }
+        text::Table t({"span", "case", heading("at", Kind::length),
+                       heading("conductor", Kind::length), heading("ground", Kind::length),
+                       heading("clearance", Kind::length), ""});
         for (const Lowest& l : low) {
-            spans.add(json::Value::object()
-                          .put("span", span_name(line, l.span))
-                          .put("case", l.weather)
-                          .put("chainage_m", l.chainage)
-                          .put("conductor_m", l.conductor)
-                          .put("ground_m", l.ground)
-                          .put("clearance_m", l.clearance())
-                          .put("enough", needed <= 0 || l.clearance() >= needed));
+            t.row({span_name(line, l.span), l.weather, figure(l.chainage, Kind::length),
+                   figure(l.conductor, Kind::length), figure(l.ground, Kind::length),
+                   figure(l.clearance(), Kind::length),
+                   needed > 0 && l.clearance() < needed ? "short" : ""});
         }
-        json::Value doc = document("clearance");
-        doc.put("line", line.name)
-            .put("needed_m", needed)
-            .put("spans", spans)
-            .put("crossings", crossed);
-        io.out << doc.str();
+        const Lowest& w = low[least];
+        io.out << "\n"
+               << t.str() << "\nthe least is " << show(w.clearance(), Kind::length) << " in span "
+               << span_name(line, w.span) << " under " << w.weather;
+        if (needed > 0) {
+            double margin = w.clearance() - needed;
+            io.out << ", " << show(std::abs(margin), Kind::length)
+                   << (margin >= 0 ? " more than needed" : " less than needed");
+        }
+        io.out << "\n";
+        if (over.empty()) {
+            return short_of ? findings : ok;
+        }
+        text::Table x({"crossing", "case", heading("at", Kind::length),
+                       heading("conductor", Kind::length), heading("surface", Kind::length),
+                       heading("clearance", Kind::length), heading("needed", Kind::length), ""});
+        for (const CrossingCheck& c : over) {
+            x.row({c.crossing.name, c.lowest.weather, figure(c.lowest.chainage, Kind::length),
+                   figure(c.lowest.conductor, Kind::length), figure(c.lowest.ground, Kind::length),
+                   figure(c.lowest.clearance(), Kind::length),
+                   figure(c.crossing.clearance, Kind::length), c.enough() ? "" : "short"});
+        }
+        io.out << "\n" << x.str();
         return short_of ? findings : ok;
-    }
-    io.out << line.name << ": the lowest the conductor comes to the ground in each span, final\n";
-    if (needed > 0) {
-        io.out << "it must keep " << show(needed, Kind::length) << " clear\n";
-    }
-    text::Table t({"span", "case", heading("at", Kind::length), heading("conductor", Kind::length),
-                   heading("ground", Kind::length), heading("clearance", Kind::length), ""});
-    for (const Lowest& l : low) {
-        t.row({span_name(line, l.span), l.weather, figure(l.chainage, Kind::length),
-               figure(l.conductor, Kind::length), figure(l.ground, Kind::length),
-               figure(l.clearance(), Kind::length),
-               needed > 0 && l.clearance() < needed ? "short" : ""});
-    }
-    const Lowest& w = low[least];
-    io.out << "\n"
-           << t.str() << "\nthe least is " << show(w.clearance(), Kind::length) << " in span "
-           << span_name(line, w.span) << " under " << w.weather;
-    if (needed > 0) {
-        double margin = w.clearance() - needed;
-        io.out << ", " << show(std::abs(margin), Kind::length)
-               << (margin >= 0 ? " more than needed" : " less than needed");
-    }
-    io.out << "\n";
-    if (over.empty()) {
-        return short_of ? findings : ok;
-    }
-    text::Table x({"crossing", "case", heading("at", Kind::length),
-                   heading("conductor", Kind::length), heading("surface", Kind::length),
-                   heading("clearance", Kind::length), heading("needed", Kind::length), ""});
-    for (const CrossingCheck& c : over) {
-        x.row({c.crossing.name, c.lowest.weather, figure(c.lowest.chainage, Kind::length),
-               figure(c.lowest.conductor, Kind::length), figure(c.lowest.ground, Kind::length),
-               figure(c.lowest.clearance(), Kind::length),
-               figure(c.crossing.clearance, Kind::length), c.enough() ? "" : "short"});
-    }
-    io.out << "\n" << x.str();
-    return short_of ? findings : ok;
+    });
 }
 
 /// Every structure's supports in every case, final, as JSON.
@@ -148,132 +151,138 @@ json::Value supports_json(const Line& line, const SagTension& st,
 
 int structures_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
-    Line line = load_line(args);
-    if (line.structures.empty()) {
-        throw InputError("the line gives its spans but no structures");
-    }
-    SagTension st = sag_tension(line);
-    std::vector<std::vector<Support>> each;
-    for (const Case& c : st.cases) {
-        each.push_back(supports(line, c, Stage::final));
-    }
-    if (as_json) {
-        bool lifted = false;
-        for (const auto& row : each) {
-            for (const Support& x : row) {
-                lifted = lifted || x.uplift();
-            }
+    return each_section(args, io, as_json, [&](const Line& line) -> int {
+        if (line.structures.empty()) {
+            throw InputError("the line gives its spans but no structures");
         }
-        json::Value doc = document("structures");
-        doc.put("line", line.name).put("structures", supports_json(line, st, each));
-        io.out << doc.str();
-        return lifted ? findings : ok;
-    }
-    std::vector<std::string> head{"structure", "hold", heading("at", Kind::length),
-                                  heading("wind span", Kind::length)};
-    for (const Case& c : st.cases) {
-        head.push_back(c.weather.name);
-    }
-    text::Table t(head);
-    std::vector<std::string> lifted;
-    for (std::size_t j = 0; j < line.structures.size(); ++j) {
-        const Structure& s = line.structures[j];
-        std::vector<std::string> row{s.name, s.hold == Hold::dead_end ? "dead end" : "suspension",
-                                     figure(s.chainage, Kind::length),
-                                     figure(each.front()[j].wind_span, Kind::length)};
-        for (std::size_t k = 0; k < st.cases.size(); ++k) {
-            row.push_back(figure(each[k][j].weight_span, Kind::length));
-            if (each[k][j].uplift()) {
-                lifted.push_back(s.name + " under " + st.cases[k].weather.name);
-            }
+        SagTension st = sag_tension(line);
+        std::vector<std::vector<Support>> each;
+        for (const Case& c : st.cases) {
+            each.push_back(supports(line, c, Stage::final));
         }
-        t.row(row);
-    }
-    io.out << line.name
-           << ": the wind span and each case's weight span at every structure, final\n\n"
-           << t.str();
-    if (lifted.empty()) {
-        io.out << "\nthe conductor hangs from every structure in every case\n";
-        return ok;
-    }
-    io.out << "\nuplift: the conductor pulls up";
-    for (std::size_t i = 0; i < lifted.size(); ++i) {
-        io.out << (i == 0 ? " " : ", ") << lifted[i];
-    }
-    io.out << "\n";
-    return findings;
+        if (as_json) {
+            bool lifted = false;
+            for (const auto& row : each) {
+                for (const Support& x : row) {
+                    lifted = lifted || x.uplift();
+                }
+            }
+            json::Value doc = document("structures");
+            doc.put("line", line.name).put("structures", supports_json(line, st, each));
+            io.out << doc.str();
+            return lifted ? findings : ok;
+        }
+        std::vector<std::string> head{"structure", "hold", heading("at", Kind::length),
+                                      heading("wind span", Kind::length)};
+        for (const Case& c : st.cases) {
+            head.push_back(c.weather.name);
+        }
+        text::Table t(head);
+        std::vector<std::string> lifted;
+        for (std::size_t j = 0; j < line.structures.size(); ++j) {
+            const Structure& s = line.structures[j];
+            std::vector<std::string> row{
+                s.name, s.hold == Hold::dead_end ? "dead end" : "suspension",
+                figure(s.chainage, Kind::length), figure(each.front()[j].wind_span, Kind::length)};
+            for (std::size_t k = 0; k < st.cases.size(); ++k) {
+                row.push_back(figure(each[k][j].weight_span, Kind::length));
+                if (each[k][j].uplift()) {
+                    lifted.push_back(s.name + " under " + st.cases[k].weather.name);
+                }
+            }
+            t.row(row);
+        }
+        io.out << line.name
+               << ": the wind span and each case's weight span at every structure, final\n\n"
+               << t.str();
+        if (lifted.empty()) {
+            io.out << "\nthe conductor hangs from every structure in every case\n";
+            return ok;
+        }
+        io.out << "\nuplift: the conductor pulls up";
+        for (std::size_t i = 0; i < lifted.size(); ++i) {
+            io.out << (i == 0 ? " " : ", ") << lifted[i];
+        }
+        io.out << "\n";
+        return findings;
+    });
 }
 
 int swing_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
-    Line line = load_line(args);
-    if (line.structures.empty()) {
-        throw InputError("the line gives its spans but no structures");
-    }
-    SagTension st = sag_tension(line);
-    std::vector<std::vector<Support>> each;
-    for (const Case& c : st.cases) {
-        each.push_back(supports(line, c, Stage::final));
-    }
-    if (as_json) {
-        bool past = false;
+    return each_section(args, io, as_json, [&](const Line& line) -> int {
+        if (line.structures.empty()) {
+            throw InputError("the line gives its spans but no structures");
+        }
+        SagTension st = sag_tension(line);
+        std::vector<std::vector<Support>> each;
+        for (const Case& c : st.cases) {
+            each.push_back(supports(line, c, Stage::final));
+        }
+        if (as_json) {
+            bool past = false;
+            for (std::size_t j = 0; j < line.structures.size(); ++j) {
+                for (const auto& row : each) {
+                    past = past || (line.swing_limit > 0 && row[j].swing > line.swing_limit);
+                }
+            }
+            json::Value doc = document("swing");
+            doc.put("line", line.name)
+                .put("limit_rad", line.swing_limit)
+                .put("structures", supports_json(line, st, each));
+            io.out << doc.str();
+            return past ? findings : ok;
+        }
+        std::vector<std::string> head{"structure", heading("turn", Kind::angle)};
+        for (const Case& c : st.cases) {
+            head.push_back(c.weather.name);
+        }
+        text::Table t(head);
+        double worst = 0;
+        std::string where;
+        std::vector<std::string> over;
         for (std::size_t j = 0; j < line.structures.size(); ++j) {
-            for (const auto& row : each) {
-                past = past || (line.swing_limit > 0 && row[j].swing > line.swing_limit);
+            const Structure& s = line.structures[j];
+            if (s.hold != Hold::suspension) {
+                continue;
             }
-        }
-        json::Value doc = document("swing");
-        doc.put("line", line.name)
-            .put("limit_rad", line.swing_limit)
-            .put("structures", supports_json(line, st, each));
-        io.out << doc.str();
-        return past ? findings : ok;
-    }
-    std::vector<std::string> head{"structure", heading("turn", Kind::angle)};
-    for (const Case& c : st.cases) {
-        head.push_back(c.weather.name);
-    }
-    text::Table t(head);
-    double worst = 0;
-    std::string where;
-    std::vector<std::string> over;
-    for (std::size_t j = 0; j < line.structures.size(); ++j) {
-        const Structure& s = line.structures[j];
-        if (s.hold != Hold::suspension) {
-            continue;
-        }
-        std::vector<std::string> row{s.name, figure(s.angle, Kind::angle)};
-        for (std::size_t k = 0; k < st.cases.size(); ++k) {
-            double a = each[k][j].swing;
-            row.push_back(figure(a, Kind::angle));
-            if (a > worst) {
-                worst = a;
-                where = s.name + " under " + st.cases[k].weather.name;
+            std::vector<std::string> row{s.name, figure(s.angle, Kind::angle)};
+            for (std::size_t k = 0; k < st.cases.size(); ++k) {
+                double a = each[k][j].swing;
+                row.push_back(figure(a, Kind::angle));
+                if (a > worst) {
+                    worst = a;
+                    where = s.name + " under " + st.cases[k].weather.name;
+                }
+                if (line.swing_limit > 0 && a > line.swing_limit) {
+                    over.push_back(s.name + " under " + st.cases[k].weather.name);
+                }
             }
-            if (line.swing_limit > 0 && a > line.swing_limit) {
-                over.push_back(s.name + " under " + st.cases[k].weather.name);
-            }
+            t.row(row);
         }
-        t.row(row);
-    }
-    if (t.str().find('\n') == t.str().size() - 1) {
-        throw InputError("the line has no suspension structures to swing");
-    }
-    io.out << line.name << ": how far each suspension insulator swings, in degrees, final\n";
-    if (line.swing_limit > 0) {
-        io.out << "it may swing " << show(line.swing_limit, Kind::angle) << "\n";
-    }
-    io.out << "\n"
-           << t.str() << "\nthe most is " << show(worst, Kind::angle) << ", at " << where << "\n";
-    if (over.empty()) {
-        return ok;
-    }
-    io.out << "past the limit:";
-    for (std::size_t i = 0; i < over.size(); ++i) {
-        io.out << (i == 0 ? " " : ", ") << over[i];
-    }
-    io.out << "\n";
-    return findings;
+        if (t.str().find('\n') == t.str().size() - 1) {
+            io.out << line.name << ": no suspension structures to swing between "
+                   << line.structures.front().name << " and " << line.structures.back().name
+                   << "\n";
+            return ok;
+        }
+        io.out << line.name << ": how far each suspension insulator swings, in degrees, final\n";
+        if (line.swing_limit > 0) {
+            io.out << "it may swing " << show(line.swing_limit, Kind::angle) << "\n";
+        }
+        io.out << "\n"
+               << t.str() << "\nthe most is " << show(worst, Kind::angle) << ", at " << where
+               << "\n";
+        if (over.empty()) {
+            return ok;
+        }
+        io.out << "past the limit:";
+        for (std::size_t i = 0; i < over.size(); ++i) {
+            io.out << (i == 0 ? " " : ", ") << over[i];
+        }
+        io.out << "\n";
+        return findings;
+    });
 }
 
 int clipping_command(Args& args, Streams& io) {

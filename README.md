@@ -143,9 +143,17 @@ loading curve than the final modulus it springs back along. spanwright makes the
 by the greater of its worst load's permanent stretch and ten years of creep, and works every case
 again. Final sags are the deeper; they are what clearances are checked against.
 
+## Tension sections
+
+A dead end between a line's first and last structures starts a new tension section: each is
+strung and worked on its own ruling span. `sag`, `clearance`, `structures`, `swing`,
+`vibration` and `report` work every section in turn; the other commands work one, named with
+`--section N`. `examples/river-crossing.ini` carries a Cardinal over a river on one long span
+between dead ends on the banks, with a section on the flats either side.
+
 ## Limits
 
-spanwright works one tension section at a time, between two dead ends. It treats the conductor's
-stress strain curves as straight lines, the first loading at a secant modulus, rather than the
-makers' polynomials, and does not model the aluminium and steel of an ACSR separately. It is a
+spanwright treats the conductor's stress strain curves as straight lines, the first loading at a
+secant modulus, rather than the makers' polynomials, and does not model the aluminium and steel
+of an ACSR separately. It is a
 designer's tool for checking a line, not a substitute for the utility's own standards.

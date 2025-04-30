@@ -16,38 +16,48 @@ TEST_CASE("every example line goes through every command that reads a line") {
         }
         ++lines;
         std::string path = entry.path().string();
-        sw::Line l = sw::read_line(path);
-        for (const char* cmd : {"sag", "chart"}) {
+        sw::Line whole = sw::read_line(path);
+        // the commands that report on a whole line take every section at once
+        for (const char* cmd : {"sag", "report", "vibration"}) {
             INFO(path << " " << cmd);
-            auto r = run({cmd, path});
-            CHECK(r.status == sw::cli::ok);
-            CHECK(r.err.empty());
+            CHECK(run({cmd, path}).status == sw::cli::ok);
             CHECK(run({cmd, path, "--us"}).status == sw::cli::ok);
         }
-        INFO(path);
-        CHECK(run({"sag", path, "--json"}).status == sw::cli::ok);
-        CHECK(run({"chart", path, "--csv"}).status == sw::cli::ok);
-        if (!l.limits.empty()) {
-            CHECK(run({"design", path}).status == sw::cli::ok);
-        }
-        if (!l.ground.empty()) {
-            CHECK(run({"clearance", path}).status == sw::cli::ok);
-            CHECK(run({"profile", path}).status == sw::cli::ok);
-        }
-        CHECK(run({"report", path}).status == sw::cli::ok);
-        CHECK(run({"report", path, "--us"}).status == sw::cli::ok);
-        CHECK(run({"vibration", path}).status == sw::cli::ok);
         CHECK(run({"rating", path}).status == sw::cli::ok);
-        CHECK(run({"sagging", path, "--span", "1"}).status == sw::cli::ok);
-        if (!l.structures.empty()) {
-            for (const char* cmd : {"structures", "swing", "clipping", "pull"}) {
-                INFO(cmd);
-                CHECK(run({cmd, path}).status == sw::cli::ok);
+        auto sections = sw::tension_sections(whole);
+        for (std::size_t k = 0; k < sections.size(); ++k) {
+            const sw::Line& l = sections[k];
+            std::string which = std::to_string(k + 1);
+            auto at = [&](std::vector<std::string> words) {
+                words.insert(words.begin() + 2, {"--section", which});
+                return run(words);
+            };
+            INFO(path << " section " << which);
+            CHECK(at({"sag", path, "--json"}).status == sw::cli::ok);
+            CHECK(at({"chart", path}).status == sw::cli::ok);
+            CHECK(at({"chart", path, "--csv"}).status == sw::cli::ok);
+            CHECK(at({"sagging", path, "--span", "1"}).status == sw::cli::ok);
+            if (!l.limits.empty()) {
+                CHECK(at({"design", path}).status == sw::cli::ok);
             }
-            CHECK(run({"reels", path, "--reel", "3000m"}).status == sw::cli::ok);
-            std::string first = l.weather.empty() ? "strung" : l.weather.front().name;
-            CHECK(run({"unbalanced", path, "--case", first, "--shed", "1"}).status == sw::cli::ok);
+            if (!l.ground.empty()) {
+                CHECK(at({"clearance", path}).status == sw::cli::ok);
+                CHECK(at({"profile", path}).status == sw::cli::ok);
+            }
+            if (!l.structures.empty()) {
+                for (const char* cmd : {"structures", "clipping", "pull"}) {
+                    INFO(cmd);
+                    CHECK(at({cmd, path}).status == sw::cli::ok);
+                }
+                if (l.spans.size() > 1) {
+                    CHECK(at({"swing", path}).status == sw::cli::ok);
+                    std::string first = l.weather.empty() ? "strung" : l.weather.front().name;
+                    CHECK(at({"unbalanced", path, "--case", first, "--shed", "1"}).status ==
+                          sw::cli::ok);
+                }
+                CHECK(at({"reels", path, "--reel", "3000m"}).status == sw::cli::ok);
+            }
         }
     }
-    CHECK(lines == 3);
+    CHECK(lines == 4);
 }

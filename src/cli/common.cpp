@@ -1,6 +1,8 @@
+#include <algorithm>
 #include <fstream>
 
 #include "commands.hpp"
+#include "spanwright/cli.hpp"
 #include "spanwright/error.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/version.hpp"
@@ -8,16 +10,23 @@
 namespace sw::cli {
 
 Line load_line(Args& args) {
+    return load_sections(args, true).front();
+}
+
+std::vector<Line> load_sections(Args& args, bool one) {
     auto which = args.whole("section", 1, 1000);
     std::vector<std::string> words = args.finish(1, 1);
     Line line = read_line(words.front());
     std::vector<Line> parts = tension_sections(line);
+    if (!one && !which) {
+        return parts;
+    }
     if (which) {
         if (static_cast<std::size_t>(*which) > parts.size()) {
             throw UsageError("the line has " + std::to_string(parts.size()) +
                              (parts.size() == 1 ? " tension section" : " tension sections"));
         }
-        return parts[static_cast<std::size_t>(*which) - 1];
+        return {parts[static_cast<std::size_t>(*which) - 1]};
     }
     if (parts.size() > 1) {
         std::string list;
@@ -28,7 +37,21 @@ Line load_line(Args& args) {
         throw UsageError("the line has " + std::to_string(parts.size()) +
                          " tension sections; give the --section to work:" + list);
     }
-    return line;
+    return {line};
+}
+
+int each_section(Args& args, Streams& io, bool one, const std::function<int(const Line&)>& work) {
+    std::vector<Line> parts = load_sections(args, one);
+    int status = ok;
+    for (std::size_t i = 0; i < parts.size(); ++i) {
+        if (parts.size() > 1) {
+            io.out << (i == 0 ? "" : "\n") << "section " << i + 1 << " of " << parts.size() << ": "
+                   << parts[i].structures.front().name << " to " << parts[i].structures.back().name
+                   << "\n\n";
+        }
+        status = std::max(status, work(parts[i]));
+    }
+    return status;
 }
 
 json::Value document(const std::string& kind) {
