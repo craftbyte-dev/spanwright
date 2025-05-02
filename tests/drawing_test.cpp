@@ -71,3 +71,18 @@ TEST_CASE("names are escaped, and a line with no profile cannot be drawn") {
         sw::parse_line("[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n");
     CHECK_THROWS_AS(sw::profile_svg(bare, sw::sag_tension(bare), {}), sw::DesignError);
 }
+
+TEST_CASE("a line of several sections is drawn whole, each section at its own tension") {
+    sw::Line l = sw::read_line(std::string(SPANWRIGHT_EXAMPLES) + "/river-crossing.ini");
+    sw::DrawingStyle style;
+    style.cases = {"hot", "heavy"};
+    std::string svg = sw::profile_svg(l, style);
+    // two cases over three sections
+    CHECK(count(svg, "class=\"conductor\"") == 6);
+    CHECK(count(svg, "class=\"structure\"") == 6);
+    CHECK(count(svg, ">hot</text>") == 1);
+    auto parts = sw::tension_sections(l);
+    std::string river = sw::profile_svg(parts[1], sw::sag_tension(parts[1]), style);
+    CHECK(count(river, "class=\"conductor\"") == 2);
+    CHECK(count(river, "class=\"structure\"") == 2);
+}

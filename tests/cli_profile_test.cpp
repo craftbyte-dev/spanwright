@@ -284,3 +284,14 @@ TEST_CASE("the Sable River crossing clears the river from towers on its banks") 
               "structures to swing between 22 and 23\n"));
     CHECK(has(swing.out, "       24       4.0    27.2   45.1  50.2  18.5\n"));
 }
+
+TEST_CASE("the river crossing is drawn whole, or a section of it") {
+    auto whole = run({"profile", example("river-crossing.ini")});
+    CHECK(whole.status == sw::cli::ok);
+    CHECK(whole.out.starts_with("<svg "));
+    auto river = run({"profile", example("river-crossing.ini"), "--section", "2"});
+    CHECK(river.status == sw::cli::ok);
+    CHECK(river.out.size() < whole.out.size());
+    CHECK(run({"profile", example("river-crossing.ini"), "--section", "4"})
+              .err.starts_with("spanwright profile: the line has 3 tension sections\n"));
+}

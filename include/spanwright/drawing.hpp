@@ -24,4 +24,7 @@ struct DrawingStyle {
 /// case asked for is not the line's.
 std::string profile_svg(const Line& line, const SagTension& st, const DrawingStyle& style);
 
+/// The whole line's profile, every tension section hung at its own tension.
+std::string profile_svg(const Line& line, const DrawingStyle& style);
+
 }  // namespace sw

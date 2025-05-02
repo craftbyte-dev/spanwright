@@ -44,9 +44,14 @@ std::string escape(const std::string& s) {
 constexpr std::array<const char*, 6> colours{"#c0392b", "#2471a3", "#7d3c98",
                                              "#d68910", "#17a589", "#566573"};
 
-}  // namespace
+/// A tension section of the line drawn, and how it hangs.
+struct Part {
+    Line line;
+    SagTension st;
+};
 
-std::string profile_svg(const Line& line, const SagTension& st, const DrawingStyle& style) {
+std::string draw(const Line& line, const std::vector<Part>& parts, const DrawingStyle& style) {
+    const SagTension& st = parts.front().st;
     if (line.structures.empty() || line.ground.empty()) {
         throw DesignError("a drawing needs the line's structures and its ground profile");
     }
@@ -131,18 +136,23 @@ std::string profile_svg(const Line& line, const SagTension& st, const DrawingSty
     }
     for (std::size_t k = 0; k < drawn.size(); ++k) {
         const Case& c = *drawn[k];
-        std::vector<std::pair<double, double>> wire;
-        for (std::size_t i = 0; i < line.spans.size(); ++i) {
-            double start = line.structures[i].chainage;
-            int steps = std::max(8, static_cast<int>(line.spans[i].length / 5));
-            for (int j = i == 0 ? 0 : 1; j <= steps; ++j) {
-                double x = line.spans[i].length * j / steps;
-                wire.emplace_back(start + x,
-                                  conductor_elevation(line, i, c.final.horizontal, c.load, x));
-            }
-        }
         const char* colour = colours[k % colours.size()];
-        svg += polyline(wire, "conductor", colour, "stroke-width=\"1.5\"");
+        // each section hangs at its own tension, so each is its own line of conductor
+        for (const Part& part : parts) {
+            const Line& l = part.line;
+            const Case& here = part.st.find(c.weather.name);
+            std::vector<std::pair<double, double>> wire;
+            for (std::size_t i = 0; i < l.spans.size(); ++i) {
+                double start = l.structures[i].chainage;
+                int steps = std::max(8, static_cast<int>(l.spans[i].length / 5));
+                for (int j = i == 0 ? 0 : 1; j <= steps; ++j) {
+                    double x = l.spans[i].length * j / steps;
+                    wire.emplace_back(
+                        start + x, conductor_elevation(l, i, here.final.horizontal, here.load, x));
+                }
+            }
+            svg += polyline(wire, "conductor", colour, "stroke-width=\"1.5\"");
+        }
         svg += "<text x=\"" + px(margin + 120 * static_cast<double>(k)) + "\" y=\"" +
                px(height - 12) + "\" fill=\"" + colour + "\">" + escape(c.weather.name) +
                "</text>\n";
@@ -151,6 +161,23 @@ std::string profile_svg(const Line& line, const SagTension& st, const DrawingSty
            "\" text-anchor=\"end\">heights " + text::fixed(style.exaggeration, 0) +
            " times lengths</text>\n";
     return svg + "</svg>\n";
+}
+
+}  // namespace
+
+std::string profile_svg(const Line& line, const SagTension& st, const DrawingStyle& style) {
+    return draw(line, {Part{line, st}}, style);
+}
+
+std::string profile_svg(const Line& line, const DrawingStyle& style) {
+    if (line.structures.empty() || line.ground.empty()) {
+        throw DesignError("a drawing needs the line's structures and its ground profile");
+    }
+    std::vector<Part> parts;
+    for (const Line& section : tension_sections(line)) {
+        parts.push_back(Part{section, sag_tension(section)});
+    }
+    return draw(line, parts, style);
 }
 
 }  // namespace sw

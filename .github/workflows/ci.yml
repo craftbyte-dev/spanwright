@@ -116,6 +116,8 @@ jobs:
           $bin clearance examples/ridge-crossing.ini
           $bin clearance examples/ridge-crossing.ini --us --json > build/ridge-clearance.json
           $bin profile examples/ridge-crossing.ini --out build/ridge.svg
+          $bin profile examples/river-crossing.ini --cases hot,heavy --out build/river.svg
+          $bin profile examples/river-crossing.ini --section 2 --out build/river-span.svg
           $bin profile examples/ridge-crossing.ini --cases hot,heavy --exaggeration 8 --out build/ridge-hot.svg
           for line in examples/*.ini; do
             $bin report $line --out build/$(basename $line .ini)-report.md

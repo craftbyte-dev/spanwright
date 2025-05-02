@@ -450,9 +450,16 @@ int profile_command(Args& args, Streams& io) {
     style.exaggeration = args.number("exaggeration").value_or(style.exaggeration);
     style.scale = args.number("scale").value_or(style.scale);
     auto out = args.option("out");
-    Line line = load_line(args);
-    SagTension st = sag_tension(line);
-    std::string svg = profile_svg(line, st, style);
+    // the whole line, every section at its own tension, unless one section is asked for
+    auto which = args.whole("section", 1, 1000);
+    Line line = read_line(args.finish(1, 1).front());
+    std::vector<Line> parts = tension_sections(line);
+    if (which && static_cast<std::size_t>(*which) > parts.size()) {
+        throw UsageError("the line has " + std::to_string(parts.size()) +
+                         (parts.size() == 1 ? " tension section" : " tension sections"));
+    }
+    const Line* one = which ? &parts[static_cast<std::size_t>(*which) - 1] : nullptr;
+    std::string svg = one ? profile_svg(*one, sag_tension(*one), style) : profile_svg(line, style);
     if (!out) {
         io.out << svg;
         return ok;

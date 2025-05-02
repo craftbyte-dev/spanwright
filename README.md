@@ -147,7 +147,7 @@ again. Final sags are the deeper; they are what clearances are checked against.
 
 A dead end between a line's first and last structures starts a new tension section: each is
 strung and worked on its own ruling span. `sag`, `clearance`, `structures`, `swing`,
-`vibration` and `report` work every section in turn; the other commands work one, named with
+`vibration` and `report` work every section in turn, `profile` draws them all; the other commands work one, named with
 `--section N`. `examples/river-crossing.ini` carries a Cardinal over a river on one long span
 between dead ends on the banks, with a section on the flats either side.
 
