@@ -277,18 +277,52 @@ int vibration_command(Args& args, Streams& io) {
 
 int report_command(Args& args, Streams& io) {
     auto out = args.option("out");
-    return each_section(args, io, out.has_value(), [&](const Line& line) -> int {
-        Report r = report(line);
-        if (!out) {
-            io.out << r.markdown;
-        } else {
-            save(*out, r.markdown);
-            io.out << "wrote the report on " << line.name << " to " << *out << ", "
-                   << r.findings.size() << (r.findings.size() == 1 ? " finding" : " findings")
-                   << "\n";
+    std::vector<Line> parts = load_sections(args, false);
+    // one document for the whole line, a part of it for each section
+    std::string markdown;
+    std::string overview;
+    std::size_t found = 0;
+    for (std::size_t k = 0; k < parts.size(); ++k) {
+        Report r = report(parts[k]);
+        found += r.findings.size();
+        if (parts.size() > 1) {
+            const Line& p = parts[k];
+            overview += "| " + std::to_string(k + 1) + " | " + p.structures.front().name + " to " +
+                        p.structures.back().name + " | " + std::to_string(p.spans.size()) + " | " +
+                        figure(Section(p.spans).ruling(), Kind::length) + " | " +
+                        std::to_string(r.findings.size()) + " |\n";
         }
-        return r.findings.empty() ? ok : findings;
-    });
+        std::string text = r.markdown;
+        if (parts.size() > 1) {
+            const Line& p = parts[k];
+            // each section's title says which it is, and its headings sit one level down
+            std::string title = "# " + p.name + ", section " + std::to_string(k + 1) + " of " +
+                                std::to_string(parts.size()) + ": " + p.structures.front().name +
+                                " to " + p.structures.back().name + "\n";
+            text = title + text.substr(text.find('\n') + 1);
+            for (std::size_t at = text.find("\n## "); at != std::string::npos;
+                 at = text.find("\n## ", at + 4)) {
+                text.insert(at + 1, "#");
+            }
+        }
+        markdown += "\n" + text;
+    }
+    if (parts.size() > 1) {
+        markdown = "# " + parts.front().name + "\n\nThe line has " + std::to_string(parts.size()) +
+                   " tension sections, each strung and worked on its own ruling span.\n\n" +
+                   "| section | from and to | spans | ruling span (" + unit_of(Kind::length) +
+                   ") | findings |\n| --- | --- | ---: | ---: | ---: |\n" + overview + markdown;
+    } else {
+        markdown.erase(0, 1);
+    }
+    if (!out) {
+        io.out << markdown;
+    } else {
+        save(*out, markdown);
+        io.out << "wrote the report on " << parts.front().name << " to " << *out << ", " << found
+               << (found == 1 ? " finding" : " findings") << "\n";
+    }
+    return found == 0 ? ok : findings;
 }
 
 int design_command(Args& args, Streams& io) {

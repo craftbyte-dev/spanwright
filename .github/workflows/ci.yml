@@ -106,9 +106,9 @@ jobs:
           for line in examples/*.ini; do
             $bin sag $line
             $bin sag $line --us
-            $bin sag $line --json > build/$(basename $line .ini)-sag.json
-            $bin chart $line
-            $bin chart $line --final --csv > build/$(basename $line .ini)-chart.csv
+            $bin sag $line --section 1 --json > build/$(basename $line .ini)-sag.json
+            $bin chart $line --section 1
+            $bin chart $line --section 1 --final --csv > build/$(basename $line .ini)-chart.csv
           done
           $bin design examples/marsh-road.ini
           $bin design examples/marsh-road.ini --json > build/marsh-road-design.json
@@ -123,7 +123,7 @@ jobs:
             $bin report $line --out build/$(basename $line .ini)-report.md
             $bin vibration $line
             $bin rating $line --latitude 41 --day 196 --hour 14
-            $bin sagging $line --span 1 --below 2m
+            $bin sagging $line --section 1 --span 1 --below 2m
           done
           ridge=examples/ridge-crossing.ini
           $bin structures $ridge
@@ -133,6 +133,13 @@ jobs:
           $bin pull $ridge --back --friction 2%
           $bin reels $ridge --reel 500m
           $bin unbalanced $ridge --case heavy --shed 10-11,12-13
+          river=examples/river-crossing.ini
+          $bin clearance $river
+          $bin structures $river --us
+          $bin swing $river
+          $bin chart $river --section 2
+          $bin clipping $river --section 3
+          $bin reels $river --section 2 --reel 800m
           $bin rating --conductor Drake --temperature 100C --emissivity 0.8 --absorptivity 0.8 --latitude 30 --day 161 --hour 11
           $bin rating --conductor Hawk --from 400A --temperature 90C --for 15min
           expect() { want=$1; shift; set +e; "$@" > /dev/null; got=$?; set -e; [ $got -eq $want ] || { echo "$* exited $got, not $want"; exit 1; }; }
@@ -141,6 +148,7 @@ jobs:
           expect 1 $bin design examples/kettle-creek.ini
           expect 2 $bin reels $ridge
           expect 2 $bin unbalanced $ridge --case heavy
+          expect 2 $bin chart examples/river-crossing.ini
       - uses: actions/upload-artifact@v4
         with:
           name: drawings-and-reports

@@ -298,3 +298,25 @@ TEST_CASE("a line of two tension sections is worked a section at a time") {
               .err.starts_with("spanwright sag: the line has 2 tension sections\n"));
     CHECK(run({"sag", example("kettle-creek.ini"), "--section", "1"}).status == sw::cli::ok);
 }
+
+TEST_CASE("a report on a line of several sections is one document") {
+    auto r = run({"report", example("river-crossing.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out.starts_with(
+        "# Sable River crossing\n\nThe line has 3 tension sections, each strung and worked on its "
+        "own ruling span.\n\n"
+        "| section | from and to | spans | ruling span (m) | findings |\n"
+        "| --- | --- | ---: | ---: | ---: |\n"
+        "| 1 | 20 to 22 | 2 | 280.81 | 0 |\n"
+        "| 2 | 22 to 23 | 1 | 614.00 | 0 |\n"
+        "| 3 | 23 to 25 | 2 | 279.24 | 0 |\n\n"
+        "# Sable River crossing, section 1 of 3: 20 to 22\n"));
+    CHECK(has(r.out, "\n# Sable River crossing, section 2 of 3: 22 to 23\n"));
+    CHECK(has(r.out, "\n### Findings\n"));
+    CHECK_FALSE(has(r.out, "\n## Findings\n"));
+    auto path = cli_test::scratch("river-report.md", "");
+    auto w = run({"report", example("river-crossing.ini"), "--out", path});
+    CHECK(w.out == "wrote the report on Sable River crossing to " + path + ", 0 findings\n");
+    auto one = run({"report", example("river-crossing.ini"), "--section", "2"});
+    CHECK(one.out.starts_with("# Sable River crossing\n"));
+}
