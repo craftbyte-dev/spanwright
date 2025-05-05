@@ -295,3 +295,21 @@ TEST_CASE("the river crossing is drawn whole, or a section of it") {
     CHECK(run({"profile", example("river-crossing.ini"), "--section", "4"})
               .err.starts_with("spanwright profile: the line has 3 tension sections\n"));
 }
+
+TEST_CASE("the Ridge Crossing's shield wire against its phase") {
+    auto r = run({"shield", example("ridge-crossing.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(
+        r.out ==
+        "Ridge Crossing: steel 3/8 EHS shield wire 3.00 m above the ACSR Dove, strung to 9.00 kN\n"
+        "final sags at 15.0 C, the shield's to be at most 80% of the phase's\n\n"
+        "span   phase sag m  shield sag m  ratio  midspan gap m  in\n"
+        "10-11         6.12          4.38  72%             3.14  heavy\n"
+        "11-12         7.87          5.64  72%             3.19  heavy\n"
+        "12-13         5.93          4.24  72%             3.14  heavy\n"
+        "13-14         6.62          4.74  72%             3.16  heavy\n\n"
+        "the shield wire stays above the phase and sags less in every span\n");
+    auto none = run({"shield", example("kettle-creek.ini")});
+    CHECK(none.status == sw::cli::failed);
+    CHECK(none.err == "spanwright shield: the line has no [shield] wire\n");
+}

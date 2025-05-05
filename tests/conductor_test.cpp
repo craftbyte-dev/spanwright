@@ -59,7 +59,7 @@ TEST_CASE("every conductor of the library is one, and each name is its own") {
         // and breaks well above its own weight over a few kilometres
         CHECK(c.strength / c.weight() > 5000);
     }
-    CHECK(names.size() == 13);
+    CHECK(names.size() == 16);
 }
 
 TEST_CASE("a conductor whose figures cannot be is refused by name") {
@@ -92,4 +92,6 @@ TEST_CASE("a conductor whose figures cannot be is refused by name") {
     x.hot_temperature = 20;
     CHECK(refused(x, "two temperatures"));
     CHECK(std::string(sw::family_name(sw::Family::aac)) == "AAC");
+    CHECK(sw::find_conductor("3/8 ehs").title() == "steel 3/8 EHS");
+    CHECK(sw::find_conductor("Steel 1/2 EHS").family == sw::Family::steel);
 }

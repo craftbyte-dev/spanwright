@@ -140,7 +140,7 @@ TEST_CASE("a mistake in a line file says where it is") {
 TEST_CASE("a conductor of its own is checked as it is read") {
     std::string head = "[line]\nspans = 300\n[stringing]\ntension = 28 kN\n[conductor]\n";
     CHECK(message(head + "base = Drake\nfamily = copper\n") ==
-          "line 7: family is acsr, aac or aaac, not copper");
+          "line 7: family is acsr, aac, aaac or steel, not copper");
     CHECK(message(head + "base = Drake\nexpansion = lots\n") ==
           "line 7: expansion is a number per degree, as 18.9e-6");
     CHECK(message(head + "base = Drake\nresistance = 0.07 ohm/km\n") ==
@@ -389,4 +389,26 @@ TEST_CASE("a dead end between the ends splits the line into tension sections") {
         "[stringing]\ntension = 28 kN\n");
     REQUIRE(sw::tension_sections(spans).size() == 1);
     CHECK(sw::tension_sections(spans)[0].spans.size() == 2);
+}
+
+TEST_CASE("a shield wire is read from its own section") {
+    std::string base = "[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n";
+    sw::Line l = sw::parse_line(base +
+                                "[shield]\nconductor = 7/16 EHS\nabove = 10 ft\n"
+                                "tension = 2500 lb\nratio = 0.85\ntemperature = 60 F\n");
+    REQUIRE(l.shield.has_value());
+    CHECK_THAT(l.shield->above, WithinAbs(3.048, 1e-12));
+    CHECK_THAT(l.shield->ratio, WithinAbs(0.85, 1e-12));
+    CHECK_THAT(l.shield->temperature, WithinAbs(15.5556, 1e-4));
+    CHECK_FALSE(sw::parse_line(base).shield.has_value());
+    CHECK(message(base + "[shield]\nconductor = 3/8 EHS\nabove = 3\n") ==
+          "line 6: [shield] needs its tension");
+    CHECK(message(base + "[shield]\nconductor = 3/8 EHS\nabove = 0\ntension = 9 kN\n") ==
+          "line 6: a shield wire is attached above the phase and strung to a tension greater than "
+          "nothing");
+    CHECK(message(base +
+                  "[shield]\nconductor = 3/8 EHS\nabove = 3\ntension = 9 kN\nratio = 150%\n") ==
+          "line 10: ratio is a share of the phase's sag, as 80%");
+    CHECK(message(base + "[shield]\nconductor = rope\nabove = 3\ntension = 9 kN\n")
+              .rfind("line 7: no conductor called rope", 0) == 0);
 }

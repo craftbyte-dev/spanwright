@@ -62,6 +62,10 @@ std::vector<Conductor> stock() {
         make("Darien", F::aaac, "19", 283.5, 0, 21.79, 0.7818, 81.6, 58.6, 23.0, 0.1196, 0.1428),
         make("Greeley", F::aaac, "37", 469.2, 0, 28.14, 1.2950, 135.1, 57.2, 23.0, 0.07220,
              0.08620),
+        // ASTM A475 extra high strength steel strand, for shield wires
+        make("3/8 EHS", F::steel, "7", 51.1, 0, 9.52, 0.4060, 68.5, 186.0, 11.5, 2.950, 3.540),
+        make("7/16 EHS", F::steel, "7", 71.3, 0, 11.11, 0.5940, 92.5, 186.0, 11.5, 2.110, 2.530),
+        make("1/2 EHS", F::steel, "7", 96.6, 0, 12.70, 0.7690, 119.7, 186.0, 11.5, 1.560, 1.870),
     };
 }
 
@@ -75,6 +79,8 @@ std::string_view family_name(Family f) {
             return "AAC";
         case Family::aaac:
             return "AAAC";
+        case Family::steel:
+            return "steel";
     }
     return "conductor";
 }
@@ -89,6 +95,8 @@ double initial_ratio(Family f) {
             return 0.78;
         case Family::aaac:
             return 0.80;
+        case Family::steel:
+            return 0.95;
     }
     return 1;
 }
@@ -101,6 +109,8 @@ double ten_year_creep(Family f) {
             return 0.00080;
         case Family::aaac:
             return 0.00070;
+        case Family::steel:
+            return 0.00010;
     }
     return 0;
 }
@@ -112,7 +122,7 @@ double Conductor::weight() const {
 double Conductor::heat_capacity(double celsius) const {
     // steel at 7780 kg/m3 laid straight in the core, the rest of the mass aluminium; the
     // specific heats at 20 C and their rise per degree, as IEEE 738 takes them
-    double steel = core * 7780;
+    double steel = family == Family::steel ? mass : core * 7780;
     double aluminium = std::max(0.0, mass - steel);
     double warm = celsius - 20;
     return aluminium * 897 * (1 + 3.8e-4 * warm) + steel * 481 * (1 + 1.0e-4 * warm);

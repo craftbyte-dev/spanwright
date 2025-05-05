@@ -127,6 +127,8 @@ jobs:
           done
           ridge=examples/ridge-crossing.ini
           $bin structures $ridge
+          $bin shield $ridge
+          $bin conductors --family steel
           $bin swing $ridge
           $bin clipping $ridge --us
           $bin pull $ridge

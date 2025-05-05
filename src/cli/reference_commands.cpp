@@ -35,7 +35,7 @@ int conductors_command(Args& args, Streams& io) {
         ++shown;
     }
     if (shown == 0) {
-        throw UsageError("--family is acsr, aac or aaac, not " + *family);
+        throw UsageError("--family is acsr, aac, aaac or steel, not " + *family);
     }
     io.out << t.str()
            << "area, diameter, mass, rated strength, final modulus, thermal expansion and AC "

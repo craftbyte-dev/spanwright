@@ -68,6 +68,7 @@ The sections are:
 | `[weather NAME]` | `district`, `temperature`, `ice`, `wind` or `wind speed`, `constant`, `ice density`; or a `current`, and the `air` it runs in, for the temperature to be worked out |
 | `[rating]` | `air`, `wind`, `angle`, `elevation`, `emissivity`, `absorptivity`, and `latitude`, `day`, `hour`, `azimuth` and `sky` for the sun |
 | `[structure NAME]` | `chainage`, `ground` (from the profile when not given), `height`, `hold` (`suspension` or `dead end`), `angle` (the line's turn), `insulator`, `insulator weight` |
+| `[shield]` | `conductor`, `above` (its attachment over the phase's), `tension`, `ratio` (80% unless given), `temperature` |
 | `[clearance]` | `ground`, the least the conductor may come to the ground, and `swing`, the most an insulator may swing |
 | `[crossing NAME]` | `from`, `to`, `clearance`, `surface` (the ground's when not given) |
 
@@ -102,6 +103,7 @@ station (ft),elevation (ft)
 | `report` | everything worked out for a line, as Markdown, its findings first |
 | `sag` | the sags and tensions of a line in each weather case |
 | `sagging` | how a crew checks one span's sag: stopwatch, targets and angle of sight |
+| `shield` | whether the shield wire sags less than the phase and stays above it |
 | `structures` | each structure's wind and weight spans, and any uplift |
 | `unbalanced` | how the line settles when ice has fallen from some spans and not others |
 | `vibration` | whether the conductor is strung tight enough to sing, and its dampers |

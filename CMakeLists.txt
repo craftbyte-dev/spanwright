@@ -37,6 +37,7 @@ add_library(spanwright_core
   src/sagging.cpp
   src/sagtension.cpp
   src/section.cpp
+  src/shield.cpp
   src/state.cpp
   src/structures.cpp
   src/text.cpp

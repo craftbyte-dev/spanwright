@@ -35,6 +35,7 @@ add_executable(spanwright_tests
   sagging_test.cpp
   sagtension_test.cpp
   section_test.cpp
+  shield_test.cpp
   state_test.cpp
   structures_test.cpp
   text_test.cpp

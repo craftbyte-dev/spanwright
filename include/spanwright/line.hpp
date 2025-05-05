@@ -1,6 +1,7 @@
 #pragma once
 
 #include <limits>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -82,6 +83,19 @@ struct Crossing {
     double surface = 0;
 };
 
+/// The shield wire strung above the phase conductor to take lightning.
+struct ShieldWire {
+    Conductor conductor;
+    /// How far above the phase conductor's attachment it is attached at every structure.
+    double above = 0;
+    /// Its horizontal stringing tension at the line's stringing temperature.
+    double horizontal = 0;
+    /// The most its sag may be as a share of the phase conductor's.
+    double ratio = 0.8;
+    /// The temperature the two sags are compared at; NaN for the stringing temperature.
+    double temperature = std::numeric_limits<double>::quiet_NaN();
+};
+
 /// A line as its file describes it: one conductor strung across a tension section, and the
 /// weather it must be worked out in.
 struct Line {
@@ -99,6 +113,8 @@ struct Line {
     /// The least the conductor may come to the ground, metres; nothing when the file sets none.
     double ground_clearance = 0;
     std::vector<Crossing> crossings;
+    /// The shield wire, when the line has one.
+    std::optional<ShieldWire> shield;
     /// The air, surface and sun a current is rated in, for weather cases given a current.
     thermal::Conditions rating;
     /// The ground the line crosses, for its vibration, and the everyday temperature its tension
@@ -139,6 +155,9 @@ struct Line {
 ///     [weather NAME] district (heavy, medium or light, to start from), temperature, ice, wind
 ///                   (a pressure), wind speed, constant and ice density; or a current, and the
 ///                   air it runs in, for the conductor's temperature to be worked out
+///     [shield]      conductor (a library name), above (its attachment over the phase's),
+///                   tension, ratio (the most its sag may be of the phase's, 80% unless given)
+///                   and temperature (to compare them at)
 ///     [vibration]   terrain (open flat, few obstacles, obstacles or sheltered) and the everyday
 ///                   temperature
 ///     [rating]      air, wind (speed, for cooling), angle, elevation, emissivity,

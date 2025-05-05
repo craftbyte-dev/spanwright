@@ -14,6 +14,8 @@ enum class Family {
     aac,
     /// All aluminium alloy conductor, of 6201 strands.
     aaac,
+    /// Galvanized steel strand, extra high strength, as shield wires and guys are strung.
+    steel,
 };
 
 /// The name a family is written with, as "ACSR".

@@ -82,6 +82,7 @@ int reels_command(Args& args, Streams& io);
 int report_command(Args& args, Streams& io);
 int sag_command(Args& args, Streams& io);
 int sagging_command(Args& args, Streams& io);
+int shield_command(Args& args, Streams& io);
 int structures_command(Args& args, Streams& io);
 int swing_command(Args& args, Streams& io);
 int unbalanced_command(Args& args, Streams& io);

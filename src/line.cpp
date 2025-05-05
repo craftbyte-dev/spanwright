@@ -68,7 +68,11 @@ Family family(const ini::Section& s) {
     if (f == "aaac") {
         return Family::aaac;
     }
-    throw InputError("family is acsr, aac or aaac, not " + s.get("family"), s.line("family"));
+    if (f == "steel") {
+        return Family::steel;
+    }
+    throw InputError("family is acsr, aac, aaac or steel, not " + s.get("family"),
+                     s.line("family"));
 }
 
 const Conductor& library_conductor(const ini::Section& s, const std::string& key) {
@@ -444,7 +448,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
     for (const ini::Section& s : sections) {
         const std::string& n = s.name();
         if (n == "line" || n == "conductor" || n == "stringing" || n == "limits" ||
-            n == "clearance" || n == "rating" || n == "vibration") {
+            n == "clearance" || n == "rating" || n == "vibration" || n == "shield") {
             for (const ini::Section& other : sections) {
                 if (&other != &s && other.name() == n) {
                     throw InputError("[" + n + "] is given twice", other.line());
@@ -467,6 +471,36 @@ Line parse_line(std::string_view text, const std::string& directory) {
             strung = true;
         } else if (n == "limits") {
             limits = &s;
+        } else if (n == "shield") {
+            s.only({"conductor", "above", "tension", "ratio", "temperature"});
+            ShieldWire w;
+            for (const char* key : {"conductor", "above", "tension"}) {
+                if (!s.has(key)) {
+                    throw InputError(std::string("[shield] needs its ") + key, s.line());
+                }
+            }
+            w.conductor = library_conductor(s, "conductor");
+            set(w.above, s, "above", Kind::length);
+            set(w.horizontal, s, "tension", Kind::force);
+            if (!(w.above > 0) || !(w.horizontal > 0)) {
+                throw InputError(
+                    "a shield wire is attached above the phase and strung to a "
+                    "tension greater than nothing",
+                    s.line());
+            }
+            if (s.has("ratio")) {
+                std::string v(text::trim(s.get("ratio")));
+                bool percent = !v.empty() && v.back() == '%';
+                auto r = text::number(percent ? v.substr(0, v.size() - 1) : v);
+                double share = r ? (percent ? *r / 100 : *r) : 0;
+                if (!(share > 0 && share <= 1)) {
+                    throw InputError("ratio is a share of the phase's sag, as 80%",
+                                     s.line("ratio"));
+                }
+                w.ratio = share;
+            }
+            set(w.temperature, s, "temperature", Kind::temperature);
+            line.shield = w;
         } else if (n == "vibration") {
             s.only({"terrain", "temperature"});
             std::string t = text::lower(s.get("terrain", "obstacles"));

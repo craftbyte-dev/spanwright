@@ -1,3 +1,4 @@
+#include <cmath>
 #include <string>
 
 #include "commands.hpp"
@@ -8,6 +9,7 @@
 #include "spanwright/error.hpp"
 #include "spanwright/pulling.hpp"
 #include "spanwright/reels.hpp"
+#include "spanwright/shield.hpp"
 #include "spanwright/structures.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/unbalanced.hpp"
@@ -440,6 +442,47 @@ int unbalanced_command(Args& args, Streams& io) {
            << swings.str()
            << "\nthe insulators swing along the line from where the evenly iced line holds them\n";
     return ok;
+}
+
+int shield_command(Args& args, Streams& io) {
+    return each_section(args, io, false, [&](const Line& line) -> int {
+        if (!line.shield) {
+            throw InputError("the line has no [shield] wire");
+        }
+        const ShieldWire& w = *line.shield;
+        double t = std::isnan(w.temperature) ? line.stringing.temperature : w.temperature;
+        std::vector<ShieldSpan> spans = coordinate(line);
+        io.out << line.name << ": " << w.conductor.title() << " shield wire "
+               << show(w.above, Kind::length) << " above the " << line.conductor.title()
+               << ", strung to " << show(w.horizontal, Kind::force) << "\n"
+               << "final sags at " << show(t, Kind::temperature) << ", the shield's to be at most "
+               << text::fixed(100 * w.ratio, 0) << "% of the phase's\n\n";
+        text::Table table({"span", heading("phase sag", Kind::length),
+                           heading("shield sag", Kind::length), "ratio",
+                           heading("midspan gap", Kind::length), "in", ""});
+        std::vector<std::string> over;
+        for (std::size_t i = 0; i < spans.size(); ++i) {
+            const ShieldSpan& s = spans[i];
+            bool bad = s.ratio() > w.ratio || s.separation <= 0;
+            table.row({span_name(line, i), figure(s.phase_sag, Kind::length),
+                       figure(s.shield_sag, Kind::length), text::fixed(100 * s.ratio(), 0) + "%",
+                       figure(s.separation, Kind::length), s.closest, bad ? "check" : ""});
+            if (bad) {
+                over.push_back(span_name(line, i));
+            }
+        }
+        io.out << table.str();
+        if (over.empty()) {
+            io.out << "\nthe shield wire stays above the phase and sags less in every span\n";
+            return ok;
+        }
+        io.out << "\nthe shield sags too much, or comes down to the phase, in";
+        for (std::size_t i = 0; i < over.size(); ++i) {
+            io.out << (i == 0 ? " " : ", ") << over[i];
+        }
+        io.out << "\n";
+        return findings;
+    });
 }
 
 int profile_command(Args& args, Streams& io) {

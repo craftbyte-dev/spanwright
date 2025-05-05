@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 19> commands{{
+constexpr std::array<Command, 20> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -47,7 +47,7 @@ constexpr std::array<Command, 19> commands{{
      "hangs\n"
      "at the one horizontal tension.",
      clipping_command},
-    {"conductors", "the conductors spanwright knows by name", "[--family acsr|aac|aaac]",
+    {"conductors", "the conductors spanwright knows by name", "[--family acsr|aac|aaac|steel]",
      "Lists each conductor of the library with its stranding, area, diameter, mass, rated\n"
      "strength, final modulus, thermal expansion and resistance; --family shows one family.",
      conductors_command},
@@ -140,6 +140,16 @@ constexpr std::array<Command, 19> commands{{
      "the instrument --below the near attachment, the angle of sight that just touches the "
      "conductor.",
      sagging_command},
+    {"shield", "whether the shield wire sags less than the phase and stays above it", "FILE",
+     "Strings the file's [shield] wire above the phase conductor at every structure and compares\n"
+     "their final sags at its temperature, the stringing temperature unless given: the shield's "
+     "should\n"
+     "be at most its ratio of the phase's, so it stays above at midspan where lightning strikes. "
+     "Gives\n"
+     "the least the shield comes above the phase along each span in any weather case, and exits 3 "
+     "when\n"
+     "a span sags too much or comes down to the phase.",
+     shield_command},
     {"structures", "each structure's wind and weight spans, and any uplift", "FILE [--json]",
      "Needs the file's structures. For each one lists the wind span, half of each span either "
      "side,\n"
