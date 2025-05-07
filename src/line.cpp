@@ -456,7 +456,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
             }
         }
         if (n == "line") {
-            s.only({"name", "conductor", "spans", "ground"});
+            s.only({"name", "conductor", "spans", "ground", "bundle", "spacing"});
             head = &s;
         } else if (n == "conductor") {
             custom = &s;
@@ -579,6 +579,22 @@ Line parse_line(std::string_view text, const std::string& directory) {
         line.conductor = library_conductor(*head, "conductor");
     } else {
         throw InputError("[line] needs a conductor", head->line());
+    }
+    if (head->has("bundle")) {
+        auto n = text::number(head->get("bundle"));
+        if (!n || *n != std::floor(*n) || *n < 1 || *n > 8) {
+            throw InputError("bundle is the subconductors in a phase, one to eight",
+                             head->line("bundle"));
+        }
+        double spacing = 0;
+        set(spacing, *head, "spacing", Kind::length);
+        try {
+            line.conductor = bundle(line.conductor, static_cast<int>(*n), spacing);
+        } catch (const DesignError& e) {
+            throw InputError(e.what(), head->line("bundle"));
+        }
+    } else if (head->has("spacing")) {
+        throw InputError("spacing is a bundle's; give the bundle too", head->line("spacing"));
     }
     if (!strung) {
         throw InputError("a line file needs a [stringing] section");

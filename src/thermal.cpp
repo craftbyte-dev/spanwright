@@ -124,7 +124,8 @@ double solar(const Conductor& c, const Surface& s, const Sun& sun, double elevat
            c.diameter;
 }
 
-HeatBalance balance(const Conductor& c, const Conditions& k, double temperature) {
+HeatBalance balance(const Conductor& bundled, const Conditions& k, double temperature) {
+    Conductor c = bundled.single();
     HeatBalance b;
     b.convection = convection(c, k.air, temperature);
     b.radiation = radiation(c, k.surface, k.air, temperature);
@@ -132,20 +133,24 @@ HeatBalance balance(const Conductor& c, const Conditions& k, double temperature)
     return b;
 }
 
-double rating(const Conductor& c, const Conditions& k, double temperature) {
+double rating(const Conductor& bundled, const Conditions& k, double temperature) {
+    // a bundle carries its subconductors' currents together, each cooled on its own
+    Conductor c = bundled.single();
     double net = balance(c, k, temperature).net();
     if (!(net > 0)) {
         throw DesignError("the sun alone holds the conductor above " +
                           std::to_string(static_cast<int>(std::lround(temperature))) +
                           " C: it can carry no current there");
     }
-    return std::sqrt(net / c.resistance(temperature));
+    return bundled.subconductors * std::sqrt(net / c.resistance(temperature));
 }
 
-double temperature(const Conductor& c, const Conditions& k, double current) {
-    if (!(current >= 0) || !std::isfinite(current)) {
+double temperature(const Conductor& bundled, const Conditions& k, double whole) {
+    if (!(whole >= 0) || !std::isfinite(whole)) {
         throw DesignError("a current of nothing or more");
     }
+    Conductor c = bundled.single();
+    double current = whole / bundled.subconductors;
     // the heat lost rises faster than the heat made as the conductor warms, so they cross once
     auto surplus = [&](double t) {
         return current * current * c.resistance(t) - balance(c, k, t).net();
@@ -162,8 +167,11 @@ double temperature(const Conductor& c, const Conditions& k, double current) {
     return (lo + hi) / 2;
 }
 
-std::vector<Moment> transient(const Conductor& c, const Conditions& k, double from, double to,
-                              double duration, double step) {
+std::vector<Moment> transient(const Conductor& bundled, const Conditions& k, double from,
+                              double whole, double duration, double step) {
+    Conductor c = bundled.single();
+    double to = whole / bundled.subconductors;
+    from /= bundled.subconductors;
     if (!(duration > 0) || !(step > 0) || duration / step > 1e6) {
         throw DesignError("a transient runs for a time and steps through it in a part of it");
     }

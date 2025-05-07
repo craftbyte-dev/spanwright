@@ -52,14 +52,17 @@ double Load::swing() const {
 
 double ice_weight(const Conductor& c, const Weather& w) {
     // a ring of ice of thickness t round a diameter D has the area pi t (D + t)
-    return w.ice_density * units::gravity * units::pi * w.ice * (c.diameter + w.ice);
+    return c.subconductors * w.ice_density * units::gravity * units::pi * w.ice *
+           (c.diameter + w.ice);
 }
 
 Load load(const Conductor& c, const Weather& w) {
     Load l;
     l.vertical = c.weight() + ice_weight(c, w);
-    l.horizontal = w.wind * (c.diameter + 2 * w.ice);
-    l.resultant = std::hypot(l.vertical, l.horizontal) + w.constant;
+    // the wind and the constant are on each subconductor of a bundle, which do not shield
+    // each other at the spacings bundles are held at
+    l.horizontal = c.subconductors * w.wind * (c.diameter + 2 * w.ice);
+    l.resultant = std::hypot(l.vertical, l.horizontal) + c.subconductors * w.constant;
     return l;
 }
 

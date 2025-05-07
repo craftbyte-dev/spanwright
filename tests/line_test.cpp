@@ -8,6 +8,7 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include "spanwright/error.hpp"
+#include "spanwright/state.hpp"
 #include "spanwright/units.hpp"
 
 using Catch::Matchers::WithinAbs;
@@ -411,4 +412,24 @@ TEST_CASE("a shield wire is read from its own section") {
           "line 10: ratio is a share of the phase's sag, as 80%");
     CHECK(message(base + "[shield]\nconductor = rope\nabove = 3\ntension = 9 kN\n")
               .rfind("line 7: no conductor called rope", 0) == 0);
+}
+
+TEST_CASE(
+    "a bundled phase hangs as one of its subconductors does, at its tension times the count") {
+    std::string base = "[line]\nconductor = Drake\nspans = 300\n";
+    sw::Line twin =
+        sw::parse_line(base + "bundle = 2\nspacing = 18 in\n[stringing]\ntension = 56 kN\n");
+    CHECK(twin.conductor.title() == "2 x ACSR Drake");
+    CHECK_THAT(twin.conductor.spacing, WithinAbs(0.4572, 1e-12));
+    sw::Line one = sw::parse_line(base + "[stringing]\ntension = 28 kN\n");
+    sw::Strung a(twin.conductor, twin.spans[0], 56000, twin.conductor.weight(), 15);
+    sw::Strung b(one.conductor, one.spans[0], 28000, one.conductor.weight(), 15);
+    CHECK_THAT(a.curve(twin.conductor.weight(), 75).sag(),
+               WithinRel(b.curve(one.conductor.weight(), 75).sag(), 1e-9));
+    CHECK(message(base + "bundle = 2\n[stringing]\ntension = 56 kN\n") ==
+          "line 4: a bundle's subconductors are held more than a diameter and less than 2 m apart");
+    CHECK(message(base + "bundle = 2.5\nspacing = 0.4\n[stringing]\ntension = 56 kN\n") ==
+          "line 4: bundle is the subconductors in a phase, one to eight");
+    CHECK(message(base + "spacing = 0.4\n[stringing]\ntension = 56 kN\n") ==
+          "line 4: spacing is a bundle's; give the bundle too");
 }

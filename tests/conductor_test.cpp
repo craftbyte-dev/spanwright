@@ -95,3 +95,24 @@ TEST_CASE("a conductor whose figures cannot be is refused by name") {
     CHECK(sw::find_conductor("3/8 ehs").title() == "steel 3/8 EHS");
     CHECK(sw::find_conductor("Steel 1/2 EHS").family == sw::Family::steel);
 }
+
+TEST_CASE("a bundle is its subconductors together, each the same diameter") {
+    const sw::Conductor& d = sw::find_conductor("Drake");
+    sw::Conductor twin = sw::bundle(d, 2, 0.457);
+    CHECK(twin.title() == "2 x ACSR Drake");
+    CHECK_THAT(twin.mass, WithinRel(2 * d.mass, 1e-12));
+    CHECK_THAT(twin.strength, WithinRel(2 * d.strength, 1e-12));
+    CHECK_THAT(twin.area, WithinRel(2 * d.area, 1e-12));
+    CHECK_THAT(twin.resistance(75), WithinRel(d.resistance(75) / 2, 1e-12));
+    CHECK_THAT(twin.diameter, WithinRel(d.diameter, 1e-12));
+    CHECK_NOTHROW(twin.check());
+    sw::Conductor one = twin.single();
+    CHECK(one.title() == "ACSR Drake");
+    CHECK_THAT(one.mass, WithinRel(d.mass, 1e-12));
+    // a bundle of a bundle starts again from one subconductor
+    CHECK(sw::bundle(twin, 4, 0.457).subconductors == 4);
+    CHECK_THAT(sw::bundle(twin, 4, 0.457).mass, WithinRel(4 * d.mass, 1e-12));
+    CHECK(sw::bundle(d, 1, 0).title() == "ACSR Drake");
+    CHECK_THROWS_AS(sw::bundle(d, 9, 0.457), sw::DesignError);
+    CHECK_THROWS_AS(sw::bundle(d, 2, 0.01), sw::DesignError);
+}

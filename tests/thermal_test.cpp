@@ -272,3 +272,13 @@ TEST_CASE("a transient that cannot be run is refused") {
     CHECK_THROWS_AS(th::transient(drake(), k, 0, -5, 60), sw::DesignError);
     CHECK_THROWS_AS(th::transient(drake(), k, 0, 20000, 3600), sw::DesignError);
 }
+
+TEST_CASE("a bundle carries its subconductors' currents, each at the same temperature") {
+    th::Conditions k{example_air(), {0.8, 0.8}, th::Sun{}};
+    sw::Conductor twin = sw::bundle(drake(), 2, 0.457);
+    CHECK_THAT(th::rating(twin, k, 100), WithinRel(2 * th::rating(drake(), k, 100), 1e-12));
+    CHECK_THAT(th::temperature(twin, k, 2 * 900),
+               WithinAbs(th::temperature(drake(), k, 900), 1e-6));
+    CHECK_THAT(th::after(twin, k, 1200, 2400, 900),
+               WithinAbs(th::after(drake(), k, 600, 1200, 900), 1e-6));
+}

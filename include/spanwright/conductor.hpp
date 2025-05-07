@@ -58,6 +58,14 @@ struct Conductor {
     double cool_resistance = 0;
     double hot_temperature = 75;
     double hot_resistance = 0;
+    /// How many subconductors make up a phase, and how far apart they are held. A bundle's mass,
+    /// area and strength are all its subconductors'; the diameter is one subconductor's, which
+    /// the ice and wind take on each.
+    int subconductors = 1;
+    double spacing = 0;
+
+    /// One subconductor of a bundle, or the conductor itself.
+    Conductor single() const;
 
     /// The weight per metre, newtons.
     double weight() const;
@@ -75,6 +83,10 @@ struct Conductor {
     /// Throws DesignError naming the conductor when any figure cannot be a conductor's.
     void check() const;
 };
+
+/// A phase of `n` subconductors of a conductor held `spacing` apart. Throws DesignError when there
+/// are fewer than one or more than eight, or a bundle has no spacing.
+Conductor bundle(const Conductor& c, int n, double spacing);
 
 /// The conductors spanwright knows by name, in order of size within each family.
 const std::vector<Conductor>& library();

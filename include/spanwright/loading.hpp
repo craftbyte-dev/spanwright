@@ -51,7 +51,7 @@ struct Load {
 /// The weight of the ice on a metre of conductor, newtons.
 double ice_weight(const Conductor& c, const Weather& w);
 
-/// The load on a metre of conductor in the weather.
+/// The load on a metre of conductor in the weather; a bundle's is all its subconductors'.
 Load load(const Conductor& c, const Weather& w);
 
 /// The pressure a wind of a speed puts on a round conductor, pascals: half the air's density by

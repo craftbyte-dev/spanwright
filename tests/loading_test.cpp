@@ -91,3 +91,14 @@ TEST_CASE("weather that cannot be is refused by its name") {
               "no loading district extreme; there are heavy, medium and light");
     }
 }
+
+TEST_CASE("a bundle carries the ice, wind and constant on every subconductor") {
+    const sw::Conductor& d = sw::find_conductor("Drake");
+    sw::Conductor quad = sw::bundle(d, 4, 0.457);
+    const sw::Weather& heavy = sw::district("heavy");
+    sw::Load one = sw::load(d, heavy);
+    sw::Load four = sw::load(quad, heavy);
+    CHECK_THAT(four.vertical, WithinRel(4 * one.vertical, 1e-12));
+    CHECK_THAT(four.horizontal, WithinRel(4 * one.horizontal, 1e-12));
+    CHECK_THAT(four.resultant, WithinRel(4 * one.resultant, 1e-12));
+}

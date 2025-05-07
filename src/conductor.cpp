@@ -134,7 +134,47 @@ double Conductor::resistance(double celsius) const {
 }
 
 std::string Conductor::title() const {
-    return std::string(family_name(family)) + " " + name;
+    std::string one = std::string(family_name(family)) + " " + name;
+    return subconductors == 1 ? one : std::to_string(subconductors) + " x " + one;
+}
+
+Conductor Conductor::single() const {
+    if (subconductors == 1) {
+        return *this;
+    }
+    Conductor c = *this;
+    double n = subconductors;
+    c.area /= n;
+    c.core /= n;
+    c.mass /= n;
+    c.strength /= n;
+    c.cool_resistance *= n;
+    c.hot_resistance *= n;
+    c.subconductors = 1;
+    c.spacing = 0;
+    return c;
+}
+
+Conductor bundle(const Conductor& c, int n, double spacing) {
+    if (n < 1 || n > 8) {
+        throw DesignError("a phase is bundled of one to eight subconductors");
+    }
+    if (n > 1 && !(spacing > c.diameter && spacing < 2)) {
+        throw DesignError(
+            "a bundle's subconductors are held more than a diameter and less than "
+            "2 m apart");
+    }
+    Conductor one = c.single();
+    Conductor b = one;
+    b.area *= n;
+    b.core *= n;
+    b.mass *= n;
+    b.strength *= n;
+    b.cool_resistance /= n;
+    b.hot_resistance /= n;
+    b.subconductors = n;
+    b.spacing = n > 1 ? spacing : 0;
+    return b;
 }
 
 void Conductor::check() const {
@@ -143,11 +183,11 @@ void Conductor::check() const {
     if (!positive(area) || !positive(diameter)) {
         refuse("a conductor needs an area and a diameter greater than nothing");
     }
-    // a round wire is the most cross section a circle of the diameter can hold
     if (!(core >= 0 && core < area) || (family != Family::acsr && core != 0)) {
         refuse("only an ACSR has a steel core, and it is less than the whole area");
     }
-    if (area > units::pi / 4 * diameter * diameter) {
+    // a round wire is the most cross section a circle of the diameter can hold
+    if (area / subconductors > units::pi / 4 * diameter * diameter) {
         refuse("its area is more than a circle of its diameter holds");
     }
     if (!positive(mass) || !positive(strength) || !positive(modulus)) {
