@@ -61,6 +61,13 @@ Strung Strung::across(catenary::Span span, double unstressed) const {
 }
 
 double Strung::stretched(double average_tension, double temperature) const {
+    if (conductor_.bimetallic) {
+        double stiffness =
+            stage_ == Stage::initial ? conductor_.initial_modulus / conductor_.modulus : 1.0;
+        // a bundle's areas and its tension are all its subconductors', so they go in whole
+        return 1 + bimetallic_strain(conductor_, average_tension,
+                                     temperature - reference_temperature, stiffness);
+    }
     double modulus = stage_ == Stage::initial ? conductor_.initial_modulus : conductor_.modulus;
     double ea = modulus * conductor_.area;
     double thermal = conductor_.expansion * (temperature - reference_temperature);

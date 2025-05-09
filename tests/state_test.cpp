@@ -116,3 +116,19 @@ TEST_CASE("a state that cannot be is refused") {
     CHECK_THROWS_AS(sw::Strung(bad, {300, 0}, 28000, 16, 15), sw::DesignError);
     CHECK_THROWS_AS(sw::Strung(drake(), {300, 0}, 0, 16, 15), sw::DesignError);
 }
+
+TEST_CASE("a bimetallic Drake hangs as the linear one does when cool, and sags less when hot") {
+    sw::Conductor linear = sw::find_conductor("Drake");
+    sw::Conductor two = linear;
+    two.bimetallic = true;
+    double w = linear.weight();
+    sw::Strung a(linear, {300, 0}, 28000, w, 15);
+    sw::Strung b(two, {300, 0}, 28000, w, 15);
+    // the linear model multiplies its thermal and elastic stretch and the two materials add
+    // theirs, a strain of a few tenths of a millionth apart, which moves the tension this much
+    CHECK_THAT(b.horizontal(w, -20), WithinRel(a.horizontal(w, -20), 5e-4));
+    CHECK_THAT(b.horizontal(w, 50), WithinRel(a.horizontal(w, 50), 5e-4));
+    // hot, the aluminium is slack and only the steel's smaller expansion lengthens the span
+    CHECK(b.curve(w, 180).sag() < a.curve(w, 180).sag());
+    CHECK(b.final(60000).curve(w, 180).sag() < a.final(60000).curve(w, 180).sag());
+}

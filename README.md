@@ -156,6 +156,7 @@ between dead ends on the banks, with a section on the flats either side.
 ## Limits
 
 spanwright treats the conductor's stress strain curves as straight lines, the first loading at a
-secant modulus, rather than the makers' polynomials, and does not model the aluminium and steel
-of an ACSR separately. It is a
+secant modulus, rather than the makers' polynomials. An ACSR given `model = bimetallic` is worked
+as its aluminium and its steel apart, so above its knee temperature the aluminium goes slack and
+the core carries the tension; otherwise the whole conductor stretches along one modulus. It is a
 designer's tool for checking a line, not a substitute for the utility's own standards.

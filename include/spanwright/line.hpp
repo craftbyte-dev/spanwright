@@ -140,7 +140,8 @@ struct Line {
 ///                   first and last are dead ends, and a dead end between them starts a new
 ///                   tension section
 ///     [conductor]   base (a library name), then name, family, stranding, area, core (the
-///                   steel's area), diameter, mass,
+///                   steel's area), model (linear, or bimetallic for aluminium and steel apart),
+///                   diameter, mass,
 ///                   strength, modulus, initial modulus, creep, expansion, resistance and hot
 ///                   resistance, each resistance written as "0.0728 ohm/km at 25 C"; taken
 ///                   instead of the line's conductor

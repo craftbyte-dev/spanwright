@@ -63,6 +63,10 @@ struct Conductor {
     /// the ice and wind take on each.
     int subconductors = 1;
     double spacing = 0;
+    /// Whether an ACSR's aluminium and steel are worked as two materials, so the aluminium can go
+    /// slack when it is hot and leave the core to carry the tension alone. Otherwise the whole
+    /// conductor stretches along one modulus and one expansion.
+    bool bimetallic = false;
 
     /// One subconductor of a bundle, or the conductor itself.
     Conductor single() const;
@@ -83,6 +87,33 @@ struct Conductor {
     /// Throws DesignError naming the conductor when any figure cannot be a conductor's.
     void check() const;
 };
+
+/// The steel of an ACSR's core: its modulus in the stranded core and its expansion.
+inline constexpr double steel_modulus = 190e9;
+inline constexpr double steel_expansion = 11.5e-6;
+
+/// An ACSR's two materials, from its whole modulus and expansion and its core: the aluminium's
+/// modulus and expansion are what, with the steel's, give the whole conductor's.
+struct Materials {
+    double aluminium_area = 0;
+    double aluminium_modulus = 0;
+    double aluminium_expansion = 0;
+    double steel_area = 0;
+};
+
+/// The materials of a conductor with a steel core. Throws DesignError when it has none, or when
+/// its figures leave the aluminium no stiffness.
+Materials materials(const Conductor& c);
+
+/// The strain a bimetallic conductor takes at an average tension and a temperature, from no
+/// tension at 0 C, along a modulus scaled by `stiffness`: both materials stretch alike, the
+/// aluminium carrying only tension, so above some temperature it is slack and the steel carries
+/// everything.
+double bimetallic_strain(const Conductor& c, double tension, double temperature, double stiffness);
+
+/// The temperature above which the aluminium goes slack at an average tension: the knee of the
+/// sag against temperature.
+double knee(const Conductor& c, double tension, double stiffness);
 
 /// A phase of `n` subconductors of a conductor held `spacing` apart. Throws DesignError when there
 /// are fewer than one or more than eight, or a bundle has no spacing.

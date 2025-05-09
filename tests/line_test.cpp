@@ -433,3 +433,13 @@ TEST_CASE(
     CHECK(message(base + "spacing = 0.4\n[stringing]\ntension = 56 kN\n") ==
           "line 4: spacing is a bundle's; give the bundle too");
 }
+
+TEST_CASE("a conductor of the file's own may be worked as two materials") {
+    std::string head = "[line]\nspans = 300\n[stringing]\ntension = 28 kN\n[conductor]\n";
+    CHECK(sw::parse_line(head + "base = Drake\nmodel = Bimetallic\n").conductor.bimetallic);
+    CHECK_FALSE(sw::parse_line(head + "base = Drake\nmodel = linear\n").conductor.bimetallic);
+    CHECK(message(head + "base = Drake\nmodel = elastic\n") ==
+          "line 7: model is linear or bimetallic, not elastic");
+    CHECK(message(head + "base = Arbutus\nmodel = bimetallic\n") ==
+          "line 5: AAC Arbutus: only a conductor with a steel core is bimetallic");
+}

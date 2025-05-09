@@ -85,7 +85,8 @@ const Conductor& library_conductor(const ini::Section& s, const std::string& key
 
 Conductor conductor(const ini::Section& s) {
     s.only({"base", "name", "family", "stranding", "area", "core", "diameter", "mass", "strength",
-            "modulus", "initial modulus", "creep", "expansion", "resistance", "hot resistance"});
+            "model", "modulus", "initial modulus", "creep", "expansion", "resistance",
+            "hot resistance"});
     Conductor c;
     if (s.has("base")) {
         c = library_conductor(s, "base");
@@ -124,8 +125,19 @@ Conductor conductor(const ini::Section& s) {
     }
     resistance(c.cool_resistance, c.cool_temperature, s, "resistance");
     resistance(c.hot_resistance, c.hot_temperature, s, "hot resistance");
+    if (s.has("model")) {
+        std::string m = text::lower(s.get("model"));
+        if (m != "bimetallic" && m != "linear") {
+            throw InputError("model is linear or bimetallic, not " + s.get("model"),
+                             s.line("model"));
+        }
+        c.bimetallic = m == "bimetallic";
+    }
     try {
         c.check();
+        if (c.bimetallic) {
+            materials(c);
+        }
     } catch (const DesignError& e) {
         throw InputError(e.what(), s.line());
     }

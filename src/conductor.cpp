@@ -155,6 +155,52 @@ Conductor Conductor::single() const {
     return c;
 }
 
+Materials materials(const Conductor& c) {
+    if (!(c.core > 0)) {
+        throw DesignError(c.title() + ": only a conductor with a steel core is bimetallic");
+    }
+    Materials m;
+    m.steel_area = c.core;
+    m.aluminium_area = c.area - c.core;
+    double whole = c.modulus * c.area;
+    double steel = steel_modulus * c.core;
+    m.aluminium_modulus = (whole - steel) / m.aluminium_area;
+    if (!(m.aluminium_modulus > 0)) {
+        throw DesignError(c.title() +
+                          ": its modulus is no more than its core's, leaving the "
+                          "aluminium no stiffness");
+    }
+    // the whole expansion is the two materials' weighted by their stiffness
+    m.aluminium_expansion =
+        (c.expansion * whole - steel_expansion * steel) / (m.aluminium_modulus * m.aluminium_area);
+    return m;
+}
+
+double bimetallic_strain(const Conductor& c, double tension, double temperature, double stiffness) {
+    Materials m = materials(c);
+    double al = m.aluminium_area * m.aluminium_modulus * stiffness;
+    double st = m.steel_area * steel_modulus * stiffness;
+    // with the aluminium taut both carry the tension
+    double both =
+        (tension + (al * m.aluminium_expansion + st * steel_expansion) * temperature) / (al + st);
+    if (both >= m.aluminium_expansion * temperature) {
+        return both;
+    }
+    // otherwise the aluminium has grown longer than the strain and the steel carries it all
+    return tension / st + steel_expansion * temperature;
+}
+
+double knee(const Conductor& c, double tension, double stiffness) {
+    Materials m = materials(c);
+    // where the aluminium's thermal strain catches up with the steel's elastic and thermal
+    double st = m.steel_area * steel_modulus * stiffness;
+    double gap = m.aluminium_expansion - steel_expansion;
+    if (!(gap > 0)) {
+        throw DesignError(c.title() + ": its aluminium expands no more than its steel");
+    }
+    return tension / st / gap;
+}
+
 Conductor bundle(const Conductor& c, int n, double spacing) {
     if (n < 1 || n > 8) {
         throw DesignError("a phase is bundled of one to eight subconductors");

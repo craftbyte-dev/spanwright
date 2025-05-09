@@ -116,3 +116,39 @@ TEST_CASE("a bundle is its subconductors together, each the same diameter") {
     CHECK_THROWS_AS(sw::bundle(d, 9, 0.457), sw::DesignError);
     CHECK_THROWS_AS(sw::bundle(d, 2, 0.01), sw::DesignError);
 }
+
+TEST_CASE("a Drake's aluminium and steel give back its whole modulus and expansion") {
+    const sw::Conductor& d = sw::find_conductor("Drake");
+    sw::Materials m = sw::materials(d);
+    CHECK_THAT(m.aluminium_area + m.steel_area, WithinRel(d.area, 1e-12));
+    double al = m.aluminium_area * m.aluminium_modulus;
+    double st = m.steel_area * sw::steel_modulus;
+    CHECK_THAT(al + st, WithinRel(d.modulus * d.area, 1e-12));
+    CHECK_THAT((al * m.aluminium_expansion + st * sw::steel_expansion) / (al + st),
+               WithinRel(d.expansion, 1e-12));
+    // aluminium stranded over steel is softer than solid aluminium and expands about as much
+    CHECK(m.aluminium_modulus > 50e9);
+    CHECK(m.aluminium_modulus < 62e9);
+    CHECK(m.aluminium_expansion > 21e-6);
+    CHECK(m.aluminium_expansion < 24e-6);
+    CHECK_THROWS_AS(sw::materials(sw::find_conductor("Arbutus")), sw::DesignError);
+}
+
+TEST_CASE("below its knee a bimetallic conductor strains as the whole does, above it as steel") {
+    const sw::Conductor& d = sw::find_conductor("Drake");
+    double t = 20000;
+    double knee = sw::knee(d, t, 1);
+    CHECK(knee > 60);
+    CHECK(knee < 150);
+    double cool = sw::bimetallic_strain(d, t, 20, 1);
+    CHECK_THAT(cool, WithinRel(t / (d.modulus * d.area) + d.expansion * 20, 1e-12));
+    // past the knee each degree stretches it only as the steel stretches
+    double a = sw::bimetallic_strain(d, t, knee + 10, 1);
+    double b = sw::bimetallic_strain(d, t, knee + 20, 1);
+    CHECK_THAT((b - a) / 10, WithinRel(sw::steel_expansion, 1e-9));
+    // and the two regimes meet at the knee
+    CHECK_THAT(sw::bimetallic_strain(d, t, knee - 1e-6, 1),
+               WithinAbs(sw::bimetallic_strain(d, t, knee + 1e-6, 1), 1e-10));
+    // a higher tension holds the aluminium taut to a higher temperature
+    CHECK(sw::knee(d, 30000, 1) > knee);
+}
