@@ -16,6 +16,9 @@ enum class Family {
     aaac,
     /// Galvanized steel strand, extra high strength, as shield wires and guys are strung.
     steel,
+    /// Aluminium conductor, steel supported: annealed aluminium that carries little tension over
+    /// a core that carries the rest, run hot without losing strength.
+    acss,
 };
 
 /// The name a family is written with, as "ACSR".
@@ -106,14 +109,13 @@ struct Materials {
 Materials materials(const Conductor& c);
 
 /// The strain a bimetallic conductor takes at an average tension and a temperature, from no
-/// tension at 0 C, along a modulus scaled by `stiffness`: both materials stretch alike, the
-/// aluminium carrying only tension, so above some temperature it is slack and the steel carries
-/// everything.
-double bimetallic_strain(const Conductor& c, double tension, double temperature, double stiffness);
+/// tension at 0 C, springing along its final moduli. Both materials stretch alike, the aluminium
+/// carrying only tension, so above some temperature it is slack and the steel carries everything.
+double bimetallic_strain(const Conductor& c, double tension, double temperature);
 
 /// The temperature above which the aluminium goes slack at an average tension: the knee of the
-/// sag against temperature.
-double knee(const Conductor& c, double tension, double stiffness);
+/// sag against temperature. It is the steel's alone, so it is the same new and final.
+double knee(const Conductor& c, double tension);
 
 /// A phase of `n` subconductors of a conductor held `spacing` apart. Throws DesignError when there
 /// are fewer than one or more than eight, or a bundle has no spacing.
@@ -123,7 +125,9 @@ Conductor bundle(const Conductor& c, int n, double spacing);
 const std::vector<Conductor>& library();
 
 /// A conductor of the library by its code word, with or without its family, in any case: "drake"
-/// and "ACSR Drake" are the same. Throws InputError listing the names when there is none.
+/// and "ACSR Drake" are the same. A code word two families share, as Drake, is the first family's
+/// unless the family is named, as "ACSS Drake". Throws InputError listing the names when there is
+/// none.
 const Conductor& find_conductor(std::string_view name);
 
 }  // namespace sw

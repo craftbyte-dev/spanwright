@@ -39,9 +39,10 @@ TEST_CASE("the conductors of the library, or of one family") {
     CHECK(has(aaac.out, "rated strength, final modulus"));
     auto wrong = run({"conductors", "--family", "copper"});
     CHECK(wrong.status == sw::cli::usage);
-    CHECK(wrong.err.starts_with(
-        "spanwright conductors: --family is acsr, aac, aaac or steel, not "
-        "copper\nusage: spanwright conductors [--family acsr|aac|aaac|steel]\n"));
+    CHECK(
+        wrong.err.starts_with("spanwright conductors: --family is acsr, acss, aac, aaac or "
+                              "steel, not copper\nusage: spanwright conductors [--family "
+                              "acsr|acss|aac|aaac|steel]\n"));
     CHECK(run({"conductors", "extra"}).status == sw::cli::usage);
     CHECK(run({"conductors", "--colour"})
               .err.starts_with("spanwright conductors: no option --colour"));

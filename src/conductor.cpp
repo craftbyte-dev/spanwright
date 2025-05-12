@@ -31,6 +31,8 @@ Conductor make(const char* name, Family f, const char* stranding, double area_mm
     c.modulus = modulus_gpa * gpa;
     c.initial_modulus = initial_ratio(f) * c.modulus;
     c.creep = ten_year_creep(f);
+    // annealed aluminium carries little tension, so an ACSS is always two materials
+    c.bimetallic = f == Family::acss;
     c.expansion = expansion_e6 * 1e-6;
     c.cool_resistance = r25_ohm_km * per_km;
     c.hot_resistance = r75_ohm_km * per_km;
@@ -62,6 +64,11 @@ std::vector<Conductor> stock() {
         make("Darien", F::aaac, "19", 283.5, 0, 21.79, 0.7818, 81.6, 58.6, 23.0, 0.1196, 0.1428),
         make("Greeley", F::aaac, "37", 469.2, 0, 28.14, 1.2950, 135.1, 57.2, 23.0, 0.07220,
              0.08620),
+        // ASTM B856 ACSS on standard steel cores, the sizes of the ACSR they replace
+        make("Hawk", F::acss, "26/7", 280.8, 39.10, 21.79, 0.9760, 63.6, 69.0, 19.1, 0.1159,
+             0.1386),
+        make("Drake", F::acss, "26/7", 468.5, 65.67, 28.14, 1.6280, 102.7, 69.0, 19.1, 0.07040,
+             0.08400),
         // ASTM A475 extra high strength steel strand, for shield wires
         make("3/8 EHS", F::steel, "7", 51.1, 0, 9.52, 0.4060, 68.5, 186.0, 11.5, 2.950, 3.540),
         make("7/16 EHS", F::steel, "7", 71.3, 0, 11.11, 0.5940, 92.5, 186.0, 11.5, 2.110, 2.530),
@@ -81,6 +88,8 @@ std::string_view family_name(Family f) {
             return "AAAC";
         case Family::steel:
             return "steel";
+        case Family::acss:
+            return "ACSS";
     }
     return "conductor";
 }
@@ -97,6 +106,8 @@ double initial_ratio(Family f) {
             return 0.80;
         case Family::steel:
             return 0.95;
+        case Family::acss:
+            return 0.90;
     }
     return 1;
 }
@@ -111,6 +122,8 @@ double ten_year_creep(Family f) {
             return 0.00070;
         case Family::steel:
             return 0.00010;
+        case Family::acss:
+            return 0.00005;
     }
     return 0;
 }
@@ -176,10 +189,10 @@ Materials materials(const Conductor& c) {
     return m;
 }
 
-double bimetallic_strain(const Conductor& c, double tension, double temperature, double stiffness) {
+double bimetallic_strain(const Conductor& c, double tension, double temperature) {
     Materials m = materials(c);
-    double al = m.aluminium_area * m.aluminium_modulus * stiffness;
-    double st = m.steel_area * steel_modulus * stiffness;
+    double al = m.aluminium_area * m.aluminium_modulus;
+    double st = m.steel_area * steel_modulus;
     // with the aluminium taut both carry the tension
     double both =
         (tension + (al * m.aluminium_expansion + st * steel_expansion) * temperature) / (al + st);
@@ -190,10 +203,10 @@ double bimetallic_strain(const Conductor& c, double tension, double temperature,
     return tension / st + steel_expansion * temperature;
 }
 
-double knee(const Conductor& c, double tension, double stiffness) {
+double knee(const Conductor& c, double tension) {
     Materials m = materials(c);
     // where the aluminium's thermal strain catches up with the steel's elastic and thermal
-    double st = m.steel_area * steel_modulus * stiffness;
+    double st = m.steel_area * steel_modulus;
     double gap = m.aluminium_expansion - steel_expansion;
     if (!(gap > 0)) {
         throw DesignError(c.title() + ": its aluminium expands no more than its steel");
@@ -229,8 +242,12 @@ void Conductor::check() const {
     if (!positive(area) || !positive(diameter)) {
         refuse("a conductor needs an area and a diameter greater than nothing");
     }
-    if (!(core >= 0 && core < area) || (family != Family::acsr && core != 0)) {
-        refuse("only an ACSR has a steel core, and it is less than the whole area");
+    bool cored = family == Family::acsr || family == Family::acss;
+    if (!(core >= 0 && core < area) || (!cored && core != 0) ||
+        (family == Family::acss && core == 0)) {
+        refuse(
+            "an ACSR may have a steel core and an ACSS must, less than the whole area, and no "
+            "other conductor has one");
     }
     // a round wire is the most cross section a circle of the diameter can hold
     if (area / subconductors > units::pi / 4 * diameter * diameter) {

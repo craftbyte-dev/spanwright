@@ -47,7 +47,7 @@ constexpr std::array<Command, 20> commands{{
      "hangs\n"
      "at the one horizontal tension.",
      clipping_command},
-    {"conductors", "the conductors spanwright knows by name", "[--family acsr|aac|aaac|steel]",
+    {"conductors", "the conductors spanwright knows by name", "[--family acsr|acss|aac|aaac|steel]",
      "Lists each conductor of the library with its stranding, area, diameter, mass, rated\n"
      "strength, final modulus, thermal expansion and resistance; --family shows one family.",
      conductors_command},

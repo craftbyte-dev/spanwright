@@ -71,7 +71,10 @@ Family family(const ini::Section& s) {
     if (f == "steel") {
         return Family::steel;
     }
-    throw InputError("family is acsr, aac, aaac or steel, not " + s.get("family"),
+    if (f == "acss") {
+        return Family::acss;
+    }
+    throw InputError("family is acsr, acss, aac, aaac or steel, not " + s.get("family"),
                      s.line("family"));
 }
 

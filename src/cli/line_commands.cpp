@@ -100,6 +100,12 @@ int sag_command(Args& args, Streams& io) {
         io.out << t.str()
                << "new and final, once the conductor has crept or been stretched by its worst "
                   "load\n";
+        if (line.conductor.bimetallic) {
+            double average = st.cases.front().final.average;
+            io.out << "the aluminium goes slack above "
+                   << show(knee(line.conductor, average), Kind::temperature)
+                   << " final, where the core carries the conductor alone\n";
+        }
         for (const Weather& w : line.weather) {
             if (w.current > 0) {
                 double air = std::isnan(w.air) ? line.rating.air.temperature : w.air;

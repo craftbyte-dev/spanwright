@@ -320,3 +320,16 @@ TEST_CASE("a report on a line of several sections is one document") {
     auto one = run({"report", example("river-crossing.ini"), "--section", "2"});
     CHECK(one.out.starts_with("# Sable River crossing\n"));
 }
+
+TEST_CASE("an ACSS line says where its aluminium goes slack") {
+    auto hot =
+        cli_test::scratch("acss.ini",
+                          "[line]\nname = Uprate\nconductor = ACSS Drake\nspans = 300, 320\n"
+                          "[stringing]\ntension = 22 kN\n[weather max]\ntemperature = 200 C\n");
+    auto r = run({"sag", hot});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out.starts_with("Uprate: ACSS Drake strung to 22.00 kN at 15.0 C\n"));
+    CHECK(has(r.out, "the aluminium goes slack above "));
+    CHECK(has(r.out, " final, where the core carries the conductor alone\n"));
+    CHECK_FALSE(has(run({"sag", example("kettle-creek.ini")}).out, "goes slack"));
+}

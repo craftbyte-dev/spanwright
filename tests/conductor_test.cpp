@@ -46,12 +46,12 @@ TEST_CASE("the resistance runs on a straight line through its two figures") {
     CHECK_THAT(d.resistance(100), WithinRel(8.688e-5 + (8.688e-5 - 7.283e-5) / 2, 1e-12));
 }
 
-TEST_CASE("every conductor of the library is one, and each name is its own") {
+TEST_CASE("every conductor of the library is one, and each title is its own") {
     std::set<std::string> names;
     for (const sw::Conductor& c : sw::library()) {
         INFO(c.title());
         CHECK_NOTHROW(c.check());
-        CHECK(names.insert(c.name).second);
+        CHECK(names.insert(c.title()).second);
         // a stranded conductor fills between three quarters and nine tenths of its circle
         double fill = c.area / (sw::units::pi / 4 * c.diameter * c.diameter);
         CHECK(fill > 0.7);
@@ -59,7 +59,7 @@ TEST_CASE("every conductor of the library is one, and each name is its own") {
         // and breaks well above its own weight over a few kilometres
         CHECK(c.strength / c.weight() > 5000);
     }
-    CHECK(names.size() == 16);
+    CHECK(names.size() == 18);
 }
 
 TEST_CASE("a conductor whose figures cannot be is refused by name") {
@@ -137,18 +137,31 @@ TEST_CASE("a Drake's aluminium and steel give back its whole modulus and expansi
 TEST_CASE("below its knee a bimetallic conductor strains as the whole does, above it as steel") {
     const sw::Conductor& d = sw::find_conductor("Drake");
     double t = 20000;
-    double knee = sw::knee(d, t, 1);
+    double knee = sw::knee(d, t);
     CHECK(knee > 60);
     CHECK(knee < 150);
-    double cool = sw::bimetallic_strain(d, t, 20, 1);
+    double cool = sw::bimetallic_strain(d, t, 20);
     CHECK_THAT(cool, WithinRel(t / (d.modulus * d.area) + d.expansion * 20, 1e-12));
     // past the knee each degree stretches it only as the steel stretches
-    double a = sw::bimetallic_strain(d, t, knee + 10, 1);
-    double b = sw::bimetallic_strain(d, t, knee + 20, 1);
+    double a = sw::bimetallic_strain(d, t, knee + 10);
+    double b = sw::bimetallic_strain(d, t, knee + 20);
     CHECK_THAT((b - a) / 10, WithinRel(sw::steel_expansion, 1e-9));
     // and the two regimes meet at the knee
-    CHECK_THAT(sw::bimetallic_strain(d, t, knee - 1e-6, 1),
-               WithinAbs(sw::bimetallic_strain(d, t, knee + 1e-6, 1), 1e-10));
+    CHECK_THAT(sw::bimetallic_strain(d, t, knee - 1e-6),
+               WithinAbs(sw::bimetallic_strain(d, t, knee + 1e-6), 1e-10));
     // a higher tension holds the aluminium taut to a higher temperature
-    CHECK(sw::knee(d, 30000, 1) > knee);
+    CHECK(sw::knee(d, 30000) > knee);
+}
+
+TEST_CASE("an ACSS is always worked as two materials, and named by its family") {
+    const sw::Conductor& acss = sw::find_conductor("ACSS Drake");
+    CHECK(acss.family == sw::Family::acss);
+    CHECK(acss.bimetallic);
+    CHECK(acss.strength < sw::find_conductor("Drake").strength);
+    // the code word alone is the ACSR, the first family that has it
+    CHECK(sw::find_conductor("drake").family == sw::Family::acsr);
+    CHECK_FALSE(sw::find_conductor("drake").bimetallic);
+    sw::Conductor coreless = acss;
+    coreless.core = 0;
+    CHECK_THROWS_AS(coreless.check(), sw::DesignError);
 }

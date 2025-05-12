@@ -122,13 +122,17 @@ TEST_CASE("a bimetallic Drake hangs as the linear one does when cool, and sags l
     sw::Conductor two = linear;
     two.bimetallic = true;
     double w = linear.weight();
-    sw::Strung a(linear, {300, 0}, 28000, w, 15);
-    sw::Strung b(two, {300, 0}, 28000, w, 15);
-    // the linear model multiplies its thermal and elastic stretch and the two materials add
-    // theirs, a strain of a few tenths of a millionth apart, which moves the tension this much
+    sw::Strung a = sw::Strung(linear, {300, 0}, 28000, w, 15).final(60000);
+    sw::Strung b = sw::Strung(two, {300, 0}, 28000, w, 15).final(60000);
+    // final, both materials spring along the moduli the whole one is made of; the linear model
+    // multiplies its thermal and elastic stretch and the two materials add theirs, a strain of a
+    // few tenths of a millionth apart, which moves the tension this much
     CHECK_THAT(b.horizontal(w, -20), WithinRel(a.horizontal(w, -20), 5e-4));
     CHECK_THAT(b.horizontal(w, 50), WithinRel(a.horizontal(w, 50), 5e-4));
     // hot, the aluminium is slack and only the steel's smaller expansion lengthens the span
     CHECK(b.curve(w, 180).sag() < a.curve(w, 180).sag());
-    CHECK(b.final(60000).curve(w, 180).sag() < a.final(60000).curve(w, 180).sag());
+    // new, the bedding strands stretch it alike in both models
+    sw::Strung fresh(two, {300, 0}, 28000, w, 15);
+    sw::Strung fresh_linear(linear, {300, 0}, 28000, w, 15);
+    CHECK_THAT(fresh.horizontal(w, -20), WithinRel(fresh_linear.horizontal(w, -20), 5e-4));
 }

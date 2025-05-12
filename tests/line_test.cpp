@@ -141,7 +141,7 @@ TEST_CASE("a mistake in a line file says where it is") {
 TEST_CASE("a conductor of its own is checked as it is read") {
     std::string head = "[line]\nspans = 300\n[stringing]\ntension = 28 kN\n[conductor]\n";
     CHECK(message(head + "base = Drake\nfamily = copper\n") ==
-          "line 7: family is acsr, aac, aaac or steel, not copper");
+          "line 7: family is acsr, acss, aac, aaac or steel, not copper");
     CHECK(message(head + "base = Drake\nexpansion = lots\n") ==
           "line 7: expansion is a number per degree, as 18.9e-6");
     CHECK(message(head + "base = Drake\nresistance = 0.07 ohm/km\n") ==
