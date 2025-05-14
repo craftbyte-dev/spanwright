@@ -71,7 +71,7 @@ TEST_CASE("each span's clearance is the least over every case, final") {
     for (const sw::Lowest& w : worst) {
         CHECK(w.weather == "hot");
     }
-    CHECK_THAT(worst[1].clearance(), WithinAbs(6.36, 0.005));
+    CHECK_THAT(worst[1].clearance(), WithinAbs(6.45, 0.005));
 }
 
 TEST_CASE("a wind swings the sag out, so the conductor hangs higher than its weight alone would") {
@@ -122,9 +122,19 @@ TEST_CASE("a crossing over two spans takes the lower of them") {
     sw::Line l = ridge();
     sw::Crossing wide{"pasture", 200, 400, 3, NAN};
     sw::SagTension st = sw::sag_tension(l);
-    sw::Lowest w = sw::over_crossing(l, wide, st.find("hot"), sw::Stage::final);
-    auto spans = sw::lowest(l, st.find("hot"), sw::Stage::final);
-    CHECK(w.clearance() <= spans[0].clearance() + 1e-9);
+    const sw::Case& hot = st.find("hot");
+    sw::Lowest w = sw::over_crossing(l, wide, hot, sw::Stage::final);
+    // a fine scan of the crossing's stretch, across the structure between its two spans
+    double least = INFINITY;
+    for (double at = 200; at <= 400; at += 0.01) {
+        std::size_t i = at < l.structures[1].chainage ? 0 : 1;
+        double x = at - l.structures[i].chainage;
+        least = std::min(least, sw::conductor_elevation(l, i, hot.final.horizontal, hot.load, x) -
+                                    l.ground.at(at));
+    }
+    CHECK_THAT(w.clearance(), WithinAbs(least, 1e-5));
+    CHECK(w.chainage >= 200);
+    CHECK(w.chainage <= 400);
     sw::Crossing off{"off", 1100, 1200, 3, NAN};
     CHECK_THROWS_WITH(sw::over_crossing(l, off, st.find("hot"), sw::Stage::final),
                       "crossing off is not under the line");

@@ -79,22 +79,30 @@ TEST_CASE("a final conductor is longer, so it hangs slacker and lower in every c
 TEST_CASE("a conductor is made final by the longer of its creep and its worst load's stretch") {
     const sw::Conductor& d = sw::find_conductor("Drake");
     sw::Strung s(d, {300, 0}, 28000, d.weight(), 15);
+    double soft = d.initial_modulus * d.area;
+    double stiff = d.modulus * d.area;
     // the stretch at a tension is the gap between the first loading and the final modulus
-    double t = 90000;
-    double set = t / (d.initial_modulus * d.area) - t / (d.modulus * d.area);
-    CHECK_THAT(s.set_by(t), WithinRel(set, 1e-12));
-    CHECK(set > d.creep);
-    sw::Strung stretched = s.final(t);
-    CHECK_THAT(stretched.unstressed() / s.unstressed(), WithinRel(1 + set, 2e-4));
-    // a light worst load leaves only the creep
-    sw::Strung crept = s.final(5000);
-    CHECK(s.set_by(5000) < d.creep);
-    CHECK_THAT(crept.unstressed(), WithinRel(s.unstressed() * (1 + d.creep), 1e-12));
-    // at the worst tension the final conductor springs back to where the first loading took it
+    double t = 120000;
+    CHECK_THAT(s.set_by(t), WithinRel(t / soft - t / stiff, 1e-12));
+    // a heavy enough worst load stretches it past where creep would take it
+    sw::Strung stretched = s.final(t, 28000);
+    CHECK_THAT(stretched.unstressed() / s.unstressed(),
+               WithinRel((1 + t / soft) / (1 + t / stiff), 1e-12));
+    // and at that tension the final conductor springs back to where the first loading took it
     CHECK_THAT(stretched.stretched(t, 15) * stretched.unstressed(),
                WithinRel(s.stretched(t, 15) * s.unstressed(), 1e-12));
-    CHECK_THROWS_AS(crept.final(t), sw::DesignError);
+    // a light worst load leaves the creep, which at the everyday tension lengthens it by the creep
+    sw::Strung crept = s.final(30000, 28000);
+    CHECK_THAT(crept.stretched(28000, 15) * crept.unstressed(),
+               WithinRel(s.stretched(28000, 15) * s.unstressed() * (1 + d.creep), 1e-12));
+    // either way the final conductor is never shorter than the new one below its worst tension
+    for (double tension : {0.0, 10000.0, 28000.0, 29999.0}) {
+        CHECK(crept.stretched(tension, 15) * crept.unstressed() >
+              s.stretched(tension, 15) * s.unstressed());
+    }
+    CHECK_THROWS_AS(crept.final(t, 28000), sw::DesignError);
     CHECK_THROWS_AS(s.set_by(-1), sw::DesignError);
+    CHECK_THROWS_AS(s.final(t, -1), sw::DesignError);
 }
 
 TEST_CASE("a weather case that cannot be is refused as it is worked") {

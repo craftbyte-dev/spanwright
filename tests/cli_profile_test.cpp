@@ -10,19 +10,23 @@ TEST_CASE("the Ridge Crossing keeps its clearance over the ridge, narrowly") {
     auto r = run({"clearance", example("ridge-crossing.ini")});
     CHECK(r.status == sw::cli::ok);
     CHECK(r.out ==
+
           "Ridge Crossing: the lowest the conductor comes to the ground in each span, final\n"
-          "it must keep 6.10 m clear\n\n"
+          "it must keep 6.10 m clear\n"
+          "\n"
           "span   case     at m  conductor m  ground m  clearance m\n"
-          "10-11  hot    150.00       233.61    224.90         8.71\n"
-          "11-12  hot    480.00       259.86    253.50         6.36\n"
-          "12-13  hot    727.82       265.30    255.13        10.16\n"
-          "13-14  hot   1030.12       243.66    235.29         8.37\n\n"
-          "the least is 6.36 m in span 11-12 under hot, 0.26 m more than needed\n\n"
+          "10-11  hot    150.00       233.36    224.90         8.46\n"
+          "11-12  hot    479.72       259.91    253.46         6.45\n"
+          "12-13  hot    730.24       265.25    255.04        10.21\n"
+          "13-14  hot   1029.34       243.46    235.35         8.11\n"
+          "\n"
+          "the least is 6.45 m in span 11-12 under hot, 0.35 m more than needed\n"
+          "\n"
           "crossing        case     at m  conductor m  surface m  clearance m  needed m\n"
-          "county road 14  hot    102.00       230.32     220.45         9.87      7.00\n"
-          "Hollow Brook    hot   1016.00       244.74     237.60         7.14      6.50\n");
+          "county road 14  hot    102.00       230.08     220.45         9.64      7.00\n"
+          "Hollow Brook    hot   1016.00       244.47     237.60         6.87      6.50\n");
     auto us = run({"clearance", example("ridge-crossing.ini"), "--us"});
-    CHECK(has(us.out, "the least is 20.85 ft in span 11-12 under hot, 0.84 ft more than needed\n"));
+    CHECK(has(us.out, "the least is 21.16 ft in span 11-12 under hot, 1.15 ft more than needed\n"));
 }
 
 TEST_CASE("a clearance short of what is needed is marked and exits 3") {
@@ -36,8 +40,8 @@ TEST_CASE("a clearance short of what is needed is marked and exits 3") {
     std::ofstream(dir / "line.ini", std::ios::binary) << text;
     auto r = run({"clearance", (dir / "line.ini").string()});
     CHECK(r.status == sw::cli::findings);
-    CHECK(has(r.out, "11-12  hot    480.00       259.86    253.50         6.36  short\n"));
-    CHECK(has(r.out, "the least is 6.36 m in span 11-12 under hot, 1.14 m less than needed\n"));
+    CHECK(has(r.out, "11-12  hot    479.72       259.91    253.46         6.45  short\n"));
+    CHECK(has(r.out, "the least is 6.45 m in span 11-12 under hot, 1.05 m less than needed\n"));
     auto json = run({"clearance", (dir / "line.ini").string(), "--json"});
     CHECK(json.status == sw::cli::findings);
     CHECK(has(json.out,
@@ -45,7 +49,9 @@ TEST_CASE("a clearance short of what is needed is marked and exits 3") {
               "  \"needed_m\": 7.5,\n"));
     CHECK(has(json.out,
               "      \"span\": \"11-12\",\n      \"case\": \"hot\",\n"
-              "      \"chainage_m\": 480.0,\n"));
+              // the search settles to a millionth of a metre, so the last digits are the
+              // compiler's
+              "      \"chainage_m\": 479.718"));
     CHECK(has(json.out, "      \"enough\": false\n"));
     CHECK(has(json.out, "      \"crossing\": \"Hollow Brook\",\n"));
     CHECK(has(json.out, "      \"surface_m\": 237.6,\n"));
@@ -62,10 +68,10 @@ TEST_CASE("a crossing short of its clearance exits 3 even when the ground is cle
     std::ofstream(dir / "line.ini", std::ios::binary) << text;
     auto r = run({"clearance", (dir / "line.ini").string()});
     CHECK(r.status == sw::cli::findings);
-    CHECK(has(r.out, "0.26 m more than needed\n"));
+    CHECK(has(r.out, "0.35 m more than needed\n"));
     CHECK(has(
         r.out,
-        "Hollow Brook    hot   1016.00       244.74     237.60         7.14      7.50  short\n"));
+        "Hollow Brook    hot   1016.00       244.47     237.60         6.87      7.50  short\n"));
 }
 
 TEST_CASE("a line with no requirement only reports, and one with no ground cannot") {
@@ -96,13 +102,16 @@ TEST_CASE("the wind and weight spans of the Ridge Crossing") {
     auto r = run({"structures", example("ridge-crossing.ini")});
     CHECK(r.status == sw::cli::ok);
     CHECK(r.out ==
-          "Ridge Crossing: the wind span and each case's weight span at every structure, final\n\n"
+
+          "Ridge Crossing: the wind span and each case's weight span at every structure, final\n"
+          "\n"
           "structure  hold           at m  wind span m  strung   heavy    gale     hot\n"
-          "       10  dead end       0.00       138.00   14.85   28.84   18.79   45.01\n"
-          "       11  suspension   276.00       294.50  283.46  284.96  283.88  286.76\n"
-          "       12  suspension   589.00       292.50  493.83  471.43  487.51  445.64\n"
-          "       13  suspension   861.00       279.50  360.81  351.89  358.29  341.65\n"
-          "       14  dead end    1148.00       143.50    0.15   16.43    4.73   35.26\n\n"
+          "       10  dead end       0.00       138.00   20.50   32.26   23.88   47.82\n"
+          "       11  suspension   276.00       294.50  281.22  282.78  281.66  284.90\n"
+          "       12  suspension   589.00       292.50  490.98  471.54  485.39  445.97\n"
+          "       13  suspension   861.00       279.50  353.91  346.75  351.85  337.36\n"
+          "       14  dead end    1148.00       143.50    6.73   20.42   10.66   38.53\n"
+          "\n"
           "the conductor hangs from every structure in every case\n");
 }
 
@@ -126,13 +135,16 @@ TEST_CASE("how far the Ridge Crossing's insulators swing, the turn on the ridge 
     auto r = run({"swing", example("ridge-crossing.ini")});
     CHECK(r.status == sw::cli::ok);
     CHECK(r.out ==
+
           "Ridge Crossing: how far each suspension insulator swings, in degrees, final\n"
-          "it may swing 50.0 deg\n\n"
+          "it may swing 50.0 deg\n"
+          "\n"
           "structure  turn deg  strung  heavy  gale   hot\n"
-          "       11       0.0     0.0   21.3  30.6   0.0\n"
-          "       12       6.0    17.7   31.6  35.6  14.9\n"
-          "       13       0.0     0.0   16.8  24.2   0.0\n\n"
-          "the most is 35.6 deg, at 12 under gale\n");
+          "       11       0.0     0.0   21.5  30.8   0.0\n"
+          "       12       6.0    17.1   31.1  35.1  14.5\n"
+          "       13       0.0     0.0   17.0  24.6   0.0\n"
+          "\n"
+          "the most is 35.1 deg, at 12 under gale\n");
 }
 
 TEST_CASE("an insulator past its swing limit is named and exits 3") {
@@ -162,16 +174,20 @@ TEST_CASE("the Ridge Crossing's clipping offsets") {
     auto r = run({"clipping", example("ridge-crossing.ini")});
     CHECK(r.status == sw::cli::ok);
     CHECK(r.out ==
-          "Ridge Crossing: sagged in blocks at 15.0 C, then clipped in at 19.00 kN\n\n"
+
+          "Ridge Crossing: sagged in blocks at 15.0 C, then clipped in at 19.00 kN\n"
+          "\n"
           "span   in blocks kN\n"
-          "10-11         18.81\n"
+          "10-11         18.80\n"
           "11-12         19.05\n"
-          "12-13         19.21\n"
-          "13-14         18.93\n\n"
+          "12-13         19.22\n"
+          "13-14         18.93\n"
+          "\n"
           "structure  offset mm  toward\n"
           "       11        9.0      10\n"
           "       12        6.0      11\n"
-          "       13        3.4      14\n\n"
+          "       13        3.4      14\n"
+          "\n"
           "move the clamp along the conductor from its mark toward the structure named, by the "
           "offset\n");
     auto us = run({"clipping", example("ridge-crossing.ini"), "--us", "--temperature", "80F"});
@@ -184,18 +200,22 @@ TEST_CASE("pulling the Ridge Crossing's conductor over the ridge") {
     auto r = run({"pull", example("ridge-crossing.ini")});
     CHECK(r.status == sw::cli::ok);
     CHECK(r.out ==
-          "Ridge Crossing: ACSR Dove pulled from 10 to 14, each block taking 1.5%\n\n"
-          "the tensioner at 10 holds 19.00 kN\n\n"
+
+          "Ridge Crossing: ACSR Dove pulled from 10 to 14, each block taking 1.5%\n"
+          "\n"
+          "the tensioner at 10 holds 19.00 kN\n"
+          "\n"
           "block  in kN  out kN\n"
           "   11  19.24   19.53\n"
-          "   12  19.84   20.13\n"
-          "   13  20.01   20.31\n\n"
-          "the puller at 14 pulls 20.01 kN; the most anywhere is 20.31 kN, 20.4% of the rated "
+          "   12  19.84   20.14\n"
+          "   13  20.01   20.31\n"
+          "\n"
+          "the puller at 14 pulls 20.02 kN; the most anywhere is 20.31 kN, 20.4% of the rated "
           "strength\n");
     auto back = run({"pull", example("ridge-crossing.ini"), "--back", "--tension", "12kN",
                      "--friction", "2%", "--us"});
     CHECK(has(back.out, "pulled from 14 to 10, each block taking 2.0%\n"));
-    CHECK(has(back.out, "the puller at 10 pulls 2838 lb; the most anywhere is 2904 lb, 13.0% of"));
+    CHECK(has(back.out, "the puller at 10 pulls 2838 lb; the most anywhere is 2906 lb, 13.0% of"));
     CHECK(run({"pull", example("ridge-crossing.ini"), "--friction", "0.02"}).out.find("2.0%") !=
           std::string::npos);
     CHECK(run({"pull", example("ridge-crossing.ini"), "--friction", "lots"})
@@ -209,15 +229,18 @@ TEST_CASE("the reels a Ridge Crossing phase takes") {
     auto r = run({"reels", example("ridge-crossing.ini"), "--reel", "500m"});
     CHECK(r.status == sw::cli::ok);
     CHECK(r.out ==
-          "Ridge Crossing: 1212.85 m of ACSR Dove for each phase, 30.00 m tails included, on "
-          "reels of 500.00 m\n\n"
+
+          "Ridge Crossing: 1212.93 m of ACSR Dove for each phase, 30.00 m tails included, on reels "
+          "of 500.00 m\n"
+          "\n"
           "reel  used m  left m  spliced in  along it m\n"
-          "   1  500.00    0.00  11-12           192.48\n"
-          "   2  379.29  120.71  12-13           257.00\n"
-          "   3  333.56  166.44\n\n"
-          "3 reels and 2 splices a phase; 287.15 m left on the reels\n");
+          "   1  500.00    0.00  11-12           192.46\n"
+          "   2  379.37  120.63  12-13           257.00\n"
+          "   3  333.56  166.44\n"
+          "\n"
+          "3 reels and 2 splices a phase; 287.07 m left on the reels\n");
     auto one = run({"reels", example("ridge-crossing.ini"), "--reel", "5000ft", "--us"});
-    CHECK(has(one.out, "1 reel and 0 splices a phase; 1020.83 ft left on the reels\n"));
+    CHECK(has(one.out, "1 reel and 0 splices a phase; 1020.58 ft left on the reels\n"));
     CHECK(run({"reels", example("ridge-crossing.ini")})
               .err.starts_with("spanwright reels: give the length of conductor on a --reel\n"));
     auto short_reel = run({"reels", example("ridge-crossing.ini"), "--reel", "300m"});
@@ -231,17 +254,21 @@ TEST_CASE("ice shed from alternate spans of the Ridge Crossing") {
         run({"unbalanced", example("ridge-crossing.ini"), "--case", "Heavy", "--shed", "10-11,3"});
     CHECK(r.status == sw::cli::ok);
     CHECK(r.out ==
-          "Ridge Crossing: the heavy ice, still on some spans and shed from others, final at "
-          "-17.8 C\n\n"
+
+          "Ridge Crossing: the heavy ice, still on some spans and shed from others, final at -17.8 "
+          "C\n"
+          "\n"
           "span   ice    H kN  all iced  sag m  all iced  greatest kN\n"
-          "10-11  shed  30.25     35.97   3.54      6.41        30.50\n"
-          "11-12  on    31.25     36.02   9.49      8.24        31.93\n"
-          "12-13  shed  31.02     35.96   3.34      6.22        31.15\n"
-          "13-14  on    31.78     35.96   7.85      6.94        32.42\n\n"
+          "10-11  shed  28.87     34.67   3.71      6.65        29.12\n"
+          "11-12  on    29.97     34.74   9.89      8.55        30.66\n"
+          "12-13  shed  29.71     34.66   3.49      6.45        29.84\n"
+          "13-14  on    30.52     34.66   8.17      7.20        31.17\n"
+          "\n"
           "structure  swings mm  toward\n"
-          "       11      207.2      12\n"
-          "       12       39.6      11\n"
-          "       13      174.0      14\n\n"
+          "       11      224.4      12\n"
+          "       12       45.0      11\n"
+          "       13      187.4      14\n"
+          "\n"
           "the insulators swing along the line from where the evenly iced line holds them\n");
     CHECK(run({"unbalanced", example("ridge-crossing.ini"), "--case", "heavy"})
               .err.starts_with("spanwright unbalanced: give the --case whose ice is on the line "
@@ -273,7 +300,7 @@ TEST_CASE("the Sable River crossing clears the river from towers on its banks") 
     CHECK(r.status == sw::cli::ok);
     CHECK(r.out.starts_with("section 1 of 3: 20 to 22\n\n"));
     CHECK(has(r.out, "\nsection 2 of 3: 22 to 23\n\n"));
-    CHECK(has(r.out, "Sable River  hot   871.62       198.02     184.50        13.52     12.00\n"));
+    CHECK(has(r.out, "Sable River  hot   871.59       197.64     184.50        13.14     12.00\n"));
     CHECK(has(r.out, "\nsection 3 of 3: 23 to 25\n\n"));
     auto river = run({"sag", example("river-crossing.ini"), "--section", "2"});
     CHECK(has(river.out, "ruling span 614.00 m over 1 span, 614.00 m\n"));
@@ -282,7 +309,7 @@ TEST_CASE("the Sable River crossing clears the river from towers on its banks") 
     CHECK(has(swing.out,
               "\nsection 2 of 3: 22 to 23\n\nSable River crossing: no suspension "
               "structures to swing between 22 and 23\n"));
-    CHECK(has(swing.out, "       24       4.0    27.2   45.1  50.2  18.5\n"));
+    CHECK(has(swing.out, "       24       4.0    25.7   44.1  49.1  17.9\n"));
 }
 
 TEST_CASE("the river crossing is drawn whole, or a section of it") {
@@ -301,13 +328,16 @@ TEST_CASE("the Ridge Crossing's shield wire against its phase") {
     CHECK(r.status == sw::cli::ok);
     CHECK(
         r.out ==
+
         "Ridge Crossing: steel 3/8 EHS shield wire 3.00 m above the ACSR Dove, strung to 9.00 kN\n"
-        "final sags at 15.0 C, the shield's to be at most 80% of the phase's\n\n"
+        "final sags at 15.0 C, the shield's to be at most 80% of the phase's\n"
+        "\n"
         "span   phase sag m  shield sag m  ratio  midspan gap m  in\n"
-        "10-11         6.12          4.38  72%             3.14  heavy\n"
-        "11-12         7.87          5.64  72%             3.19  heavy\n"
-        "12-13         5.93          4.24  72%             3.14  heavy\n"
-        "13-14         6.62          4.74  72%             3.16  heavy\n\n"
+        "10-11         6.41          4.41  69%             3.33  heavy\n"
+        "11-12         8.25          5.68  69%             3.43  heavy\n"
+        "12-13         6.21          4.28  69%             3.32  heavy\n"
+        "13-14         6.94          4.78  69%             3.36  heavy\n"
+        "\n"
         "the shield wire stays above the phase and sags less in every span\n");
     auto none = run({"shield", example("kettle-creek.ini")});
     CHECK(none.status == sw::cli::failed);

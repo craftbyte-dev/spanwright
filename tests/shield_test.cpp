@@ -42,7 +42,7 @@ TEST_CASE("a well strung shield sags less than the phase and stays above it") {
         CHECK(s.separation > 3);
         CHECK_FALSE(s.closest.empty());
     }
-    CHECK_THAT(spans[1].ratio(), WithinAbs(0.72, 0.005));
+    CHECK_THAT(spans[1].ratio(), WithinAbs(0.69, 0.005));
 }
 
 TEST_CASE("a slack shield sags past its ratio and comes down toward the phase") {

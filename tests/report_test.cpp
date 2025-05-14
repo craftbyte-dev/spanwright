@@ -29,8 +29,8 @@ TEST_CASE("a report on a sound line finds nothing and notes the dampers") {
         CHECK(has(r.markdown, section));
     }
     CHECK(has(r.markdown, "| strung final, governs | 18% |"));
-    CHECK(has(r.markdown, "| Hollow Brook | hot | 7.14 | 6.50 |\n"));
-    CHECK(has(r.markdown, "| 12 | 292.50 | 445.64 | 35.6 deg |\n"));
+    CHECK(has(r.markdown, "| Hollow Brook | hot | 6.87 | 6.50 |\n"));
+    CHECK(has(r.markdown, "| 12 | 292.50 | 445.97 | 35.1 deg |\n"));
 }
 
 TEST_CASE("a report lists what wants attention first") {
@@ -70,10 +70,9 @@ TEST_CASE("a limit the file's own tension breaks is a finding") {
     sw::Line l = ridge();
     l.stringing.horizontal = 22000;
     sw::Report r = sw::report(l);
-    REQUIRE(r.findings.size() == 3);
+    REQUIRE(r.findings.size() == 2);
     CHECK(r.findings[0].what.starts_with("the strung final tension, "));
     CHECK(has(r.findings[0].what, ", is over its limit of 17.93 kN"));
-    // pulled tighter, the conductor lifts the dead ends below their neighbours
-    CHECK(r.findings[1].what == "the conductor pulls structure 10 up under strung");
-    CHECK(r.findings[2].what == "the conductor pulls structure 14 up under gale");
+    // pulled tighter, the conductor lifts the dead end below its neighbour in the gale
+    CHECK(r.findings[1].what == "the conductor pulls structure 14 up under gale");
 }

@@ -49,7 +49,8 @@ SagTension sag_tension(const Line& line, double stringing) {
         worst = std::max(worst, c.initial.average);
         cases.push_back(c);
     }
-    Strung final = initial.final(worst);
+    // the conductor creeps at the tension it is strung to, bare and still
+    Strung final = initial.final(worst, cases.front().initial.average);
     for (Case& c : cases) {
         c.final = hang(section, final, c.load.resultant, c.weather.temperature);
     }

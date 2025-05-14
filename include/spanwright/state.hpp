@@ -25,9 +25,10 @@ class Strung {
     Stage stage() const { return stage_; }
 
     /// The same conductor final, once a greatest average tension has stretched it and it has crept
-    /// for ten years: longer by whichever of the two lengthens it more. The stretch is the
-    /// difference at that tension between the first loading curve and the final modulus.
-    Strung final(double greatest) const;
+    /// for ten years at an everyday one: longer by whichever of the two lengthens it more. The
+    /// stretch springs back along the final modulus from where the first loading took the worst
+    /// tension; the creep lengthens it beyond where the first loading had it at the everyday one.
+    Strung final(double greatest, double everyday) const;
 
     /// The permanent strain a greatest average tension leaves in a new conductor.
     double set_by(double greatest) const;

@@ -122,8 +122,8 @@ TEST_CASE("a bimetallic Drake hangs as the linear one does when cool, and sags l
     sw::Conductor two = linear;
     two.bimetallic = true;
     double w = linear.weight();
-    sw::Strung a = sw::Strung(linear, {300, 0}, 28000, w, 15).final(60000);
-    sw::Strung b = sw::Strung(two, {300, 0}, 28000, w, 15).final(60000);
+    sw::Strung a = sw::Strung(linear, {300, 0}, 28000, w, 15).final(60000, 28000);
+    sw::Strung b = sw::Strung(two, {300, 0}, 28000, w, 15).final(60000, 28000);
     // final, both materials spring along the moduli the whole one is made of; the linear model
     // multiplies its thermal and elastic stretch and the two materials add theirs, a strain of a
     // few tenths of a millionth apart, which moves the tension this much

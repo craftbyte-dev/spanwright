@@ -13,25 +13,25 @@ TEST_CASE("the sags and tensions of the Kettle Creek tap") {
         "Kettle Creek tap: ACSR Drake strung to 28.00 kN at 15.0 C\n"
         "ruling span 313.44 m over 5 spans, 1546.00 m\n\n"
         "case        C  ice mm  wind Pa  load N/m   H kN  final  greatest kN  RTS %  sag m  final\n"
-        "strung   15.0     0.0        0     15.97  28.00  25.97        28.14   20.1   7.01   7.56\n"
-        "heavy   -17.8    12.7      192     36.61  56.62  55.58        56.99   40.7   7.95   "
-        "8.10\n"));
+        "strung   15.0     0.0        0     15.97  28.00  24.84        28.14   20.1   7.01   7.90\n"
+        "heavy   -17.8    12.7      192     36.61  56.62  53.74        56.99   40.7   7.95   "
+        "8.37\n"));
     CHECK(has(
         r.out,
-        "hot     100.0     0.0        0     15.97  19.83  18.81        20.03   14.3   9.90  10.44\n"
+        "hot     100.0     0.0        0     15.97  19.83  18.31        20.03   14.3   9.90  10.72\n"
         "new and final, once the conductor has crept or been stretched by its worst load\n"));
     CHECK(has(r.out,
               "span  length m  strung  heavy  cold    hot\n"
-              "   1    268.00    5.52   5.92  4.25   7.63\n"));
-    CHECK(has(r.out, "   5    352.00    9.53  10.21  7.34  13.17\nfinal sags in m\n"));
+              "   1    268.00    5.77   6.12  4.52   7.84\n"));
+    CHECK(has(r.out, "   5    352.00    9.96  10.56  7.80  13.53\nfinal sags in m\n"));
 }
 
 TEST_CASE("the same table in US units") {
     auto r = run({"sag", example("kettle-creek.ini"), "--us"});
     CHECK(r.out.starts_with("Kettle Creek tap: ACSR Drake strung to 6295 lb at 59.0 F\n"));
     CHECK(has(r.out,
-              "heavy     0.0    0.50       4.0       2.508  12730  12496        12812   40.7"
-              "   26.07  26.56\n"));
+              "heavy     0.0    0.50       4.0       2.508  12730  12082        12812   40.7"
+              "   26.07  27.47\n"));
     CHECK(has(r.out, "final sags in ft\n"));
 }
 
@@ -62,11 +62,11 @@ TEST_CASE("the stringing tension the Marsh Road limits allow") {
           "heavy         50%         43.35         23.38\n"
           "cold          33.3%       28.87         19.25\n"
           "strung        20%         17.34         17.30\n"
-          "strung final  16%         13.87         15.53  governs\n\n"
-          "the limits allow stringing to 15.53 kN at 15.6 C, set by strung final\n");
+          "strung final  16%         13.87         16.71  governs\n\n"
+          "the limits allow stringing to 16.71 kN at 15.6 C, set by strung final\n");
     auto sag = run({"sag", example("marsh-road.ini")});
     CHECK(sag.out.starts_with(
-        "Marsh Road rebuild: ACSR Hawk strung to 15.53 kN at 15.6 C, the most its limits allow\n"));
+        "Marsh Road rebuild: ACSR Hawk strung to 16.71 kN at 15.6 C, the most its limits allow\n"));
 }
 
 TEST_CASE("a tension of the file's own is checked against its limits") {
@@ -81,10 +81,10 @@ TEST_CASE("a tension of the file's own is checked against its limits") {
               "the file strings it to 28.00 kN, over the limit for heavy: 56.99 kN against "
               "56.04 kN allowed; cold: 36.70 kN against 35.02 kN allowed\n"));
     auto final =
-        run({"design", cli_test::scratch("final.ini", kettle + "[limits]\nheavy final = 39%\n")});
+        run({"design", cli_test::scratch("final.ini", kettle + "[limits]\nheavy final = 38%\n")});
     CHECK(final.status == sw::cli::findings);
-    CHECK(has(final.out, "heavy final  39%         54.64"));
-    CHECK(has(final.out, "over the limit for heavy final: 55.96 kN against 54.64 kN allowed\n"));
+    CHECK(has(final.out, "heavy final  38%         53.24"));
+    CHECK(has(final.out, "over the limit for heavy final: 54.13 kN against 53.24 kN allowed\n"));
     auto within =
         run({"design", cli_test::scratch("within.ini", kettle + "[limits]\nheavy = 60%\n")});
     CHECK(within.status == sw::cli::ok);
@@ -148,11 +148,11 @@ TEST_CASE("a final chart in Fahrenheit steps, for a spreadsheet") {
                   "--step", "25F", "--final", "--csv"});
     CHECK(r.out ==
           "temperature F,H lb,ruling ft,span 1 ft,span 2 ft,span 3 ft,span 4 ft,span 5 ft\n"
-          "0.0,7003,20.66,15.10,19.56,23.04,17.68,26.06\n"
-          "25.0,6450,22.43,16.40,21.24,25.02,19.20,28.30\n"
-          "50.0,5987,24.17,17.67,22.89,26.96,20.69,30.49\n"
-          "75.0,5596,25.87,18.91,24.49,28.85,22.14,32.63\n"
-          "100.0,5262,27.51,20.10,26.04,30.68,23.54,34.70\n");
+          "0.0,6622,21.85,15.97,20.69,24.37,18.70,27.56\n"
+          "25.0,6131,23.60,17.25,22.35,26.33,20.20,29.77\n"
+          "50.0,5717,25.31,18.50,23.97,28.23,21.67,31.93\n"
+          "75.0,5366,26.97,19.71,25.54,30.08,23.09,34.02\n"
+          "100.0,5065,28.58,20.89,27.06,31.87,24.46,36.05\n");
 }
 
 TEST_CASE("a chart asked for wrongly") {
@@ -169,13 +169,13 @@ TEST_CASE("a chart asked for wrongly") {
 TEST_CASE("spans between structures are named by them and show their rise") {
     auto r = run({"sag", example("ridge-crossing.ini")});
     CHECK(r.status == sw::cli::ok);
-    CHECK(has(r.out, "ruling span 287.03 m over 4 spans, 1148.00 m\n"));
+    CHECK(has(r.out, "ruling span 287.00 m over 4 spans, 1148.00 m\n"));
     CHECK(has(r.out,
               "span   length m  rise m  strung  heavy  gale    hot\n"
-              "10-11    276.00   21.80    6.12   6.90  6.32   8.09\n"
-              "11-12    313.00   27.20    7.87   8.88  8.13  10.42\n"
-              "12-13    272.00  -11.10    5.93   6.68  6.12   7.84\n"
-              "13-14    287.00  -26.40    6.62   7.47  6.84   8.76\n"));
+              "10-11    276.00   21.80    6.41   7.12  6.60   8.35\n"
+              "11-12    313.00   27.80    8.25   9.17  8.50  10.75\n"
+              "12-13    272.00  -11.70    6.21   6.90  6.40   8.09\n"
+              "13-14    287.00  -26.40    6.94   7.71  7.14   9.04\n"));
     CHECK(has(run({"design", example("ridge-crossing.ini")}).out,
               "the file strings it to 19.00 kN, within every limit\n"));
 }
@@ -184,8 +184,8 @@ TEST_CASE("a case given a current is noted under the sag table") {
     auto r = run({"sag", example("marsh-road.ini")});
     CHECK(r.status == sw::cli::ok);
     CHECK(has(r.out,
-              "emergency   89.8     0.0        0      9.57  10.05   9.31        10.13   11.7"
-              "   5.89   6.36\n"));
+              "emergency   89.8     0.0        0      9.57  10.48   9.31        10.55   12.2"
+              "   5.65   6.36\n"));
     CHECK(has(r.out, "load\nemergency: 700 A in air at 35.0 C runs the conductor at 89.8 C\n\n"));
 }
 
@@ -194,12 +194,13 @@ TEST_CASE("sagging one span of the Ridge Crossing on a warm morning") {
                   "22C", "--below", "3m"});
     CHECK(r.status == sw::cli::ok);
     CHECK(r.out ==
-          "Ridge Crossing, span 11-12: 313.00 m, rising 27.20 m, the new conductor at 22.0 C\n"
+
+          "Ridge Crossing, span 11-12: 313.00 m, rising 27.80 m, the new conductor at 22.0 C\n"
           "horizontal 18.27 kN; sag 7.53 m below the chord at 156.72 m from the near end\n"
           "stopwatch: 3 returns in 14.87 s\n"
           "targets: sight between marks 7.53 m below each attachment\n"
-          "angle of sight from 3.00 m below the near attachment: 2.9 deg up, touching the "
-          "conductor 99.01 m out\n");
+          "angle of sight from 3.00 m below the near attachment: 3.1 deg up, touching the "
+          "conductor 99.00 m out\n");
     auto by_number =
         run({"sagging", example("ridge-crossing.ini"), "--span", "2", "--temperature", "22C"});
     CHECK(by_number.out.starts_with("Ridge Crossing, span 11-12: "));
@@ -228,15 +229,15 @@ TEST_CASE("the Kettle Creek tap is strung tight enough to want dampers") {
     auto r = run({"vibration", example("kettle-creek.ini")});
     CHECK(r.status == sw::cli::ok);
     CHECK(r.out ==
-          "Kettle Creek tap: ACSR Drake final at 15.0 C, 25.97 kN horizontal\n"
-          "H/w 1626.69 m against 1225.00 m for ground open with obstacles: it needs dampers\n"
-          "winds of 1 to 7 m/s set it singing at 6.6 to 46.0 Hz, in loops of 1.37 m to 9.61 m\n\n"
+          "Kettle Creek tap: ACSR Drake final at 15.0 C, 24.84 kN horizontal\n"
+          "H/w 1555.98 m against 1225.00 m for ground open with obstacles: it needs dampers\n"
+          "winds of 1 to 7 m/s set it singing at 6.6 to 46.0 Hz, in loops of 1.34 m to 9.39 m\n\n"
           "span  length m  dampers   from clamp m\n"
-          "   1    268.00  1 a side          1.20\n"
-          "   2    305.00  1 a side          1.20\n"
-          "   3    331.00  1 a side          1.20\n"
-          "   4    290.00  1 a side          1.20\n"
-          "   5    352.00  2 a side          1.20\n");
+          "   1    268.00  1 a side          1.17\n"
+          "   2    305.00  1 a side          1.17\n"
+          "   3    331.00  1 a side          1.17\n"
+          "   4    290.00  1 a side          1.17\n"
+          "   5    352.00  2 a side          1.17\n");
 }
 
 TEST_CASE("a slack line over sheltered ground is safe undamped") {

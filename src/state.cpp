@@ -1,5 +1,6 @@
 #include "spanwright/state.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "spanwright/error.hpp"
@@ -28,22 +29,26 @@ double Strung::set_by(double greatest) const {
     return greatest / (conductor_.initial_modulus * a) - greatest / (conductor_.modulus * a);
 }
 
-Strung Strung::final(double greatest) const {
+Strung Strung::final(double greatest, double everyday) const {
     if (stage_ == Stage::final) {
         throw DesignError("a final conductor cannot be made final again");
     }
-    Strung f = *this;
-    double creep = conductor_.creep;
-    double set = set_by(greatest);
-    f.stage_ = Stage::final;
-    if (set >= creep) {
-        // the final modulus springs back from the point the first loading reached
-        f.unstressed_ = unstressed_ *
-                        (1 + greatest / (conductor_.initial_modulus * conductor_.area)) /
-                        (1 + greatest / (conductor_.modulus * conductor_.area));
-    } else {
-        f.unstressed_ = unstressed_ * (1 + creep);
+    if (!(everyday >= 0) || !std::isfinite(everyday)) {
+        throw DesignError("a conductor creeps at an everyday tension of nothing or more");
     }
+    set_by(greatest);
+    double soft = conductor_.initial_modulus * conductor_.area;
+    double stiff = conductor_.modulus * conductor_.area;
+    // the final modulus springs back from where the first loading took the worst tension; and
+    // ten years at the everyday tension creep it longer than the first loading had it there. The
+    // final conductor is the longer of the two, so it is never shorter than the new one below
+    // the worst tension.
+    double stretched = unstressed_ * (1 + greatest / soft) / (1 + greatest / stiff);
+    double crept =
+        unstressed_ * (1 + everyday / soft) * (1 + conductor_.creep) / (1 + everyday / stiff);
+    Strung f = *this;
+    f.stage_ = Stage::final;
+    f.unstressed_ = std::max(stretched, crept);
     return f;
 }
 
