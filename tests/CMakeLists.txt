@@ -23,6 +23,7 @@ add_executable(spanwright_tests
   design_test.cpp
   drawing_test.cpp
   examples_test.cpp
+  fuzz_test.cpp
   ground_test.cpp
   ini_test.cpp
   json_test.cpp
