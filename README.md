@@ -90,6 +90,7 @@ station (ft),elevation (ft)
 | --- | --- |
 | `catenary` | how one span hangs at a tension, or the tension for a sag |
 | `chart` | the stringing chart: sags and tension by temperature |
+| `check` | every check of a line at once: limits, clearances, uplift, swing and the shield |
 | `clearance` | the lowest the conductor comes to the ground in each span |
 | `clipping` | the clipping offsets for a conductor sagged in blocks |
 | `conductors` | the conductors spanwright knows by name |

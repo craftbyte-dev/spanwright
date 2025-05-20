@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 20> commands{{
+constexpr std::array<Command, 21> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -30,6 +30,17 @@ constexpr std::array<Command, 20> commands{{
      "crept.\n"
      "--csv writes it for a spreadsheet.",
      chart_command},
+    {"check", "every check of a line at once: limits, clearances, uplift, swing and the shield",
+     "FILE [--section N] [--json]",
+     "Works every tension section of the line, or the one --section names, and lists what wants\n"
+     "attention: a tension over its limit, a clearance short over the ground or a crossing, a "
+     "structure\n"
+     "pulled up, an insulator swung past its limit, a shield wire sagging past its share of the "
+     "phase.\n"
+     "Then the notes, as the dampers a tight conductor wants. Exits 3 when anything is found, so "
+     "a\n"
+     "script or a build can stop on it.",
+     check_command},
     {"clearance", "the lowest the conductor comes to the ground in each span", "FILE [--json]",
      "Needs the file's structures and ground profile. For each span, finds the lowest the final\n"
      "conductor comes to the ground in any weather case, a wind's swing taken off its sag, and "

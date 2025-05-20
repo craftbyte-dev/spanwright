@@ -1,3 +1,6 @@
+#include <filesystem>
+#include <fstream>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include "cli_support.hpp"
@@ -333,4 +336,34 @@ TEST_CASE("an ACSS line says where its aluminium goes slack") {
     CHECK(has(r.out, "the aluminium goes slack above "));
     CHECK(has(r.out, " final, where the core carries the conductor alone\n"));
     CHECK_FALSE(has(run({"sag", example("kettle-creek.ini")}).out, "goes slack"));
+}
+
+TEST_CASE("check lists every finding of every section, and exits 3 on any") {
+    auto clean = run({"check", example("river-crossing.ini")});
+    CHECK(clean.status == sw::cli::ok);
+    CHECK(clean.out.starts_with("Sable River crossing: 0 findings\n"));
+    CHECK(has(clean.out, "note: section 2: the conductor is strung past its safe design tension"));
+    auto dir = std::filesystem::temp_directory_path() / "spanwright-cli-check";
+    std::filesystem::create_directories(dir);
+    std::filesystem::copy_file(example("ridge-ground.csv"), dir / "ridge-ground.csv",
+                               std::filesystem::copy_options::overwrite_existing);
+    std::ifstream in(example("ridge-crossing.ini"), std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    text.replace(text.find("tension = 19 kN"), 15, "tension = 22 kN");
+    text.replace(text.find("tension = 9 kN"), 14, "tension = 4 kN");
+    std::ofstream(dir / "line.ini", std::ios::binary) << text;
+    auto r = run({"check", (dir / "line.ini").string()});
+    CHECK(r.status == sw::cli::findings);
+    CHECK(
+        r.out.starts_with("Ridge Crossing: 6 findings\n"
+                          "- the strung final tension, 19.16 kN, is over its limit of 17.93 kN\n"
+                          "- the conductor pulls structure 14 up under gale\n"
+                          "- the shield wire sags "));
+    CHECK(has(r.out, "% of the phase in span 13-14\nnote: "));
+    auto json = run({"check", (dir / "line.ini").string(), "--json"});
+    CHECK(json.status == sw::cli::findings);
+    CHECK(has(json.out,
+              "  \"kind\": \"check\",\n  \"line\": \"Ridge Crossing\",\n  \"findings\": [\n"
+              "    \"the strung final tension, 19.16 kN, is over its limit of 17.93 kN\",\n"));
+    CHECK(has(run({"check", example("kettle-creek.ini"), "--json"}).out, "  \"findings\": [],\n"));
 }

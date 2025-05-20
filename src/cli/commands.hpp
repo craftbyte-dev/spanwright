@@ -69,6 +69,7 @@ std::string thin_unit();
 
 int catenary_command(Args& args, Streams& io);
 int chart_command(Args& args, Streams& io);
+int check_command(Args& args, Streams& io);
 int clearance_command(Args& args, Streams& io);
 int clipping_command(Args& args, Streams& io);
 int conductors_command(Args& args, Streams& io);
