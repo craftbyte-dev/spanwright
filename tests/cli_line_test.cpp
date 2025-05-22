@@ -367,3 +367,30 @@ TEST_CASE("check lists every finding of every section, and exits 3 on any") {
               "    \"the strung final tension, 19.16 kN, is over its limit of 17.93 kN\",\n"));
     CHECK(has(run({"check", example("kettle-creek.ini"), "--json"}).out, "  \"findings\": [],\n"));
 }
+
+TEST_CASE("the stringing chart as JSON, every span named") {
+    auto r = run({"chart", example("ridge-crossing.ini"), "--from", "0", "--to", "20", "--step",
+                  "10", "--json", "--us"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(has(r.out,
+              "  \"kind\": \"chart\",\n  \"line\": \"Ridge Crossing\",\n"
+              "  \"conductor\": \"ACSR Dove\",\n  \"stage\": \"new\",\n"));
+    CHECK(has(r.out, "      \"span\": \"11-12\",\n      \"length_m\": 313.0\n"));
+    CHECK(has(r.out, "      \"temperature_c\": 0.0,\n      \"horizontal_n\": "));
+    CHECK(has(r.out, "      \"temperature_c\": 20.0,\n"));
+    CHECK(has(run({"chart", example("ridge-crossing.ini"), "--json", "--final"}).out,
+              "  \"stage\": \"final\",\n"));
+    CHECK(run({"chart", example("ridge-crossing.ini"), "--json", "--csv"})
+              .err.starts_with("spanwright chart: give --csv or --json, not both\n"));
+}
+
+TEST_CASE("the vibration check as JSON") {
+    auto r = run({"vibration", example("kettle-creek.ini"), "--json"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(has(r.out,
+              "  \"kind\": \"vibration\",\n  \"line\": \"Kettle Creek tap\",\n"
+              "  \"everyday_c\": 15.0,\n"));
+    CHECK(has(r.out, "  \"safe_constant_m\": 1225.0,\n"));
+    CHECK(has(r.out, "      \"span\": \"5\",\n      \"dampers_a_side\": 2,\n"));
+    CHECK(run({"vibration", example("river-crossing.ini"), "--json"}).status == sw::cli::usage);
+}

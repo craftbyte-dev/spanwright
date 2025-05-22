@@ -21,7 +21,7 @@ constexpr std::array<Command, 21> commands{{
      "tension first.",
      catenary_command},
     {"chart", "the stringing chart: sags and tension by temperature",
-     "FILE [--from TEMP] [--to TEMP] [--step DIFF] [--final] [--csv]",
+     "FILE [--from TEMP] [--to TEMP] [--step DIFF] [--final] [--csv | --json]",
      "Lists the horizontal tension, the ruling span's sag and each span's sag for the bare "
      "conductor\n"
      "in still air, from --from to --to, -20 C to 50 C unless given, every --step, 5 degrees "
@@ -186,7 +186,8 @@ constexpr std::array<Command, 21> commands{{
      "swing along the line until each takes up the difference in its spans' tensions. Lists each\n"
      "span's tension and sag beside the evenly iced line's, and how far each insulator swings.",
      unbalanced_command},
-    {"vibration", "whether the conductor is strung tight enough to sing, and its dampers", "FILE",
+    {"vibration", "whether the conductor is strung tight enough to sing, and its dampers",
+     "FILE [--json]",
      "Judges the final conductor's horizontal tension at the everyday temperature of the file's\n"
      "[vibration], the stringing temperature unless given, as H/w against CIGRE's safe design\n"
      "tension for its terrain. Gives the frequencies winds of 1 to 7 m/s set it vibrating at and "

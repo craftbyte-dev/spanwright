@@ -154,9 +154,42 @@ int chart_command(Args& args, Streams& io) {
     }
     bool final = args.flag("final");
     bool csv = args.flag("csv");
+    bool as_json = args.flag("json");
+    if (csv && as_json) {
+        throw UsageError("give --csv or --json, not both");
+    }
     Line line = load_line(args);
     SagTension st = sag_tension(line);
     auto rows = stringing_chart(st, range, final ? Stage::final : Stage::initial);
+    if (as_json) {
+        json::Value temperatures = json::Value::array();
+        for (const ChartRow& r : rows) {
+            json::Value sags = json::Value::array();
+            for (double sag : r.hang.sags) {
+                sags.add(sag);
+            }
+            temperatures.add(json::Value::object()
+                                 .put("temperature_c", r.temperature)
+                                 .put("horizontal_n", r.hang.horizontal)
+                                 .put("ruling_sag_m", r.hang.ruling_sag)
+                                 .put("sags_m", sags));
+        }
+        json::Value spans = json::Value::array();
+        for (std::size_t i = 0; i < st.section.spans().size(); ++i) {
+            spans.add(json::Value::object()
+                          .put("span", span_name(line, i))
+                          .put("length_m", st.section.spans()[i].length));
+        }
+        json::Value doc = document("chart");
+        doc.put("line", line.name)
+            .put("conductor", line.conductor.title())
+            .put("stage", final ? "final" : "new")
+            .put("ruling_span_m", st.section.ruling())
+            .put("spans", spans)
+            .put("temperatures", temperatures);
+        io.out << doc.str();
+        return ok;
+    }
     std::vector<std::string> head{unit_of(Kind::temperature), heading("H", Kind::force),
                                   heading("ruling", Kind::length)};
     for (std::size_t i = 0; i < st.section.spans().size(); ++i) {
@@ -242,13 +275,35 @@ int sagging_command(Args& args, Streams& io) {
 }
 
 int vibration_command(Args& args, Streams& io) {
-    return each_section(args, io, false, [&](const Line& line) -> int {
+    bool as_json = args.flag("json");
+    return each_section(args, io, as_json, [&](const Line& line) -> int {
         SagTension st = sag_tension(line);
         double t = std::isnan(line.everyday) ? line.stringing.temperature : line.everyday;
         double w = line.conductor.weight();
         double h = st.final.horizontal(w, t);
         double constant = h / w;
         double safe = vibration::safe_constant(line.terrain);
+        if (as_json) {
+            json::Value spans = json::Value::array();
+            for (std::size_t i = 0; i < line.spans.size(); ++i) {
+                vibration::Dampers x = vibration::dampers(line.conductor, h, line.spans[i].length);
+                spans.add(json::Value::object()
+                              .put("span", span_name(line, i))
+                              .put("dampers_a_side", constant > safe ? x.count : 0)
+                              .put("placement_m", x.placement));
+            }
+            json::Value doc = document("vibration");
+            doc.put("line", line.name)
+                .put("everyday_c", t)
+                .put("horizontal_n", h)
+                .put("constant_m", constant)
+                .put("safe_constant_m", safe)
+                .put("lowest_hz", vibration::frequency(line.conductor, 1))
+                .put("highest_hz", vibration::frequency(line.conductor, 7))
+                .put("spans", spans);
+            io.out << doc.str();
+            return ok;
+        }
         const char* terrains[] = {"", "open flat", "open with few obstacles", "open with obstacles",
                                   "built up, hilly or wooded"};
         io.out << line.name << ": " << line.conductor.title() << " final at "
