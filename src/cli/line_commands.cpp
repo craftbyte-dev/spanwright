@@ -438,6 +438,63 @@ int check_command(Args& args, Streams& io) {
     return found.empty() ? ok : findings;
 }
 
+int spans_command(Args& args, Streams& io) {
+    auto name = args.option("case");
+    bool fresh = args.flag("new");
+    bool as_json = args.flag("json");
+    return each_section(args, io, as_json, [&](const Line& line) -> int {
+        SagTension st = sag_tension(line);
+        const Case& c = st.find(name ? text::lower(*name) : "strung");
+        const Hang& h = c.at(fresh ? Stage::initial : Stage::final);
+        std::vector<catenary::Curve> curves = st.section.curves(h.horizontal, c.load.resultant);
+        if (as_json) {
+            json::Value list = json::Value::array();
+            for (std::size_t i = 0; i < curves.size(); ++i) {
+                const catenary::Curve& k = curves[i];
+                list.add(json::Value::object()
+                             .put("span", span_name(line, i))
+                             .put("length_m", k.span().length)
+                             .put("rise_m", k.span().rise)
+                             .put("conductor_m", k.arc_length())
+                             .put("sag_m", k.sag())
+                             .put("sag_at_m", k.sag_point())
+                             .put("low_point_m", k.low_point())
+                             .put("near_tension_n", k.near_tension())
+                             .put("far_tension_n", k.far_tension())
+                             .put("near_lift_n", k.near_lift())
+                             .put("far_lift_n", k.far_lift()));
+            }
+            json::Value doc = document("spans");
+            doc.put("line", line.name)
+                .put("case", c.weather.name)
+                .put("stage", fresh ? "new" : "final")
+                .put("horizontal_n", h.horizontal)
+                .put("spans", list);
+            io.out << doc.str();
+            return ok;
+        }
+        io.out << line.name << ": every span under " << c.weather.name << ", "
+               << (fresh ? "new" : "final") << ", at " << show(h.horizontal, Kind::force)
+               << " horizontal\n\n";
+        text::Table t({"span", heading("length", Kind::length), heading("rise", Kind::length),
+                       heading("conductor", Kind::length), heading("sag", Kind::length),
+                       heading("at", Kind::length), heading("low point", Kind::length),
+                       heading("near", Kind::force), heading("far", Kind::force)});
+        for (std::size_t i = 0; i < curves.size(); ++i) {
+            const catenary::Curve& k = curves[i];
+            t.row({span_name(line, i), figure(k.span().length, Kind::length),
+                   figure(k.span().rise, Kind::length), figure(k.arc_length(), Kind::length),
+                   figure(k.sag(), Kind::length), figure(k.sag_point(), Kind::length),
+                   figure(k.low_point(), Kind::length), figure(k.near_tension(), Kind::force),
+                   figure(k.far_tension(), Kind::force)});
+        }
+        io.out << t.str()
+               << "the low point is from the near end, past it or before it where it lies off the "
+                  "span; the tensions are at each end\n";
+        return ok;
+    });
+}
+
 int design_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     Line line = load_line(args);

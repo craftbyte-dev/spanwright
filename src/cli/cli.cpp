@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 21> commands{{
+constexpr std::array<Command, 22> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -161,6 +161,15 @@ constexpr std::array<Command, 21> commands{{
      "when\n"
      "a span sags too much or comes down to the phase.",
      shield_command},
+    {"spans", "every span in detail under one case: length, sag, low point and end tensions",
+     "FILE [--case NAME] [--new] [--json]",
+     "Lists each span of every tension section under the weather --case, the strung state unless\n"
+     "given, final or with --new as it is strung: its length and rise, the conductor in it, the "
+     "sag\n"
+     "and where it is, the low point, which lies off the span when one end holds the conductor "
+     "down,\n"
+     "and the tension at each end.",
+     spans_command},
     {"structures", "each structure's wind and weight spans, and any uplift", "FILE [--json]",
      "Needs the file's structures. For each one lists the wind span, half of each span either "
      "side,\n"

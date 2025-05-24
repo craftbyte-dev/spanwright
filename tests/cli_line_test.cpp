@@ -394,3 +394,24 @@ TEST_CASE("the vibration check as JSON") {
     CHECK(has(r.out, "      \"span\": \"5\",\n      \"dampers_a_side\": 2,\n"));
     CHECK(run({"vibration", example("river-crossing.ini"), "--json"}).status == sw::cli::usage);
 }
+
+TEST_CASE("every span of the Ridge Crossing in detail") {
+    auto r = run({"spans", example("ridge-crossing.ini"), "--case", "hot"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(
+        r.out.starts_with("Ridge Crossing: every span under hot, final, at 12.81 kN horizontal\n"));
+    CHECK(has(r.out,
+              "11-12    313.00   27.80       315.20  10.75  156.81        55.18    12.82   "
+              "13.14\n"));
+    auto strung = run({"spans", example("ridge-crossing.ini"), "--new"});
+    CHECK(strung.out.starts_with("Ridge Crossing: every span under strung, new, at 19.00 kN"));
+    auto json = run({"spans", example("ridge-crossing.ini"), "--json"});
+    CHECK(has(json.out,
+              "  \"kind\": \"spans\",\n  \"line\": \"Ridge Crossing\",\n"
+              "  \"case\": \"strung\",\n  \"stage\": \"final\",\n"));
+    CHECK(has(json.out, "      \"span\": \"13-14\",\n      \"length_m\": 287.0,\n"));
+    auto three = run({"spans", example("river-crossing.ini")});
+    CHECK(has(three.out, "section 3 of 3: 23 to 25\n"));
+    CHECK(run({"spans", example("ridge-crossing.ini"), "--case", "storm"}).status ==
+          sw::cli::failed);
+}
