@@ -343,3 +343,13 @@ TEST_CASE("the Ridge Crossing's shield wire against its phase") {
     CHECK(none.status == sw::cli::failed);
     CHECK(none.err == "spanwright shield: the line has no [shield] wire\n");
 }
+
+TEST_CASE("the Coulee tap, surveyed in feet, clears its coulee") {
+    auto r = run({"clearance", example("coulee-tap.ini"), "--us"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(has(r.out, "the least is 19.64 ft in span 1-2 under hot, 1.14 ft more than needed\n"));
+    CHECK(has(r.out,
+              "township road 212  hot   1345.00       2194.03     2154.00         40.03      "
+              "20.50\n"));
+    CHECK(run({"check", example("coulee-tap.ini")}).status == sw::cli::ok);
+}

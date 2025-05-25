@@ -40,6 +40,7 @@ add_library(spanwright_core
   src/shield.cpp
   src/state.cpp
   src/structures.cpp
+  src/survey.cpp
   src/text.cpp
   src/thermal.cpp
   src/unbalanced.cpp

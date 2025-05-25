@@ -59,5 +59,5 @@ TEST_CASE("every example line goes through every command that reads a line") {
             }
         }
     }
-    CHECK(lines == 4);
+    CHECK(lines == 5);
 }

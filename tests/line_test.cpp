@@ -443,3 +443,28 @@ TEST_CASE("a conductor of the file's own may be worked as two materials") {
     CHECK(message(head + "base = Arbutus\nmodel = bimetallic\n") ==
           "line 5: AAC Arbutus: only a conductor with a steel core is bimetallic");
 }
+
+TEST_CASE("structures may come from a survey beside the line file") {
+    sw::Line l = sw::read_line(std::string(SPANWRIGHT_EXAMPLES) + "/coulee-tap.ini");
+    REQUIRE(l.structures.size() == 5);
+    CHECK(l.structures[2].name == "3");
+    CHECK_THAT(l.structures[2].ground, WithinAbs(2152.9 * 0.3048, 1e-9));
+    REQUIRE(l.spans.size() == 4);
+    CHECK_THAT(l.spans[0].length, WithinAbs(640 * 0.3048, 1e-9));
+    auto dir = std::filesystem::temp_directory_path() / "spanwright-line-survey";
+    std::filesystem::create_directories(dir);
+    std::ofstream(dir / "towers.csv", std::ios::binary)
+        << "name,chainage,height,hold\nA,0,18,dead end\nB,300,18,dead end\n";
+    std::ofstream(dir / "both.ini", std::ios::binary)
+        << "[line]\nconductor = Drake\nstructures = towers.csv\n[stringing]\ntension = 20 kN\n"
+           "[structure C]\nchainage = 600\nground = 0\nheight = 18\nhold = dead end\n";
+    CHECK_THROWS_WITH(sw::read_line((dir / "both.ini").string()),
+                      (dir / "both.ini").string() +
+                          ", line 3: give the structures in a survey or in [structure] sections, "
+                          "not both");
+    std::ofstream(dir / "bare.ini", std::ios::binary)
+        << "[line]\nconductor = Drake\nstructures = towers.csv\n[stringing]\ntension = 20 kN\n";
+    CHECK_THROWS_WITH(sw::read_line((dir / "bare.ini").string()),
+                      (dir / "bare.ini").string() +
+                          ", line 3: structure A needs its ground, or the line a profile");
+}

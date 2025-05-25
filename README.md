@@ -61,7 +61,7 @@ The sections are:
 
 | section | keys |
 | --- | --- |
-| `[line]` | `name`, `conductor` (a library name), `spans` (lengths, when there are no structures), `ground` (a CSV profile beside the file), `bundle` (subconductors a phase) and `spacing` |
+| `[line]` | `name`, `conductor` (a library name), `spans` (lengths, when there are no structures), `ground` (a CSV profile beside the file), `structures` (a CSV survey of them), `bundle` (subconductors a phase) and `spacing` |
 | `[conductor]` | `base`, then any of `name`, `family`, `stranding`, `area`, `diameter`, `mass`, `strength`, `modulus`, `initial modulus`, `creep`, `expansion`, `resistance`, `hot resistance` |
 | `[stringing]` | `temperature`, `tension` (horizontal); without a tension, the most the limits allow |
 | `[limits]` | a case name, or `strung`, with a share of the rated strength (`60%`) or a force; add `final` to the name to limit the crept conductor |
@@ -75,7 +75,9 @@ The sections are:
 Every quantity takes its unit: `28 kN`, `6300 lb`, `0.5 in`, `4 psf`, `60 F`, `795 kcmil`. A bare
 number is SI, except an area, which is square millimetres, and an angle, which is degrees.
 
-A ground profile is a CSV file with a chainage or station column and an elevation column, each
+A structure survey is a CSV file with name, chainage or station and height columns, and ground,
+hold and angle columns when they are wanted; `examples/coulee-tap.ini` is surveyed this way, in
+feet. A ground profile is a CSV file with a chainage or station column and an elevation column, each
 headed with its unit when it is not metres:
 
 ```

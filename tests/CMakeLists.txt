@@ -42,6 +42,7 @@ add_executable(spanwright_tests
   state_properties_test.cpp
   state_test.cpp
   structures_test.cpp
+  survey_test.cpp
   text_test.cpp
   thermal_test.cpp
   unbalanced_test.cpp

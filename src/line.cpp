@@ -9,6 +9,7 @@
 
 #include "spanwright/error.hpp"
 #include "spanwright/ini.hpp"
+#include "spanwright/survey.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/units.hpp"
 
@@ -305,6 +306,12 @@ thermal::Conditions rating(const ini::Section& s) {
     return k;
 }
 
+/// Where a structure was given: its section's line and its chainage's, or the survey's.
+struct Where {
+    int line = 0;
+    int chainage = 0;
+};
+
 Structure structure(const ini::Section& s, const std::string& name) {
     s.only({"chainage", "ground", "height", "hold", "angle", "insulator", "insulator weight"});
     Structure st;
@@ -367,7 +374,7 @@ Crossing crossing(const ini::Section& s, const std::string& name) {
 /// The spans between structures, in order of chainage, each rising from one attachment to the
 /// next.
 std::vector<catenary::Span> between(std::vector<Structure>& all,
-                                    const std::vector<const ini::Section*>& sections) {
+                                    const std::vector<Where>& sections) {
     std::vector<std::size_t> order(all.size());
     for (std::size_t i = 0; i < order.size(); ++i) {
         order[i] = i;
@@ -380,19 +387,18 @@ std::vector<catenary::Span> between(std::vector<Structure>& all,
         if (!sorted.empty() && !(all[i].chainage > sorted.back().chainage)) {
             throw InputError("structures " + sorted.back().name + " and " + all[i].name +
                                  " stand at the same chainage",
-                             sections[i]->line("chainage"));
+                             sections[i].chainage);
         }
         sorted.push_back(all[i]);
     }
     if (sorted.size() < 2) {
-        throw InputError("a line of structures needs two of them at least",
-                         sections.front()->line());
+        throw InputError("a line of structures needs two of them at least", sections.front().line);
     }
     // a dead end between the ends splits the line into tension sections of their own
     for (std::size_t i : {std::size_t{0}, sorted.size() - 1}) {
         if (sorted[i].hold != Hold::dead_end) {
             throw InputError("structure " + sorted[i].name + " ends the line, so it is a dead end",
-                             sections[order[i]]->line());
+                             sections[order[i]].line);
         }
     }
     all = sorted;
@@ -458,7 +464,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
     const ini::Section* custom = nullptr;
     bool strung = false;
     const ini::Section* limits = nullptr;
-    std::vector<const ini::Section*> standing;
+    std::vector<Where> standing;
     std::vector<int> weather_lines;
     for (const ini::Section& s : sections) {
         const std::string& n = s.name();
@@ -471,7 +477,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
             }
         }
         if (n == "line") {
-            s.only({"name", "conductor", "spans", "ground", "bundle", "spacing"});
+            s.only({"name", "conductor", "spans", "ground", "structures", "bundle", "spacing"});
             head = &s;
         } else if (n == "conductor") {
             custom = &s;
@@ -560,7 +566,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
                 }
             }
             line.structures.push_back(structure(s, name));
-            standing.push_back(&s);
+            standing.push_back({s.line(), s.line("chainage")});
         } else if (n.rfind("crossing ", 0) == 0) {
             line.crossings.push_back(crossing(s, std::string(text::trim(s.written().substr(9)))));
         } else if (n.rfind("weather ", 0) == 0) {
@@ -637,12 +643,25 @@ Line parse_line(std::string_view text, const std::string& directory) {
         throw InputError("[stringing] needs the tension it is strung to, or [limits] to find it by",
                          head->line());
     }
-    if (head->has("ground")) {
-        std::filesystem::path file = head->get("ground");
+    auto beside = [&](const std::string& key) {
+        std::filesystem::path file = head->get(key);
         if (file.is_relative() && !directory.empty()) {
             file = std::filesystem::path(directory) / file;
         }
-        line.ground = read_ground(file.string());
+        return file.string();
+    };
+    if (head->has("ground")) {
+        line.ground = read_ground(beside("ground"));
+    }
+    if (head->has("structures")) {
+        if (!line.structures.empty()) {
+            throw InputError("give the structures in a survey or in [structure] sections, not both",
+                             head->line("structures"));
+        }
+        line.structures = read_structures(beside("structures"));
+        // a survey's structures are named by the file's line that lists them
+        standing.assign(line.structures.size(),
+                        {head->line("structures"), head->line("structures")});
     }
     for (std::size_t i = 0; i < line.structures.size(); ++i) {
         Structure& st = line.structures[i];
@@ -651,13 +670,12 @@ Line parse_line(std::string_view text, const std::string& directory) {
         }
         if (line.ground.empty()) {
             throw InputError("structure " + st.name + " needs its ground, or the line a profile",
-                             standing[i]->line());
+                             standing[i].line);
         }
         try {
             st.ground = line.ground.at(st.chainage);
         } catch (const DesignError& e) {
-            throw InputError("structure " + st.name + ": " + e.what(),
-                             standing[i]->line("chainage"));
+            throw InputError("structure " + st.name + ": " + e.what(), standing[i].chainage);
         }
     }
     if (!line.structures.empty()) {

@@ -1,0 +1,7 @@
+# Coulee tap structures, surveyed April 2025
+name,station (ft),height (ft),hold,angle (deg)
+1,0,38,dead end,
+2,640,40,suspension,
+3,1205,45,suspension,3
+4,1790,40,suspension,
+5,2380,38,dead end,
