@@ -11,7 +11,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 22> commands{{
+constexpr std::array<Command, 23> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -78,6 +78,17 @@ constexpr std::array<Command, 22> commands{{
      "Lists the heavy, medium and light districts with their temperature, radial ice, wind\n"
      "pressure and the constant added to the resultant load.",
      districts_command},
+    {"measure", "a sag measured in the field against the design, and the conductor to take up",
+     "FILE --span NAME --temperature TEMP (--sag LEN | --seconds TIME [--returns N]) [--final]",
+     "Takes the sag measured in the --span named, at the --temperature of the conductor when it "
+     "was\n"
+     "measured, or the --seconds a stopwatch took for --returns waves, 3 unless given. Gives the\n"
+     "horizontal tension it hangs at against the design's at that temperature, the stringing "
+     "tension\n"
+     "that conductor is strung to, and how much conductor to take up or let out of the span to "
+     "bring\n"
+     "it to the design. The design is the new conductor's, or with --final the crept one's.",
+     measure_command},
     {"profile", "the line's profile drawn as SVG",
      "FILE [--cases NAME,NAME] [--exaggeration N] [--scale PX] [--out FILE.svg]",
      "Draws the ground, the clearance line above it, the crossings, each structure and the final\n"

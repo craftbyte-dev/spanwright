@@ -415,3 +415,31 @@ TEST_CASE("every span of the Ridge Crossing in detail") {
     CHECK(run({"spans", example("ridge-crossing.ini"), "--case", "storm"}).status ==
           sw::cli::failed);
 }
+
+TEST_CASE("a sag measured in the field against the design") {
+    auto r = run({"measure", example("ridge-crossing.ini"), "--span", "11-12", "--temperature",
+                  "22C", "--sag", "7.9m"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out ==
+          "Ridge Crossing, span 11-12 at 22.0 C: new\n"
+          "measured sag 7.90 m, horizontal 17.41 kN\n"
+          "designed sag 7.53 m, horizontal 18.27 kN\n"
+          "as found it is strung to 18.06 kN at 15.0 C, against 19.00 kN designed\n"
+          "take up 0.05 m of conductor in the span to bring it to the design\n");
+    // the stopwatch reading the sagging command gives reads back as the design
+    auto watch = run({"measure", example("ridge-crossing.ini"), "--span", "11-12", "--temperature",
+                      "22C", "--seconds", "14.87"});
+    CHECK(has(watch.out, "3 returns in 14.87 s is a sag of 7.53 m\n"));
+    CHECK(has(watch.out, "it hangs as designed\n"));
+    auto tight = run({"measure", example("kettle-creek.ini"), "--span", "3", "--temperature", "60F",
+                      "--sag", "27ft", "--us", "--final"});
+    CHECK(has(tight.out, "Kettle Creek tap, span 3 at 60.0 F: final\n"));
+    CHECK(has(tight.out, "let out 0.27 ft of conductor in the span to bring it to the design\n"));
+    CHECK(run({"measure", example("ridge-crossing.ini"), "--span", "2", "--sag", "7m"})
+              .err.starts_with("spanwright measure: give the --span measured and the "
+                               "--temperature it was measured at\n"));
+    CHECK(run({"measure", example("ridge-crossing.ini"), "--span", "2", "--temperature", "20",
+               "--sag", "7m", "--seconds", "14"})
+              .err.starts_with("spanwright measure: give the --sag measured, or the --seconds a "
+                               "stopwatch took, one of them\n"));
+}

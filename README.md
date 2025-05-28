@@ -99,6 +99,7 @@ station (ft),elevation (ft)
 | `convert` | a quantity from one unit into another |
 | `design` | the stringing tension a line's limits allow |
 | `districts` | the NESC loading districts |
+| `measure` | a sag measured in the field against the design, and the conductor to take up |
 | `profile` | the line's profile drawn as SVG |
 | `pull` | the tensions through the stringing blocks as the conductor is pulled |
 | `rating` | the current a conductor carries at a temperature, or the reverse |

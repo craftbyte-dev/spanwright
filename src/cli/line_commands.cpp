@@ -495,6 +495,63 @@ int spans_command(Args& args, Streams& io) {
     });
 }
 
+int measure_command(Args& args, Streams& io) {
+    auto which = args.option("span");
+    auto sag = args.quantity("sag", Kind::length);
+    auto seconds = args.quantity("seconds", Kind::time);
+    int returns = args.whole("returns", 1, 20).value_or(3);
+    auto at = args.quantity("temperature", Kind::temperature);
+    bool final = args.flag("final");
+    Line line = load_line(args);
+    if (!which || !at) {
+        throw UsageError("give the --span measured and the --temperature it was measured at");
+    }
+    if (sag.has_value() == seconds.has_value()) {
+        throw UsageError("give the --sag measured, or the --seconds a stopwatch took, one of them");
+    }
+    std::size_t i = find_span(line, *which);
+    const catenary::Span& span = line.spans[i];
+    double w = line.conductor.weight();
+    double measured = sag ? *sag : sagging::sag_from_stopwatch(*seconds, returns);
+    double h = catenary::horizontal_for_sag(span, w, measured);
+    SagTension st = sag_tension(line);
+    const Strung& model = final ? st.final : st.initial;
+    double designed = model.horizontal(w, *at);
+    catenary::Curve wanted(span, designed, w);
+    catenary::Curve found(span, h, w);
+    // the horizontal tension is the section's, so the section is taken back to the stringing
+    // temperature on its ruling span: the same conductor at the same stage, cut to hang at the
+    // measured tension there
+    catenary::Span ruling = st.section.ruling_span();
+    catenary::Curve as_ruling(ruling, h, w);
+    double length = as_ruling.arc_length() /
+                    model.across(ruling, 1).stretched(as_ruling.average_tension(), *at);
+    double strung = model.across(ruling, length).horizontal(w, line.stringing.temperature);
+    double strung_design = st.cases.front().at(final ? Stage::final : Stage::initial).horizontal;
+    double take_up = found.arc_length() - wanted.arc_length();
+    io.out << line.name << ", span " << span_name(line, i) << " at " << show(*at, Kind::temperature)
+           << ": " << (final ? "final" : "new") << "\n";
+    if (seconds) {
+        io.out << returns << (returns == 1 ? " return" : " returns") << " in "
+               << text::fixed(*seconds, 2) << " s is a sag of " << show(measured, Kind::length)
+               << "\n";
+    }
+    io.out << "measured sag " << show(measured, Kind::length) << ", horizontal "
+           << show(h, Kind::force) << "\n"
+           << "designed sag " << show(wanted.midspan_sag(), Kind::length) << ", horizontal "
+           << show(designed, Kind::force) << "\n"
+           << "as found it is strung to " << show(strung, Kind::force) << " at "
+           << show(line.stringing.temperature, Kind::temperature) << ", against "
+           << show(strung_design, Kind::force) << " designed\n";
+    if (std::abs(take_up) < 0.005) {
+        io.out << "it hangs as designed\n";
+    } else {
+        io.out << (take_up > 0 ? "take up " : "let out ") << show(std::abs(take_up), Kind::length)
+               << " of conductor in the span to bring it to the design\n";
+    }
+    return ok;
+}
+
 int design_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     Line line = load_line(args);
