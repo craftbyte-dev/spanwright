@@ -28,7 +28,10 @@ void Section::only(const std::vector<std::string>& allowed) const {
             for (const std::string& a : allowed) {
                 list += (list.empty() ? "" : ", ") + a;
             }
-            throw InputError("[" + name_ + "] has no key " + k + "; it takes " + list, line(k));
+            auto near = text::nearest(k, allowed);
+            throw InputError("[" + name_ + "] has no key " + k +
+                                 (near ? "; did you mean " + *near + "?" : "; it takes " + list),
+                             line(k));
         }
     }
 }

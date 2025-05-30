@@ -20,6 +20,14 @@ std::string lower(std::string_view s);
 /// around it but spaces: no NaN, no infinity, no hexadecimal. Empty when it is not one.
 std::optional<double> number(std::string_view s);
 
+/// How many single letters must be added, taken away or changed to turn one word into another.
+std::size_t distance(std::string_view a, std::string_view b);
+
+/// The candidate nearest a word that is not one of them, if one is near enough to be what was
+/// meant: within a third of the word's letters and one more, and nearer than any other.
+std::optional<std::string> nearest(std::string_view word,
+                                   const std::vector<std::string>& candidates);
+
 /// A number to so many places with no negative zero.
 std::string fixed(double value, int places);
 

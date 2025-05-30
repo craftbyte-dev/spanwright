@@ -93,6 +93,48 @@ std::optional<double> number(std::string_view s) {
     return v;
 }
 
+std::size_t distance(std::string_view a, std::string_view b) {
+    // Levenshtein's distance, a row at a time
+    std::vector<std::size_t> row(b.size() + 1);
+    for (std::size_t j = 0; j <= b.size(); ++j) {
+        row[j] = j;
+    }
+    for (std::size_t i = 1; i <= a.size(); ++i) {
+        std::size_t diagonal = row[0];
+        row[0] = i;
+        for (std::size_t j = 1; j <= b.size(); ++j) {
+            std::size_t above = row[j];
+            row[j] =
+                std::min({row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] == b[j - 1] ? 0 : 1)});
+            diagonal = above;
+        }
+    }
+    return row[b.size()];
+}
+
+std::optional<std::string> nearest(std::string_view word,
+                                   const std::vector<std::string>& candidates) {
+    std::string lowered = lower(word);
+    // near enough is a third of the word's letters and one more, so a swapped pair is caught
+    std::size_t best = word.size() / 3 + 2;
+    std::optional<std::string> found;
+    bool tied = false;
+    for (const std::string& c : candidates) {
+        std::size_t d = text::distance(lowered, lower(c));
+        if (d < best) {
+            best = d;
+            found = c;
+            tied = false;
+        } else if (d == best && found) {
+            tied = true;
+        }
+    }
+    if (tied || (found && text::distance(lowered, lower(*found)) == 0)) {
+        return std::nullopt;
+    }
+    return found;
+}
+
 std::string fixed(double value, int places) {
     char buf[64];
     std::snprintf(buf, sizeof buf, "%.*f", places, value);

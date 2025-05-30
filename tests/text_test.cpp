@@ -47,3 +47,16 @@ TEST_CASE("a table lines up its columns") {
           "dead end   402.7\n");
     CHECK_THROWS_AS(t.row({"too", "few"}), sw::InputError);
 }
+
+TEST_CASE("the distance between words, and the one nearest a word mistyped") {
+    CHECK(tx::distance("kitten", "sitting") == 3);
+    CHECK(tx::distance("", "sag") == 3);
+    CHECK(tx::distance("sag", "sag") == 0);
+    std::vector<std::string> commands{"sag", "spans", "swing", "shield", "clearance", "chart"};
+    CHECK(tx::nearest("sga", commands) == "sag");
+    CHECK(tx::nearest("clearence", commands) == "clearance");
+    CHECK(tx::nearest("Shield", commands) == std::nullopt);
+    CHECK(tx::nearest("levitate", commands) == std::nullopt);
+    // two equally near say nothing rather than guess
+    CHECK(tx::nearest("sa", {"sag", "sap"}) == std::nullopt);
+}

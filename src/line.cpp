@@ -579,6 +579,11 @@ Line parse_line(std::string_view text, const std::string& directory) {
             line.weather.push_back(weather(s, name));
             weather_lines.push_back(s.line());
         } else {
+            auto near = text::nearest(n, {"line", "conductor", "stringing", "limits", "clearance",
+                                          "rating", "vibration", "shield"});
+            if (near) {
+                throw InputError("no section [" + n + "]; did you mean [" + *near + "]?", s.line());
+            }
             throw InputError("no section [" + n +
                                  "]; a line file has [line], [conductor], [stringing], "
                                  "[limits], [clearance], [structure NAME], [crossing NAME] and "

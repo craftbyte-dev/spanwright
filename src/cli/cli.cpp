@@ -5,6 +5,7 @@
 
 #include "commands.hpp"
 #include "spanwright/error.hpp"
+#include "spanwright/text.hpp"
 #include "spanwright/units.hpp"
 #include "spanwright/version.hpp"
 
@@ -271,7 +272,15 @@ int run(const std::vector<std::string>& words, std::istream& in, std::ostream& o
     }
     const Command* c = find(name);
     if (!c) {
-        err << "spanwright: no command " << name << "\n\n";
+        std::vector<std::string> names;
+        for (const Command& k : commands) {
+            names.emplace_back(k.name);
+        }
+        err << "spanwright: no command " << name;
+        if (auto near = text::nearest(name, names)) {
+            err << "; did you mean " << *near << "?";
+        }
+        err << "\n\n";
         overview(err);
         return usage;
     }

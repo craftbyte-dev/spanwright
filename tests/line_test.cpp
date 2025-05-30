@@ -468,3 +468,10 @@ TEST_CASE("structures may come from a survey beside the line file") {
                       (dir / "bare.ini").string() +
                           ", line 3: structure A needs its ground, or the line a profile");
 }
+
+TEST_CASE("a mistyped key or section is answered with the one meant") {
+    CHECK(message("[line]\ncondutor = Drake\nspans = 300\n[stringing]\ntension = 2 kN\n") ==
+          "line 2: [line] has no key condutor; did you mean conductor?");
+    CHECK(message("[line]\nconductor = Drake\nspans = 300\n[stringin]\ntension = 2 kN\n") ==
+          "line 4: no section [stringin]; did you mean [stringing]?");
+}

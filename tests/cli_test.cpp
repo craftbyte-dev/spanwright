@@ -72,3 +72,10 @@ TEST_CASE("converting between units of one kind") {
               .err.starts_with("spanwright convert: \"lots\" is not an amount"));
     CHECK(run({"convert", "3", "m"}).status == sw::cli::usage);
 }
+
+TEST_CASE("a mistyped command is answered with the one meant") {
+    auto r = run({"clearence", "x.ini"});
+    CHECK(r.status == sw::cli::usage);
+    CHECK(r.err.starts_with("spanwright: no command clearence; did you mean clearance?\n\n"));
+    CHECK(run({"levitate"}).err.starts_with("spanwright: no command levitate\n\n"));
+}
