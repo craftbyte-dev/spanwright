@@ -61,7 +61,7 @@ The sections are:
 
 | section | keys |
 | --- | --- |
-| `[line]` | `name`, `conductor` (a library name), `spans` (lengths, when there are no structures), `ground` (a CSV profile beside the file), `structures` (a CSV survey of them), `bundle` (subconductors a phase) and `spacing` |
+| `[line]` | `name`, `conductor` (a library name), `spans` (lengths, when there are no structures), `ground` (a CSV profile beside the file), `structures` (a CSV survey of them), `library` (a file of conductors of its own, searched first), `bundle` (subconductors a phase) and `spacing` |
 | `[conductor]` | `base`, then any of `name`, `family`, `stranding`, `area`, `diameter`, `mass`, `strength`, `modulus`, `initial modulus`, `creep`, `expansion`, `resistance`, `hot resistance` |
 | `[stringing]` | `temperature`, `tension` (horizontal); without a tension, the most the limits allow |
 | `[limits]` | a case name, or `strung`, with a share of the rated strength (`60%`) or a force; add `final` to the name to limit the crept conductor |

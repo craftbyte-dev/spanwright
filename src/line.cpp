@@ -79,7 +79,16 @@ Family family(const ini::Section& s) {
                      s.line("family"));
 }
 
-const Conductor& library_conductor(const ini::Section& s, const std::string& key) {
+/// The conductors a line's own library file gives, searched before spanwright's.
+using Own = std::vector<Conductor>;
+
+const Conductor& library_conductor(const ini::Section& s, const std::string& key, const Own& own) {
+    std::string wanted = text::lower(text::trim(s.get(key)));
+    for (const Conductor& c : own) {
+        if (wanted == text::lower(c.name) || wanted == text::lower(c.title())) {
+            return c;
+        }
+    }
     try {
         return find_conductor(s.get(key));
     } catch (const InputError& e) {
@@ -87,13 +96,13 @@ const Conductor& library_conductor(const ini::Section& s, const std::string& key
     }
 }
 
-Conductor conductor(const ini::Section& s) {
+Conductor conductor(const ini::Section& s, const Own& own) {
     s.only({"base", "name", "family", "stranding", "area", "core", "diameter", "mass", "strength",
             "model", "modulus", "initial modulus", "creep", "expansion", "resistance",
             "hot resistance"});
     Conductor c;
     if (s.has("base")) {
-        c = library_conductor(s, "base");
+        c = library_conductor(s, "base", own);
     }
     c.name = s.get("name", c.name.empty() ? "custom" : c.name);
     if (s.has("family")) {
@@ -306,6 +315,68 @@ thermal::Conditions rating(const ini::Section& s) {
     return k;
 }
 
+ShieldWire shield_wire(const ini::Section& s, const Own& own) {
+    s.only({"conductor", "above", "tension", "ratio", "temperature"});
+    ShieldWire w;
+    for (const char* key : {"conductor", "above", "tension"}) {
+        if (!s.has(key)) {
+            throw InputError(std::string("[shield] needs its ") + key, s.line());
+        }
+    }
+    w.conductor = library_conductor(s, "conductor", own);
+    set(w.above, s, "above", Kind::length);
+    set(w.horizontal, s, "tension", Kind::force);
+    if (!(w.above > 0) || !(w.horizontal > 0)) {
+        throw InputError(
+            "a shield wire is attached above the phase and strung to a "
+            "tension greater than nothing",
+            s.line());
+    }
+    if (s.has("ratio")) {
+        std::string v(text::trim(s.get("ratio")));
+        bool percent = !v.empty() && v.back() == '%';
+        auto r = text::number(percent ? v.substr(0, v.size() - 1) : v);
+        double share = r ? (percent ? *r / 100 : *r) : 0;
+        if (!(share > 0 && share <= 1)) {
+            throw InputError("ratio is a share of the phase's sag, as 80%", s.line("ratio"));
+        }
+        w.ratio = share;
+    }
+    set(w.temperature, s, "temperature", Kind::temperature);
+    return w;
+}
+
+/// A library file of conductors: a [conductor NAME] section for each, with the keys of a line's
+/// [conductor] section.
+Own read_library(const std::string& path) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file) {
+        throw InputError("cannot read the file", 0, path);
+    }
+    std::stringstream text;
+    text << file.rdbuf();
+    Own out;
+    try {
+        for (const ini::Section& s : ini::parse(text.str())) {
+            if (s.name().rfind("conductor ", 0) != 0) {
+                throw InputError(
+                    "a library holds [conductor NAME] sections, not [" + s.name() + "]", s.line());
+            }
+            Conductor c = conductor(s, out);
+            if (!s.has("name")) {
+                c.name = std::string(text::trim(s.written().substr(10)));
+            }
+            out.push_back(c);
+        }
+    } catch (const InputError& e) {
+        throw e.from(path);
+    }
+    if (out.empty()) {
+        throw InputError("the library holds no conductors", 0, path);
+    }
+    return out;
+}
+
 /// Where a structure was given: its section's line and its chainage's, or the survey's.
 struct Where {
     int line = 0;
@@ -464,6 +535,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
     const ini::Section* custom = nullptr;
     bool strung = false;
     const ini::Section* limits = nullptr;
+    const ini::Section* shield = nullptr;
     std::vector<Where> standing;
     std::vector<int> weather_lines;
     for (const ini::Section& s : sections) {
@@ -477,7 +549,8 @@ Line parse_line(std::string_view text, const std::string& directory) {
             }
         }
         if (n == "line") {
-            s.only({"name", "conductor", "spans", "ground", "structures", "bundle", "spacing"});
+            s.only({"name", "conductor", "library", "spans", "ground", "structures", "bundle",
+                    "spacing"});
             head = &s;
         } else if (n == "conductor") {
             custom = &s;
@@ -493,35 +566,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
         } else if (n == "limits") {
             limits = &s;
         } else if (n == "shield") {
-            s.only({"conductor", "above", "tension", "ratio", "temperature"});
-            ShieldWire w;
-            for (const char* key : {"conductor", "above", "tension"}) {
-                if (!s.has(key)) {
-                    throw InputError(std::string("[shield] needs its ") + key, s.line());
-                }
-            }
-            w.conductor = library_conductor(s, "conductor");
-            set(w.above, s, "above", Kind::length);
-            set(w.horizontal, s, "tension", Kind::force);
-            if (!(w.above > 0) || !(w.horizontal > 0)) {
-                throw InputError(
-                    "a shield wire is attached above the phase and strung to a "
-                    "tension greater than nothing",
-                    s.line());
-            }
-            if (s.has("ratio")) {
-                std::string v(text::trim(s.get("ratio")));
-                bool percent = !v.empty() && v.back() == '%';
-                auto r = text::number(percent ? v.substr(0, v.size() - 1) : v);
-                double share = r ? (percent ? *r / 100 : *r) : 0;
-                if (!(share > 0 && share <= 1)) {
-                    throw InputError("ratio is a share of the phase's sag, as 80%",
-                                     s.line("ratio"));
-                }
-                w.ratio = share;
-            }
-            set(w.temperature, s, "temperature", Kind::temperature);
-            line.shield = w;
+            shield = &s;
         } else if (n == "vibration") {
             s.only({"terrain", "temperature"});
             std::string t = text::lower(s.get("terrain", "obstacles"));
@@ -599,10 +644,18 @@ Line parse_line(std::string_view text, const std::string& directory) {
         throw InputError("give the conductor in [line] or in [conductor], not both",
                          head->line("conductor"));
     }
+    Own own;
+    if (head->has("library")) {
+        std::filesystem::path file = head->get("library");
+        if (file.is_relative() && !directory.empty()) {
+            file = std::filesystem::path(directory) / file;
+        }
+        own = read_library(file.string());
+    }
     if (custom) {
-        line.conductor = conductor(*custom);
+        line.conductor = conductor(*custom, own);
     } else if (head->has("conductor")) {
-        line.conductor = library_conductor(*head, "conductor");
+        line.conductor = library_conductor(*head, "conductor", own);
     } else {
         throw InputError("[line] needs a conductor", head->line());
     }
@@ -624,6 +677,9 @@ Line parse_line(std::string_view text, const std::string& directory) {
     }
     if (!strung) {
         throw InputError("a line file needs a [stringing] section");
+    }
+    if (shield) {
+        line.shield = shield_wire(*shield, own);
     }
     // a case given a current runs the conductor at the temperature that current heats it to
     for (std::size_t i = 0; i < line.weather.size(); ++i) {

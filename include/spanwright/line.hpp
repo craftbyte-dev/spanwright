@@ -133,7 +133,8 @@ struct Line {
 ///
 ///     [line]        name, conductor (a library name), spans (lengths, comma separated, when
 ///                   the file gives no structures), ground (a CSV profile, beside the file),
-///                   structures (a CSV survey of them, beside the file),
+///                   structures (a CSV survey of them, beside the file), library (a file of
+///                   [conductor NAME] sections, searched before spanwright's own),
 ///                   bundle (subconductors a phase) and spacing
 ///     [structure NAME] chainage, ground (its elevation, from the profile when not given),
 ///                   height (of the attachment above the ground), hold (suspension or dead

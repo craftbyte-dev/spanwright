@@ -475,3 +475,33 @@ TEST_CASE("a mistyped key or section is answered with the one meant") {
     CHECK(message("[line]\nconductor = Drake\nspans = 300\n[stringin]\ntension = 2 kN\n") ==
           "line 4: no section [stringin]; did you mean [stringing]?");
 }
+
+TEST_CASE("a line may name a library of its own conductors, searched first") {
+    auto dir = std::filesystem::temp_directory_path() / "spanwright-line-library";
+    std::filesystem::create_directories(dir / "library");
+    std::filesystem::copy_file(std::string(SPANWRIGHT_EXAMPLES) + "/library/yard-stock.ini",
+                               dir / "library" / "yard-stock.ini",
+                               std::filesystem::copy_options::overwrite_existing);
+    std::ofstream(dir / "tap.ini", std::ios::binary)
+        << "[line]\nconductor = Waxwing\nlibrary = library/yard-stock.ini\nspans = 400, 380\n"
+           "[stringing]\ntension = 6 kN\n"
+           "[shield]\nconductor = Drake 2019\nabove = 3\ntension = 9 kN\n";
+    sw::Line l = sw::read_line((dir / "tap.ini").string());
+    CHECK(l.conductor.title() == "ACSR Waxwing");
+    CHECK_THAT(l.conductor.core, WithinAbs(7.5e-6, 1e-15));
+    REQUIRE(l.shield.has_value());
+    CHECK(l.shield->conductor.title() == "ACSR Drake 2019");
+    CHECK_THAT(l.shield->conductor.strength, WithinAbs(136500, 1e-9));
+    CHECK_THAT(l.shield->conductor.creep, WithinAbs(0.0002, 1e-15));
+    // a library that names something else, or nothing, is refused by name
+    std::ofstream(dir / "bad.ini", std::ios::binary) << "[cable X]\nbase = Drake\n";
+    std::ofstream(dir / "uses-bad.ini", std::ios::binary)
+        << "[line]\nconductor = X\nlibrary = bad.ini\nspans = 300\n[stringing]\ntension = 6 kN\n";
+    CHECK_THROWS_WITH(sw::read_line((dir / "uses-bad.ini").string()),
+                      (dir / "bad.ini").string() +
+                          ", line 1: a library holds [conductor NAME] sections, not [cable x]");
+    std::ofstream(dir / "lost.ini", std::ios::binary)
+        << "[line]\nconductor = X\nlibrary = none.ini\nspans = 300\n[stringing]\ntension = 6 kN\n";
+    CHECK_THROWS_WITH(sw::read_line((dir / "lost.ini").string()),
+                      (dir / "none.ini").string() + ": cannot read the file");
+}
