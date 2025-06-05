@@ -83,6 +83,19 @@ struct Crossing {
     double surface = 0;
 };
 
+/// Something beside the line the conductor must keep clear of when the wind blows it out: a
+/// building, a sign or a tree line.
+struct Object {
+    std::string name;
+    /// Where it stands along the line, and how far to the side of the conductor, metres.
+    double chainage = 0;
+    double offset = 0;
+    /// The elevation of its top, the corner the conductor comes nearest.
+    double top = 0;
+    /// The least the conductor may come to it in any direction.
+    double clearance = 0;
+};
+
 /// The shield wire strung above the phase conductor to take lightning.
 struct ShieldWire {
     Conductor conductor;
@@ -113,6 +126,7 @@ struct Line {
     /// The least the conductor may come to the ground, metres; nothing when the file sets none.
     double ground_clearance = 0;
     std::vector<Crossing> crossings;
+    std::vector<Object> objects;
     /// The shield wire, when the line has one.
     std::optional<ShieldWire> shield;
     /// The air, surface and sun a current is rated in, for weather cases given a current.
@@ -159,6 +173,8 @@ struct Line {
 ///     [weather NAME] district (heavy, medium or light, to start from), temperature, ice, wind
 ///                   (a pressure), wind speed, constant and ice density; or a current, and the
 ///                   air it runs in, for the conductor's temperature to be worked out
+///     [object NAME] chainage, offset (to the side of the conductor), top (its elevation) and
+///                   clearance
 ///     [shield]      conductor (a library name), above (its attachment over the phase's),
 ///                   tension, ratio (the most its sag may be of the phase's, 80% unless given)
 ///                   and temperature (to compare them at)

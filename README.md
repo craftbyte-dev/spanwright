@@ -70,6 +70,7 @@ The sections are:
 | `[structure NAME]` | `chainage`, `ground` (from the profile when not given), `height`, `hold` (`suspension` or `dead end`), `angle` (the line's turn), `insulator`, `insulator weight` |
 | `[shield]` | `conductor`, `above` (its attachment over the phase's), `tension`, `ratio` (80% unless given), `temperature` |
 | `[clearance]` | `ground`, the least the conductor may come to the ground, and `swing`, the most an insulator may swing |
+| `[object NAME]` | `chainage`, `offset` (to the side of the conductor), `top` (its elevation), `clearance` |
 | `[crossing NAME]` | `from`, `to`, `clearance`, `surface` (the ground's when not given) |
 
 Every quantity takes its unit: `28 kN`, `6300 lb`, `0.5 in`, `4 psf`, `60 F`, `795 kcmil`. A bare

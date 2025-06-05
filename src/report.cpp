@@ -151,6 +151,14 @@ Report report(const Line& line) {
             }
             body += x.str() + "\n";
         }
+        for (const ObjectCheck& o : objects(line, st)) {
+            if (!o.enough()) {
+                r.findings.push_back({"the conductor blows within " +
+                                      show(o.nearest.distance, Kind::length) + " of " +
+                                      o.object.name + " under " + o.nearest.weather +
+                                      ", short of " + show(o.object.clearance, Kind::length)});
+            }
+        }
     }
 
     if (!line.structures.empty()) {

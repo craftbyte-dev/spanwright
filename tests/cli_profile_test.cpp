@@ -22,6 +22,9 @@ TEST_CASE("the Ridge Crossing keeps its clearance over the ridge, narrowly") {
           "\n"
           "the least is 6.45 m in span 11-12 under hot, 0.35 m more than needed\n"
           "\n"
+          "object             case   blown out m  conductor m  distance m  needed m\n"
+          "Hollow Brook barn  heavy         2.34       243.19        6.40      3.00\n"
+          "\n"
           "crossing        case     at m  conductor m  surface m  clearance m  needed m\n"
           "county road 14  hot    102.00       230.08     220.45         9.64      7.00\n"
           "Hollow Brook    hot   1016.00       244.47     237.60         6.87      6.50\n");

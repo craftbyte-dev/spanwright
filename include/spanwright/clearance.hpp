@@ -54,4 +54,31 @@ struct CrossingCheck {
 /// Every crossing of the line, checked.
 std::vector<CrossingCheck> crossings(const Line& line, const SagTension& st);
 
+/// How near the conductor comes to an object beside the line in one case.
+struct Nearness {
+    std::string weather;
+    /// How far the wind blows the conductor out toward the object, and its elevation there.
+    double blown = 0;
+    double elevation = 0;
+    /// The straight distance from the conductor to the object's top corner.
+    double distance = 0;
+};
+
+/// How near the final conductor comes to an object in a case: swung out by the wind toward it,
+/// its sag below the chord turned through the swing, so it moves out by the sag times the sine
+/// of the swing and down by the sag times its cosine. Throws DesignError when the object is not
+/// beside a span of the line.
+Nearness near_object(const Line& line, const Object& object, const Case& c);
+
+/// An object beside the line and the nearest the conductor comes to it in any case.
+struct ObjectCheck {
+    Object object;
+    Nearness nearest;
+
+    bool enough() const { return nearest.distance >= object.clearance; }
+};
+
+/// Every object of the line, checked.
+std::vector<ObjectCheck> objects(const Line& line, const SagTension& st);
+
 }  // namespace sw

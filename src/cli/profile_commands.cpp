@@ -47,6 +47,10 @@ int clearance_command(Args& args, Streams& io) {
         for (const CrossingCheck& c : over) {
             short_of = short_of || !c.enough();
         }
+        std::vector<ObjectCheck> beside = objects(line, st);
+        for (const ObjectCheck& o : beside) {
+            short_of = short_of || !o.enough();
+        }
         if (as_json) {
             json::Value crossed = json::Value::array();
             for (const CrossingCheck& c : over) {
@@ -103,6 +107,18 @@ int clearance_command(Args& args, Streams& io) {
                    << (margin >= 0 ? " more than needed" : " less than needed");
         }
         io.out << "\n";
+        if (!beside.empty()) {
+            text::Table b({"object", "case", heading("blown out", Kind::length),
+                           heading("conductor", Kind::length), heading("distance", Kind::length),
+                           heading("needed", Kind::length), ""});
+            for (const ObjectCheck& o : beside) {
+                b.row({o.object.name, o.nearest.weather, figure(o.nearest.blown, Kind::length),
+                       figure(o.nearest.elevation, Kind::length),
+                       figure(o.nearest.distance, Kind::length),
+                       figure(o.object.clearance, Kind::length), o.enough() ? "" : "short"});
+            }
+            io.out << "\n" << b.str();
+        }
         if (over.empty()) {
             return short_of ? findings : ok;
         }

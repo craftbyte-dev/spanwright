@@ -510,6 +510,12 @@ std::vector<Line> tension_sections(const Line& line) {
                 part.crossings.push_back(piece);
             }
         }
+        part.objects.clear();
+        for (const Object& o : line.objects) {
+            if (o.chainage >= from && o.chainage <= to) {
+                part.objects.push_back(o);
+            }
+        }
         out.push_back(part);
         start = j;
     }
@@ -612,6 +618,26 @@ Line parse_line(std::string_view text, const std::string& directory) {
             }
             line.structures.push_back(structure(s, name));
             standing.push_back({s.line(), s.line("chainage")});
+        } else if (n.rfind("object ", 0) == 0) {
+            s.only({"chainage", "offset", "top", "clearance"});
+            Object o;
+            o.name = std::string(text::trim(s.written().substr(7)));
+            for (const char* key : {"chainage", "offset", "top", "clearance"}) {
+                if (!s.has(key)) {
+                    throw InputError("object " + o.name + " needs its " + key, s.line());
+                }
+            }
+            set(o.chainage, s, "chainage", Kind::length);
+            set(o.offset, s, "offset", Kind::length);
+            set(o.top, s, "top", Kind::length);
+            set(o.clearance, s, "clearance", Kind::length);
+            if (!(o.offset > 0) || !(o.clearance > 0)) {
+                throw InputError(
+                    "an object stands to the side of the conductor and needs a "
+                    "clearance greater than nothing",
+                    s.line());
+            }
+            line.objects.push_back(o);
         } else if (n.rfind("crossing ", 0) == 0) {
             line.crossings.push_back(crossing(s, std::string(text::trim(s.written().substr(9)))));
         } else if (n.rfind("weather ", 0) == 0) {

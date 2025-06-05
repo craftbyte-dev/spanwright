@@ -505,3 +505,20 @@ TEST_CASE("a line may name a library of its own conductors, searched first") {
     CHECK_THROWS_WITH(sw::read_line((dir / "lost.ini").string()),
                       (dir / "none.ini").string() + ": cannot read the file");
 }
+
+TEST_CASE("objects beside the line are read with their names as written") {
+    std::string base = "[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n";
+    sw::Line l = sw::parse_line(base +
+                                "[object Grain Bin 3]\nchainage = 120\noffset = 25 ft\n"
+                                "top = 212.4 m\nclearance = 10 ft\n");
+    REQUIRE(l.objects.size() == 1);
+    CHECK(l.objects[0].name == "Grain Bin 3");
+    CHECK_THAT(l.objects[0].offset, WithinAbs(7.62, 1e-12));
+    CHECK_THAT(l.objects[0].clearance, WithinAbs(3.048, 1e-12));
+    CHECK(message(base + "[object shed]\nchainage = 120\noffset = 5\ntop = 200\n") ==
+          "line 6: object shed needs its clearance");
+    CHECK(
+        message(base + "[object shed]\nchainage = 120\noffset = 0\ntop = 200\nclearance = 3\n") ==
+        "line 6: an object stands to the side of the conductor and needs a clearance greater than "
+        "nothing");
+}

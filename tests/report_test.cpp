@@ -76,3 +76,13 @@ TEST_CASE("a limit the file's own tension breaks is a finding") {
     // pulled tighter, the conductor lifts the dead end below its neighbour in the gale
     CHECK(r.findings[1].what == "the conductor pulls structure 14 up under gale");
 }
+
+TEST_CASE("an object the conductor blows too near is a finding") {
+    sw::Line l = ridge();
+    l.objects[0].clearance = 7;
+    sw::Report r = sw::report(l);
+    REQUIRE(r.findings.size() == 1);
+    CHECK(r.findings[0].what ==
+          "the conductor blows within 6.40 m of Hollow Brook barn under heavy, "
+          "short of 7.00 m");
+}

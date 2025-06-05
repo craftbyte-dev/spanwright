@@ -147,3 +147,34 @@ TEST_CASE("a clearance needs structures and ground") {
     CHECK_THROWS_AS(sw::lowest(bare, st.cases[0], sw::Stage::final), sw::DesignError);
     CHECK_THROWS_AS(sw::clearances(bare, st), sw::DesignError);
 }
+
+TEST_CASE("the wind blows the conductor out toward an object beside the line") {
+    sw::Line l = ridge();
+    REQUIRE(l.objects.size() == 1);
+    const sw::Object& barn = l.objects[0];
+    CHECK(barn.name == "Hollow Brook barn");
+    sw::SagTension st = sw::sag_tension(l);
+    // still air hangs the conductor straight down, so it is the offset and the height apart
+    const sw::Case& hot = st.find("hot");
+    sw::Nearness still = sw::near_object(l, barn, hot);
+    CHECK(still.blown == 0);
+    CHECK_THAT(still.distance,
+               WithinRel(std::hypot(barn.offset, barn.top - still.elevation), 1e-12));
+    // a wind blows it out by the sag times the sine of the swing
+    const sw::Case& gale = st.find("gale");
+    sw::Nearness blown = sw::near_object(l, barn, gale);
+    double x = barn.chainage - l.structures[3].chainage;
+    double sag =
+        sw::catenary::Curve(l.spans[3], gale.final.horizontal, gale.load.resultant).below_chord(x);
+    CHECK_THAT(blown.blown, WithinRel(sag * std::sin(gale.load.swing()), 1e-12));
+    CHECK(blown.distance < std::hypot(barn.offset, barn.top - blown.elevation));
+    auto checks = sw::objects(l, st);
+    REQUIRE(checks.size() == 1);
+    CHECK(checks[0].nearest.weather == "heavy");
+    CHECK(checks[0].enough());
+    // an object the wind blows the conductor into is no distance away
+    sw::Object hedge{"hedge", barn.chainage, 1.0, 400, 2};
+    CHECK(sw::near_object(l, hedge, gale).distance == 0);
+    sw::Object far{"far", 5000, 3, 200, 2};
+    CHECK_THROWS_WITH(sw::near_object(l, far, gale), "object far is not beside the line");
+}

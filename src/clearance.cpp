@@ -137,4 +137,48 @@ std::vector<CrossingCheck> crossings(const Line& line, const SagTension& st) {
     return out;
 }
 
+Nearness near_object(const Line& line, const Object& object, const Case& c) {
+    if (line.structures.empty()) {
+        throw DesignError("an object needs the line's structures");
+    }
+    for (std::size_t i = 0; i < line.spans.size(); ++i) {
+        double start = line.structures[i].chainage;
+        double end = line.structures[i + 1].chainage;
+        if (object.chainage < start || object.chainage > end) {
+            continue;
+        }
+        double x = object.chainage - start;
+        catenary::Curve curve(line.spans[i], c.final.horizontal, c.load.resultant);
+        double sag = curve.below_chord(x);
+        Nearness n;
+        n.weather = c.weather.name;
+        n.blown = sag * std::sin(c.load.swing());
+        n.elevation = conductor_elevation(line, i, c.final.horizontal, c.load, x);
+        n.distance = std::hypot(object.offset - n.blown, object.top - n.elevation);
+        // blown past the object's side below its top, the conductor is into it
+        if (n.blown >= object.offset && n.elevation <= object.top) {
+            n.distance = 0;
+        }
+        return n;
+    }
+    throw DesignError("object " + object.name + " is not beside the line");
+}
+
+std::vector<ObjectCheck> objects(const Line& line, const SagTension& st) {
+    std::vector<ObjectCheck> out;
+    for (const Object& o : line.objects) {
+        ObjectCheck check{o, {}};
+        bool first = true;
+        for (const Case& c : st.cases) {
+            Nearness n = near_object(line, o, c);
+            if (first || n.distance < check.nearest.distance) {
+                check.nearest = n;
+                first = false;
+            }
+        }
+        out.push_back(check);
+    }
+    return out;
+}
+
 }  // namespace sw
