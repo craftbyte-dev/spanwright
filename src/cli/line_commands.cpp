@@ -6,10 +6,7 @@
 #include "spanwright/cli.hpp"
 #include "spanwright/design.hpp"
 #include "spanwright/error.hpp"
-#include "spanwright/report.hpp"
-#include "spanwright/sagging.hpp"
 #include "spanwright/sagtension.hpp"
-#include "spanwright/shield.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/units.hpp"
 
@@ -20,10 +17,6 @@ using units::figure;
 using units::Kind;
 using units::show;
 using units::unit_of;
-
-std::string heading(const char* what, Kind kind) {
-    return std::string(what) + " " + unit_of(kind);
-}
 
 json::Value hang_json(const Hang& h) {
     json::Value sags = json::Value::array();
@@ -236,44 +229,6 @@ int chart_command(Args& args, Streams& io) {
     return ok;
 }
 
-int sagging_command(Args& args, Streams& io) {
-    auto which = args.option("span");
-    auto at = args.quantity("temperature", Kind::temperature);
-    int returns = args.whole("returns", 1, 20).value_or(3);
-    auto below = args.quantity("below", Kind::length);
-    Line line = load_line(args);
-    if (!which) {
-        throw UsageError("give the --span to sag, by its number or its structures");
-    }
-    std::size_t i = find_span(line, *which);
-    SagTension st = sag_tension(line);
-    double t = at.value_or(line.stringing.temperature);
-    double weight = line.conductor.weight();
-    double h = st.initial.horizontal(weight, t);
-    const catenary::Span& span = line.spans[i];
-    catenary::Curve c(span, h, weight);
-    io.out << line.name << ", span " << span_name(line, i) << ": "
-           << show(span.length, Kind::length)
-           << (span.rise == 0 ? ", level"
-                              : (span.rise > 0 ? ", rising " : ", falling ") +
-                                    show(std::abs(span.rise), Kind::length))
-           << ", the new conductor at " << show(t, Kind::temperature) << "\n"
-           << "horizontal " << show(h, Kind::force) << "; sag " << show(c.sag(), Kind::length)
-           << " below the chord at " << show(c.sag_point(), Kind::length) << " from the near end\n"
-           << "stopwatch: " << returns << (returns == 1 ? " return" : " returns") << " in "
-           << text::fixed(sagging::stopwatch(c, line.conductor.mass, returns), 2) << " s\n"
-           << "targets: sight between marks " << show(c.sag(), Kind::length)
-           << " below each attachment\n";
-    if (below) {
-        sagging::Sight s = sagging::angle_of_sight(c, *below);
-        io.out << "angle of sight from " << show(*below, Kind::length)
-               << " below the near attachment: " << show(std::abs(s.angle), Kind::angle)
-               << (s.angle < 0 ? " down" : " up") << ", touching the conductor "
-               << show(s.touches, Kind::length) << " out\n";
-    }
-    return ok;
-}
-
 int vibration_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     return each_section(args, io, as_json, [&](const Line& line) -> int {
@@ -337,107 +292,6 @@ int vibration_command(Args& args, Streams& io) {
     });
 }
 
-int report_command(Args& args, Streams& io) {
-    auto out = args.option("out");
-    std::vector<Line> parts = load_sections(args, false);
-    // one document for the whole line, a part of it for each section
-    std::string markdown;
-    std::string overview;
-    std::size_t found = 0;
-    for (std::size_t k = 0; k < parts.size(); ++k) {
-        Report r = report(parts[k]);
-        found += r.findings.size();
-        if (parts.size() > 1) {
-            const Line& p = parts[k];
-            overview += "| " + std::to_string(k + 1) + " | " + p.structures.front().name + " to " +
-                        p.structures.back().name + " | " + std::to_string(p.spans.size()) + " | " +
-                        figure(Section(p.spans).ruling(), Kind::length) + " | " +
-                        std::to_string(r.findings.size()) + " |\n";
-        }
-        std::string text = r.markdown;
-        if (parts.size() > 1) {
-            const Line& p = parts[k];
-            // each section's title says which it is, and its headings sit one level down
-            std::string title = "# " + p.name + ", section " + std::to_string(k + 1) + " of " +
-                                std::to_string(parts.size()) + ": " + p.structures.front().name +
-                                " to " + p.structures.back().name + "\n";
-            text = title + text.substr(text.find('\n') + 1);
-            for (std::size_t at = text.find("\n## "); at != std::string::npos;
-                 at = text.find("\n## ", at + 4)) {
-                text.insert(at + 1, "#");
-            }
-        }
-        markdown += "\n" + text;
-    }
-    if (parts.size() > 1) {
-        markdown = "# " + parts.front().name + "\n\nThe line has " + std::to_string(parts.size()) +
-                   " tension sections, each strung and worked on its own ruling span.\n\n" +
-                   "| section | from and to | spans | ruling span (" + unit_of(Kind::length) +
-                   ") | findings |\n| --- | --- | ---: | ---: | ---: |\n" + overview + markdown;
-    } else {
-        markdown.erase(0, 1);
-    }
-    if (!out) {
-        io.out << markdown;
-    } else {
-        save(*out, markdown);
-        io.out << "wrote the report on " << parts.front().name << " to " << *out << ", " << found
-               << (found == 1 ? " finding" : " findings") << "\n";
-    }
-    return found == 0 ? ok : findings;
-}
-
-int check_command(Args& args, Streams& io) {
-    bool as_json = args.flag("json");
-    std::vector<Line> parts = load_sections(args, false);
-    std::vector<std::string> found;
-    std::vector<std::string> notes;
-    for (std::size_t k = 0; k < parts.size(); ++k) {
-        const Line& line = parts[k];
-        std::string where = parts.size() == 1 ? "" : "section " + std::to_string(k + 1) + ": ";
-        Report r = report(line);
-        for (const Finding& f : r.findings) {
-            found.push_back(where + f.what);
-        }
-        for (const std::string& n : r.notes) {
-            notes.push_back(where + n);
-        }
-        if (line.shield && !line.structures.empty()) {
-            std::vector<ShieldSpan> spans = coordinate(line);
-            for (std::size_t i = 0; i < spans.size(); ++i) {
-                if (spans[i].ratio() > line.shield->ratio || spans[i].separation <= 0) {
-                    found.push_back(where + "the shield wire sags " +
-                                    text::fixed(100 * spans[i].ratio(), 0) +
-                                    "% of the phase in span " + span_name(line, i));
-                }
-            }
-        }
-    }
-    if (as_json) {
-        json::Value list = json::Value::array();
-        for (const std::string& f : found) {
-            list.add(f);
-        }
-        json::Value said = json::Value::array();
-        for (const std::string& n : notes) {
-            said.add(n);
-        }
-        json::Value doc = document("check");
-        doc.put("line", parts.front().name).put("findings", list).put("notes", said);
-        io.out << doc.str();
-        return found.empty() ? ok : findings;
-    }
-    io.out << parts.front().name << ": " << found.size()
-           << (found.size() == 1 ? " finding" : " findings") << "\n";
-    for (const std::string& f : found) {
-        io.out << "- " << f << "\n";
-    }
-    for (const std::string& n : notes) {
-        io.out << "note: " << n << "\n";
-    }
-    return found.empty() ? ok : findings;
-}
-
 int spans_command(Args& args, Streams& io) {
     auto name = args.option("case");
     bool fresh = args.flag("new");
@@ -493,63 +347,6 @@ int spans_command(Args& args, Streams& io) {
                   "span; the tensions are at each end\n";
         return ok;
     });
-}
-
-int measure_command(Args& args, Streams& io) {
-    auto which = args.option("span");
-    auto sag = args.quantity("sag", Kind::length);
-    auto seconds = args.quantity("seconds", Kind::time);
-    int returns = args.whole("returns", 1, 20).value_or(3);
-    auto at = args.quantity("temperature", Kind::temperature);
-    bool final = args.flag("final");
-    Line line = load_line(args);
-    if (!which || !at) {
-        throw UsageError("give the --span measured and the --temperature it was measured at");
-    }
-    if (sag.has_value() == seconds.has_value()) {
-        throw UsageError("give the --sag measured, or the --seconds a stopwatch took, one of them");
-    }
-    std::size_t i = find_span(line, *which);
-    const catenary::Span& span = line.spans[i];
-    double w = line.conductor.weight();
-    double measured = sag ? *sag : sagging::sag_from_stopwatch(*seconds, returns);
-    double h = catenary::horizontal_for_sag(span, w, measured);
-    SagTension st = sag_tension(line);
-    const Strung& model = final ? st.final : st.initial;
-    double designed = model.horizontal(w, *at);
-    catenary::Curve wanted(span, designed, w);
-    catenary::Curve found(span, h, w);
-    // the horizontal tension is the section's, so the section is taken back to the stringing
-    // temperature on its ruling span: the same conductor at the same stage, cut to hang at the
-    // measured tension there
-    catenary::Span ruling = st.section.ruling_span();
-    catenary::Curve as_ruling(ruling, h, w);
-    double length = as_ruling.arc_length() /
-                    model.across(ruling, 1).stretched(as_ruling.average_tension(), *at);
-    double strung = model.across(ruling, length).horizontal(w, line.stringing.temperature);
-    double strung_design = st.cases.front().at(final ? Stage::final : Stage::initial).horizontal;
-    double take_up = found.arc_length() - wanted.arc_length();
-    io.out << line.name << ", span " << span_name(line, i) << " at " << show(*at, Kind::temperature)
-           << ": " << (final ? "final" : "new") << "\n";
-    if (seconds) {
-        io.out << returns << (returns == 1 ? " return" : " returns") << " in "
-               << text::fixed(*seconds, 2) << " s is a sag of " << show(measured, Kind::length)
-               << "\n";
-    }
-    io.out << "measured sag " << show(measured, Kind::length) << ", horizontal "
-           << show(h, Kind::force) << "\n"
-           << "designed sag " << show(wanted.midspan_sag(), Kind::length) << ", horizontal "
-           << show(designed, Kind::force) << "\n"
-           << "as found it is strung to " << show(strung, Kind::force) << " at "
-           << show(line.stringing.temperature, Kind::temperature) << ", against "
-           << show(strung_design, Kind::force) << " designed\n";
-    if (std::abs(take_up) < 0.005) {
-        io.out << "it hangs as designed\n";
-    } else {
-        io.out << (take_up > 0 ? "take up " : "let out ") << show(std::abs(take_up), Kind::length)
-               << " of conductor in the span to bring it to the design\n";
-    }
-    return ok;
 }
 
 int design_command(Args& args, Streams& io) {

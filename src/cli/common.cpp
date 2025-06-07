@@ -87,6 +87,10 @@ std::size_t find_span(const Line& line, const std::string& which) {
     throw UsageError("no span " + which + "; the spans are " + names);
 }
 
+std::string heading(const char* what, units::Kind kind) {
+    return std::string(what) + " " + units::unit_of(kind);
+}
+
 std::string thin(double metres) {
     bool si = units::shown() == units::System::si;
     double v = units::express(metres, si ? "mm" : "in", units::Kind::length);

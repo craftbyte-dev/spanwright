@@ -61,6 +61,9 @@ std::string describe(const thermal::Conditions& k);
 /// A span of the line by its number, from 1, or by the structures at its ends, as "4-5".
 std::size_t find_span(const Line& line, const std::string& which);
 
+/// A column's heading, its name and the unit its figures are in, as "sag m".
+std::string heading(const char* what, units::Kind kind);
+
 /// A thin length, as ice or a conductor's diameter, in mm or in, without its unit.
 std::string thin(double metres);
 

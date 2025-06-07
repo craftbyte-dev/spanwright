@@ -16,18 +16,10 @@
 #include "spanwright/units.hpp"
 
 namespace sw::cli {
-namespace {
-
 using units::figure;
 using units::Kind;
 using units::show;
 using units::unit_of;
-
-std::string heading(const char* what, Kind kind) {
-    return std::string(what) + " " + unit_of(kind);
-}
-
-}  // namespace
 
 int clearance_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
