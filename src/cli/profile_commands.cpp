@@ -504,6 +504,7 @@ int profile_command(Args& args, Streams& io) {
     // the whole line, every section at its own tension, unless one section is asked for
     auto which = args.whole("section", 1, 1000);
     Line line = read_line(args.finish(1, 1).front());
+    units::prefer(line.units);
     std::vector<Line> parts = tension_sections(line);
     if (which && static_cast<std::size_t>(*which) > parts.size()) {
         throw UsageError("the line has " + std::to_string(parts.size()) +

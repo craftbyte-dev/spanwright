@@ -522,3 +522,11 @@ TEST_CASE("objects beside the line are read with their names as written") {
         "line 6: an object stands to the side of the conductor and needs a clearance greater than "
         "nothing");
 }
+
+TEST_CASE("a line file may say the units it is shown in") {
+    std::string body = "conductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n";
+    CHECK(sw::parse_line("[line]\nunits = US\n" + body).units == sw::units::System::us);
+    CHECK(sw::parse_line("[line]\n" + body).units == sw::units::System::si);
+    CHECK(message("[line]\nunits = imperial\n" + body) ==
+          "line 2: units is si or us, not imperial");
+}

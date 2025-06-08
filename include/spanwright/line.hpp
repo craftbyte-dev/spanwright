@@ -11,6 +11,7 @@
 #include "spanwright/ground.hpp"
 #include "spanwright/loading.hpp"
 #include "spanwright/thermal.hpp"
+#include "spanwright/units.hpp"
 #include "spanwright/vibration.hpp"
 
 namespace sw {
@@ -113,6 +114,8 @@ struct ShieldWire {
 /// weather it must be worked out in.
 struct Line {
     std::string name;
+    /// The units the file would be shown in, unless the command line chooses.
+    units::System units = units::System::si;
     Conductor conductor;
     Stringing stringing;
     std::vector<Weather> weather;
@@ -148,7 +151,8 @@ struct Line {
 ///     [line]        name, conductor (a library name), spans (lengths, comma separated, when
 ///                   the file gives no structures), ground (a CSV profile, beside the file),
 ///                   structures (a CSV survey of them, beside the file), library (a file of
-///                   [conductor NAME] sections, searched before spanwright's own),
+///                   [conductor NAME] sections, searched before spanwright's own), units (si
+///                   or us, to show it in),
 ///                   bundle (subconductors a phase) and spacing
 ///     [structure NAME] chainage, ground (its elevation, from the profile when not given),
 ///                   height (of the attachment above the ground), hold (suspension or dead

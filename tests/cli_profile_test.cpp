@@ -356,3 +356,14 @@ TEST_CASE("the Coulee tap, surveyed in feet, clears its coulee") {
               "20.50\n"));
     CHECK(run({"check", example("coulee-tap.ini")}).status == sw::cli::ok);
 }
+
+TEST_CASE("a line file that prefers US units is shown in them unless told otherwise") {
+    auto plain = run({"clearance", example("coulee-tap.ini")});
+    CHECK(has(plain.out, "it must keep 18.50 ft clear\n"));
+    auto si = run({"clearance", example("coulee-tap.ini"), "--si"});
+    CHECK(has(si.out, "it must keep 5.64 m clear\n"));
+    CHECK(run({"clearance", example("coulee-tap.ini"), "--si", "--us"})
+              .err.starts_with("spanwright clearance: give --us or --si, not both\n"));
+    CHECK(has(run({"rating", example("coulee-tap.ini")}).out, " F, wind "));
+    CHECK(has(run({"profile", example("coulee-tap.ini")}).out, "<svg "));
+}

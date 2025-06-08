@@ -17,6 +17,7 @@ std::vector<Line> load_sections(Args& args, bool one) {
     auto which = args.whole("section", 1, 1000);
     std::vector<std::string> words = args.finish(1, 1);
     Line line = read_line(words.front());
+    units::prefer(line.units);
     std::vector<Line> parts = tension_sections(line);
     if (!one && !which) {
         return parts;

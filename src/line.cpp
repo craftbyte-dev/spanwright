@@ -556,7 +556,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
         }
         if (n == "line") {
             s.only({"name", "conductor", "library", "spans", "ground", "structures", "bundle",
-                    "spacing"});
+                    "spacing", "units"});
             head = &s;
         } else if (n == "conductor") {
             custom = &s;
@@ -666,6 +666,11 @@ Line parse_line(std::string_view text, const std::string& directory) {
         throw InputError("a line file needs a [line] section");
     }
     line.name = head->get("name", "line");
+    std::string shown = text::lower(head->get("units", "si"));
+    if (shown != "si" && shown != "us") {
+        throw InputError("units is si or us, not " + head->get("units"), head->line("units"));
+    }
+    line.units = shown == "us" ? units::System::us : units::System::si;
     if (custom && head->has("conductor")) {
         throw InputError("give the conductor in [line] or in [conductor], not both",
                          head->line("conductor"));

@@ -144,3 +144,24 @@ TEST_CASE("a difference of temperature has no offset") {
     CHECK_THAT(u::temperature_difference("-18F"), WithinAbs(-10, 1e-12));
     CHECK_THROWS_AS(u::temperature_difference("warm"), sw::InputError);
 }
+
+TEST_CASE("a file's preferred units hold unless the command line has chosen") {
+    {
+        u::ShowIn si(u::System::si);
+        CHECK(u::prefer(u::System::us));
+        CHECK(u::shown() == u::System::us);
+    }
+    CHECK(u::shown() == u::System::si);
+    {
+        u::ShowIn si(u::System::si);
+        u::choose();
+        CHECK_FALSE(u::prefer(u::System::us));
+        CHECK(u::shown() == u::System::si);
+        {
+            // a new scope starts unchosen again
+            u::ShowIn inner(u::System::si);
+            CHECK(u::prefer(u::System::us));
+        }
+        CHECK_FALSE(u::prefer(u::System::us));
+    }
+}

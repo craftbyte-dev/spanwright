@@ -214,6 +214,7 @@ double express(double si, std::string_view unit, Kind kind) {
 namespace {
 
 thread_local System system_shown = System::si;
+thread_local bool system_chosen = false;
 
 /// How a kind is shown in each system: the unit and the places it is read to.
 struct Shown {
@@ -255,12 +256,26 @@ Shown shown_as(Kind kind) {
 
 }  // namespace
 
-ShowIn::ShowIn(System system) : was_(system_shown) {
+ShowIn::ShowIn(System system) : was_(system_shown), was_chosen_(system_chosen) {
     system_shown = system;
+    system_chosen = false;
 }
 
 ShowIn::~ShowIn() {
     system_shown = was_;
+    system_chosen = was_chosen_;
+}
+
+bool prefer(System system) {
+    if (system_chosen) {
+        return false;
+    }
+    system_shown = system;
+    return true;
+}
+
+void choose() {
+    system_chosen = true;
 }
 
 System shown() {

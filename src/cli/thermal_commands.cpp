@@ -90,7 +90,14 @@ int rating_command(Args& args, Streams& io) {
     if (from.has_value() != lasting.has_value()) {
         throw UsageError("a step in current needs the current --from and how long it is --for");
     }
-    Conductor c = name ? find_conductor(*name) : read_line(words.front()).conductor;
+    Conductor c;
+    if (name) {
+        c = find_conductor(*name);
+    } else {
+        Line line = read_line(words.front());
+        units::prefer(line.units);
+        c = line.conductor;
+    }
     io.out << c.title() << ", " << describe(k);
     if (from) {
         double start = thermal::temperature(c, k, *from);

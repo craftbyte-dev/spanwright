@@ -57,10 +57,19 @@ class ShowIn {
 
   private:
     System was_;
+    bool was_chosen_;
 };
 
 /// The system quantities are being shown in.
 System shown();
+
+/// Shows quantities in a system a file prefers, unless the command line has chosen one, until the
+/// ShowIn in force ends. Returns whether it took.
+bool prefer(System system);
+
+/// Marks the system being shown as the command line's choice, which a file's preference does not
+/// change.
+void choose();
 
 /// The unit a kind is shown in, in the system being shown: m or ft, kN or lb, N/m or lb/ft.
 const char* unit_of(Kind kind);

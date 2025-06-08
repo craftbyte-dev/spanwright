@@ -234,8 +234,8 @@ void overview(std::ostream& out) {
         out << "  " << c.name << std::string(12 - c.name.size(), ' ') << c.summary << "\n";
     }
     out << "\nRun 'spanwright COMMAND --help' for a command's options. Any command given --us "
-           "shows\n"
-           "its quantities in US customary units.\n";
+           "shows\nits quantities in US customary units, and given --si in SI, whatever the line "
+           "file\nprefers.\n";
 }
 
 void help(const Command& c, std::ostream& out) {
@@ -292,7 +292,14 @@ int run(const std::vector<std::string>& words, std::istream& in, std::ostream& o
             return ok;
         }
         bool us = args.flag("us");
+        bool si = args.flag("si");
+        if (us && si) {
+            throw UsageError("give --us or --si, not both");
+        }
         units::ShowIn shown(us ? units::System::us : units::System::si);
+        if (us || si) {
+            units::choose();
+        }
         return c->run(args, io);
     } catch (const UsageError& e) {
         err << "spanwright " << c->name << ": " << e.what() << "\nusage: spanwright " << c->name
