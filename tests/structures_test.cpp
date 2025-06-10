@@ -124,3 +124,26 @@ TEST_CASE("a turn in the line pulls its structure inward by twice the tension's 
     // dead ends hold the conductor and do not swing
     CHECK(s[0].swing == 0);
 }
+
+TEST_CASE("factored loads: the weight and the wind across, and a dead end's pull along") {
+    sw::Line l = flat(0);
+    l.structures[1].angle = 6 * sw::units::pi / 180;
+    sw::SagTension st = sw::sag_tension(l);
+    const sw::Case& heavy = st.find("heavy");
+    auto s = sw::supports(l, heavy, sw::Stage::final);
+    sw::LoadFactors f;
+    auto loads = sw::structure_loads(l, heavy, f);
+    REQUIRE(loads.size() == 4);
+    double h = heavy.final.horizontal;
+    CHECK_THAT(loads[1].vertical, WithinRel(1.5 * (s[1].vertical + 200), 1e-12));
+    CHECK_THAT(loads[1].transverse, WithinRel(2.5 * heavy.load.horizontal * 300 +
+                                                  1.65 * 2 * h * std::sin(3 * sw::units::pi / 180),
+                                              1e-12));
+    CHECK(loads[1].longitudinal == 0);
+    CHECK_THAT(loads[0].longitudinal, WithinRel(1.65 * h, 1e-12));
+    CHECK_THAT(loads[3].longitudinal, WithinRel(1.65 * h, 1e-12));
+    // factors of one are the loads as they are
+    auto plain = sw::structure_loads(l, heavy, {1, 1, 1});
+    CHECK_THAT(plain[2].transverse, WithinRel(heavy.load.horizontal * 300, 1e-12));
+    CHECK_THROWS_AS(sw::structure_loads(l, heavy, {0, 1, 1}), sw::DesignError);
+}

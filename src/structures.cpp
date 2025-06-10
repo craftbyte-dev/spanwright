@@ -54,4 +54,24 @@ std::vector<Support> supports(const Line& line, const Case& c, Stage stage) {
     return out;
 }
 
+std::vector<StructureLoad> structure_loads(const Line& line, const Case& c, const LoadFactors& f) {
+    if (!(f.vertical > 0) || !(f.wind > 0) || !(f.tension > 0)) {
+        throw DesignError("load factors are greater than nothing");
+    }
+    std::vector<Support> held = supports(line, c, Stage::final);
+    double h = c.final.horizontal;
+    std::vector<StructureLoad> out;
+    for (const Support& s : held) {
+        const Structure& here = line.structures[s.structure];
+        StructureLoad l;
+        l.structure = s.structure;
+        l.vertical = f.vertical * (s.vertical + here.insulator_weight / 2);
+        double turn = 2 * h * std::sin(std::abs(here.angle) / 2);
+        l.transverse = f.wind * c.load.horizontal * s.wind_span + f.tension * turn;
+        l.longitudinal = here.hold == Hold::dead_end ? f.tension * h : 0;
+        out.push_back(l);
+    }
+    return out;
+}
+
 }  // namespace sw

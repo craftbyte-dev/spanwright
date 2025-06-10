@@ -530,3 +530,12 @@ TEST_CASE("a line file may say the units it is shown in") {
     CHECK(message("[line]\nunits = imperial\n" + body) ==
           "line 2: units is si or us, not imperial");
 }
+
+TEST_CASE("load factors of the file's own") {
+    std::string base = "[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n";
+    sw::Line l = sw::parse_line(base + "[loads]\nwind = 1.75\n");
+    CHECK(l.load_factors[0] == 1.5);
+    CHECK(l.load_factors[1] == 1.75);
+    CHECK(message(base + "[loads]\ntension = 0.5\n") ==
+          "line 7: tension is a load factor from 1 to 5");
+}

@@ -79,6 +79,7 @@ int conductors_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
 int design_command(Args& args, Streams& io);
 int districts_command(Args& args, Streams& io);
+int loads_command(Args& args, Streams& io);
 int measure_command(Args& args, Streams& io);
 int profile_command(Args& args, Streams& io);
 int pull_command(Args& args, Streams& io);

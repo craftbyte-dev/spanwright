@@ -34,6 +34,30 @@ struct Support {
 /// takes as a pendulum.
 double insulator_swing(double transverse, double vertical, double insulator_weight);
 
+/// The factors the loads a structure is designed for are multiplied by, NESC Grade B's for the
+/// combined ice and wind of rule 250B unless the line gives its own.
+struct LoadFactors {
+    double vertical = 1.50;
+    double wind = 2.50;
+    /// For the transverse pull of the tension at a turn, and the longitudinal pull at a dead end.
+    double tension = 1.65;
+};
+
+/// The factored loads one conductor puts on a structure in one case, newtons.
+struct StructureLoad {
+    std::size_t structure = 0;
+    /// Down, the conductor's weight and its ice, and half the insulator string's.
+    double vertical = 0;
+    /// Across the line, the wind on the wind span and the pull of a turn.
+    double transverse = 0;
+    /// Along the line, the horizontal tension a dead end holds on one side; a suspension holds
+    /// the same tension each side and takes none.
+    double longitudinal = 0;
+};
+
+/// The factored loads on every structure in a case, final.
+std::vector<StructureLoad> structure_loads(const Line& line, const Case& c, const LoadFactors& f);
+
 /// Each structure's support of the conductor in a case, at a stage. Throws DesignError when the
 /// line has no structures.
 std::vector<Support> supports(const Line& line, const Case& c, Stage stage);

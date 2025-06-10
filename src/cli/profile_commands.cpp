@@ -218,6 +218,64 @@ int structures_command(Args& args, Streams& io) {
     });
 }
 
+int loads_command(Args& args, Streams& io) {
+    auto name = args.option("case");
+    bool as_json = args.flag("json");
+    return each_section(args, io, as_json, [&](const Line& line) -> int {
+        if (line.structures.empty()) {
+            throw InputError("the line gives its spans but no structures");
+        }
+        SagTension st = sag_tension(line);
+        // the case that loads the conductor most, unless one is named
+        const Case* c = &st.cases.front();
+        if (name) {
+            c = &st.find(text::lower(*name));
+        } else {
+            for (const Case& k : st.cases) {
+                if (k.load.resultant > c->load.resultant) {
+                    c = &k;
+                }
+            }
+        }
+        LoadFactors f{line.load_factors[0], line.load_factors[1], line.load_factors[2]};
+        std::vector<StructureLoad> loads = structure_loads(line, *c, f);
+        if (as_json) {
+            json::Value list = json::Value::array();
+            for (const StructureLoad& l : loads) {
+                list.add(json::Value::object()
+                             .put("structure", line.structures[l.structure].name)
+                             .put("vertical_n", l.vertical)
+                             .put("transverse_n", l.transverse)
+                             .put("longitudinal_n", l.longitudinal));
+            }
+            json::Value doc = document("loads");
+            doc.put("line", line.name)
+                .put("case", c->weather.name)
+                .put("vertical_factor", f.vertical)
+                .put("wind_factor", f.wind)
+                .put("tension_factor", f.tension)
+                .put("structures", list);
+            io.out << doc.str();
+            return ok;
+        }
+        io.out << line.name << ": factored loads from one conductor under " << c->weather.name
+               << ", final\n"
+               << "factors " << text::fixed(f.vertical, 2) << " on the weight, "
+               << text::fixed(f.wind, 2) << " on the wind and " << text::fixed(f.tension, 2)
+               << " on the tension\n\n";
+        text::Table t({"structure", "hold", heading("vertical", Kind::force),
+                       heading("transverse", Kind::force), heading("longitudinal", Kind::force)});
+        for (const StructureLoad& l : loads) {
+            const Structure& s = line.structures[l.structure];
+            t.row({s.name, s.hold == Hold::dead_end ? "dead end" : "suspension",
+                   figure(l.vertical, Kind::force), figure(l.transverse, Kind::force),
+                   figure(l.longitudinal, Kind::force)});
+        }
+        io.out << t.str();
+        return ok;
+    });
+}
+
 int swing_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     return each_section(args, io, as_json, [&](const Line& line) -> int {

@@ -367,3 +367,25 @@ TEST_CASE("a line file that prefers US units is shown in them unless told otherw
     CHECK(has(run({"rating", example("coulee-tap.ini")}).out, " F, wind "));
     CHECK(has(run({"profile", example("coulee-tap.ini")}).out, "<svg "));
 }
+
+TEST_CASE("the factored loads on the Ridge Crossing's structures") {
+    auto r = run({"loads", example("ridge-crossing.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out.starts_with(
+        "Ridge Crossing: factored loads from one conductor under heavy, final\n"
+        "factors 1.50 on the weight, 2.50 on the wind and 1.65 on the tension\n"));
+    CHECK(has(r.out, "       12  suspension        17.37          13.87             0.00\n"));
+    CHECK(has(r.out, "       14  dead end           1.04           3.36            67.04\n"));
+    auto json = run({"loads", example("ridge-crossing.ini"), "--case", "gale", "--json"});
+    CHECK(has(json.out,
+              "  \"kind\": \"loads\",\n  \"line\": \"Ridge Crossing\",\n"
+              "  \"case\": \"gale\",\n  \"vertical_factor\": 1.5,\n"));
+    std::string light =
+        "[line]\nconductor = Drake\n[stringing]\ntension = 20 kN\n"
+        "[loads]\nvertical = 1.1\nwind = 1.2\ntension = 1.3\n"
+        "[structure A]\nchainage = 0\nground = 0\nheight = 15\nhold = dead end\n"
+        "[structure B]\nchainage = 300\nground = 0\nheight = 15\nhold = dead end\n";
+    auto own = run({"loads", cli_test::scratch("factors.ini", light)});
+    CHECK(has(own.out, "factors 1.10 on the weight, 1.20 on the wind and 1.30 on the tension\n"));
+    CHECK(run({"loads", example("kettle-creek.ini")}).status == sw::cli::failed);
+}

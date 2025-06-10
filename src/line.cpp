@@ -547,7 +547,8 @@ Line parse_line(std::string_view text, const std::string& directory) {
     for (const ini::Section& s : sections) {
         const std::string& n = s.name();
         if (n == "line" || n == "conductor" || n == "stringing" || n == "limits" ||
-            n == "clearance" || n == "rating" || n == "vibration" || n == "shield") {
+            n == "clearance" || n == "rating" || n == "vibration" || n == "shield" ||
+            n == "loads") {
             for (const ini::Section& other : sections) {
                 if (&other != &s && other.name() == n) {
                     throw InputError("[" + n + "] is given twice", other.line());
@@ -571,6 +572,20 @@ Line parse_line(std::string_view text, const std::string& directory) {
             strung = true;
         } else if (n == "limits") {
             limits = &s;
+        } else if (n == "loads") {
+            s.only({"vertical", "wind", "tension"});
+            const char* keys[] = {"vertical", "wind", "tension"};
+            for (int k = 0; k < 3; ++k) {
+                if (!s.has(keys[k])) {
+                    continue;
+                }
+                auto v = text::number(s.get(keys[k]));
+                if (!v || !(*v >= 1 && *v <= 5)) {
+                    throw InputError(std::string(keys[k]) + " is a load factor from 1 to 5",
+                                     s.line(keys[k]));
+                }
+                line.load_factors[k] = *v;
+            }
         } else if (n == "shield") {
             shield = &s;
         } else if (n == "vibration") {
@@ -651,7 +666,7 @@ Line parse_line(std::string_view text, const std::string& directory) {
             weather_lines.push_back(s.line());
         } else {
             auto near = text::nearest(n, {"line", "conductor", "stringing", "limits", "clearance",
-                                          "rating", "vibration", "shield"});
+                                          "rating", "vibration", "shield", "loads"});
             if (near) {
                 throw InputError("no section [" + n + "]; did you mean [" + *near + "]?", s.line());
             }

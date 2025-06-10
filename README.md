@@ -68,6 +68,7 @@ The sections are:
 | `[weather NAME]` | `district`, `temperature`, `ice`, `wind` or `wind speed`, `constant`, `ice density`; or a `current`, and the `air` it runs in, for the temperature to be worked out |
 | `[rating]` | `air`, `wind`, `angle`, `elevation`, `emissivity`, `absorptivity`, and `latitude`, `day`, `hour`, `azimuth` and `sky` for the sun |
 | `[structure NAME]` | `chainage`, `ground` (from the profile when not given), `height`, `hold` (`suspension` or `dead end`), `angle` (the line's turn), `insulator`, `insulator weight` |
+| `[loads]` | `vertical`, `wind`, `tension`: the load factors, NESC Grade B's 1.50, 2.50 and 1.65 unless given |
 | `[shield]` | `conductor`, `above` (its attachment over the phase's), `tension`, `ratio` (80% unless given), `temperature` |
 | `[clearance]` | `ground`, the least the conductor may come to the ground, and `swing`, the most an insulator may swing |
 | `[object NAME]` | `chainage`, `offset` (to the side of the conductor), `top` (its elevation), `clearance` |
@@ -100,6 +101,7 @@ station (ft),elevation (ft)
 | `convert` | a quantity from one unit into another |
 | `design` | the stringing tension a line's limits allow |
 | `districts` | the NESC loading districts |
+| `loads` | the factored loads one conductor puts on every structure |
 | `measure` | a sag measured in the field against the design, and the conductor to take up |
 | `profile` | the line's profile drawn as SVG |
 | `pull` | the tensions through the stringing blocks as the conductor is pulled |

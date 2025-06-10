@@ -12,7 +12,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 23> commands{{
+constexpr std::array<Command, 24> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -79,6 +79,17 @@ constexpr std::array<Command, 23> commands{{
      "Lists the heavy, medium and light districts with their temperature, radial ice, wind\n"
      "pressure and the constant added to the resultant load.",
      districts_command},
+    {"loads", "the factored loads one conductor puts on every structure",
+     "FILE [--case NAME] [--json]",
+     "Needs the file's structures. For the weather --case, the one that loads the conductor most\n"
+     "unless given, lists each structure's factored loads from one conductor, final: the weight "
+     "span's\n"
+     "conductor and ice and half the insulator string down, the wind on the wind span and the pull "
+     "of\n"
+     "a turn across the line, and the tension a dead end holds along it. The factors are NESC "
+     "Grade\n"
+     "B's for rule 250B, 1.50, 2.50 and 1.65, unless the file's [loads] gives others.",
+     loads_command},
     {"measure", "a sag measured in the field against the design, and the conductor to take up",
      "FILE --span NAME --temperature TEMP (--sag LEN | --seconds TIME [--returns N]) [--final]",
      "Takes the sag measured in the --span named, at the --temperature of the conductor when it "

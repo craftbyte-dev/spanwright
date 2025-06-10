@@ -130,6 +130,9 @@ struct Line {
     double ground_clearance = 0;
     std::vector<Crossing> crossings;
     std::vector<Object> objects;
+    /// The factors structure loads are multiplied by: vertical, wind and tension, Grade B's unless
+    /// the file's [loads] gives others.
+    double load_factors[3] = {1.50, 2.50, 1.65};
     /// The shield wire, when the line has one.
     std::optional<ShieldWire> shield;
     /// The air, surface and sun a current is rated in, for weather cases given a current.
@@ -179,6 +182,7 @@ struct Line {
 ///                   air it runs in, for the conductor's temperature to be worked out
 ///     [object NAME] chainage, offset (to the side of the conductor), top (its elevation) and
 ///                   clearance
+///     [loads]       vertical, wind and tension, the factors a structure's loads are multiplied by
 ///     [shield]      conductor (a library name), above (its attachment over the phase's),
 ///                   tension, ratio (the most its sag may be of the phase's, 80% unless given)
 ///                   and temperature (to compare them at)
