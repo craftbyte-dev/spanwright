@@ -91,7 +91,8 @@ constexpr std::array<Command, 24> commands{{
      "B's for rule 250B, 1.50, 2.50 and 1.65, unless the file's [loads] gives others.",
      loads_command},
     {"measure", "a sag measured in the field against the design, and the conductor to take up",
-     "FILE --span NAME --temperature TEMP (--sag LEN | --seconds TIME [--returns N]) [--final]",
+     "FILE --span NAME --temperature TEMP (--sag LEN | --seconds TIME [--returns N]) [--final] "
+     "[--json]",
      "Takes the sag measured in the --span named, at the --temperature of the conductor when it "
      "was\n"
      "measured, or the --seconds a stopwatch took for --returns waves, 3 unless given. Gives the\n"
@@ -124,7 +125,7 @@ constexpr std::array<Command, 24> commands{{
      "(--conductor NAME | FILE) [--temperature TEMP | --current A] [--from A --for TIME] [--air "
      "TEMP] [--wind SPEED] "
      "[--angle DEG] [--elevation LEN] [--emissivity E] [--absorptivity A] [--latitude DEG [--day "
-     "N] [--hour H] [--azimuth DEG] [--hazy]]",
+     "N] [--hour H] [--azimuth DEG] [--hazy]] [--json]",
      "Works the IEEE 738 steady heat balance of a library conductor, or a line file's. Gives the\n"
      "current that holds it at --temperature, 75 C unless given, or with --current the "
      "temperature\n"
@@ -165,7 +166,7 @@ constexpr std::array<Command, 24> commands{{
      "Then lists each span's sag in every case.",
      sag_command},
     {"sagging", "how a crew checks one span's sag: stopwatch, targets and angle of sight",
-     "FILE --span NAME [--temperature TEMP] [--returns N] [--below LEN]",
+     "FILE --span NAME [--temperature TEMP] [--returns N] [--below LEN] [--json]",
      "For the --span named by its number or its structures, the new conductor at --temperature,\n"
      "the stringing temperature unless given: its sag and where it is, the time for --returns "
      "waves,\n"

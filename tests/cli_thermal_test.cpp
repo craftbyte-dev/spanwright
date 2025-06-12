@@ -76,3 +76,21 @@ TEST_CASE("a step in current, and the emergency rating it allows") {
         half.err.starts_with("spanwright rating: a step in current needs the current --from and "
                              "how long it is --for\n"));
 }
+
+TEST_CASE("the rating, a step and an emergency as JSON") {
+    auto steady = run({"rating", "--conductor", "Drake", "--temperature", "100", "--json"});
+    CHECK(steady.status == sw::cli::ok);
+    CHECK(has(steady.out, "  \"kind\": \"rating\",\n  \"conductor\": \"ACSR Drake\",\n"));
+    CHECK(has(steady.out, "  \"sun\": false,\n  \"temperature_c\": 100.0,\n"));
+    CHECK(has(steady.out, "  \"rating_a\": 1065."));
+    auto now = run({"rating", "--conductor", "Drake", "--current", "900A", "--json"});
+    CHECK(has(now.out, "  \"current_a\": 900.0,\n  \"temperature_c\": "));
+    auto em = run({"rating", "--conductor", "Drake", "--from", "600A", "--temperature", "100C",
+                   "--for", "15min", "--json"});
+    CHECK(has(em.out,
+              "  \"from_a\": 600.0,\n  \"for_s\": 900.0,\n  \"temperature_c\": 100.0,\n"
+              "  \"emergency_a\": "));
+    auto step = run({"rating", "--conductor", "Drake", "--from", "600A", "--current", "1400A",
+                     "--for", "15min", "--json"});
+    CHECK(has(step.out, "  \"current_a\": 1400.0,\n  \"reaches_c\": "));
+}

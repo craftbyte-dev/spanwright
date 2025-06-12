@@ -79,6 +79,7 @@ int rating_command(Args& args, Streams& io) {
     auto current = args.quantity("current", Kind::current);
     auto from = args.quantity("from", Kind::current);
     auto lasting = args.quantity("for", Kind::time);
+    bool as_json = args.flag("json");
     thermal::Conditions k = conditions(args);
     std::vector<std::string> words = args.finish(0, 1);
     if (name.has_value() == !words.empty()) {
@@ -97,6 +98,37 @@ int rating_command(Args& args, Streams& io) {
         Line line = read_line(words.front());
         units::prefer(line.units);
         c = line.conductor;
+    }
+    if (as_json) {
+        json::Value doc = document("rating");
+        doc.put("conductor", c.title())
+            .put("air_c", k.air.temperature)
+            .put("wind_m_per_s", k.air.wind)
+            .put("sun", k.sun.has_value());
+        if (from) {
+            double limit = hot.value_or(75);
+            doc.put("from_a", *from).put("for_s", *lasting);
+            if (current) {
+                doc.put("current_a", *current)
+                    .put("reaches_c", thermal::after(c, k, *from, *current, *lasting));
+            } else {
+                doc.put("temperature_c", limit)
+                    .put("emergency_a", thermal::emergency(c, k, *from, limit, *lasting));
+            }
+        } else if (current) {
+            doc.put("current_a", *current)
+                .put("temperature_c", thermal::temperature(c, k, *current));
+        } else {
+            double t = hot.value_or(75);
+            thermal::HeatBalance b = thermal::balance(c, k, t);
+            doc.put("temperature_c", t)
+                .put("convection_w_per_m", b.convection)
+                .put("radiation_w_per_m", b.radiation)
+                .put("solar_w_per_m", b.solar)
+                .put("rating_a", thermal::rating(c, k, t));
+        }
+        io.out << doc.str();
+        return ok;
     }
     io.out << c.title() << ", " << describe(k);
     if (from) {

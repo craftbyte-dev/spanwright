@@ -23,6 +23,7 @@ int sagging_command(Args& args, Streams& io) {
     auto at = args.quantity("temperature", Kind::temperature);
     int returns = args.whole("returns", 1, 20).value_or(3);
     auto below = args.quantity("below", Kind::length);
+    bool as_json = args.flag("json");
     Line line = load_line(args);
     if (!which) {
         throw UsageError("give the --span to sag, by its number or its structures");
@@ -34,6 +35,23 @@ int sagging_command(Args& args, Streams& io) {
     double h = st.initial.horizontal(weight, t);
     const catenary::Span& span = line.spans[i];
     catenary::Curve c(span, h, weight);
+    if (as_json) {
+        json::Value doc = document("sagging");
+        doc.put("line", line.name)
+            .put("span", span_name(line, i))
+            .put("temperature_c", t)
+            .put("horizontal_n", h)
+            .put("sag_m", c.sag())
+            .put("sag_at_m", c.sag_point())
+            .put("returns", returns)
+            .put("stopwatch_s", sagging::stopwatch(c, line.conductor.mass, returns));
+        if (below) {
+            sagging::Sight s = sagging::angle_of_sight(c, *below);
+            doc.put("below_m", *below).put("sight_rad", s.angle).put("touches_m", s.touches);
+        }
+        io.out << doc.str();
+        return ok;
+    }
     io.out << line.name << ", span " << span_name(line, i) << ": "
            << show(span.length, Kind::length)
            << (span.rise == 0 ? ", level"
@@ -63,6 +81,7 @@ int measure_command(Args& args, Streams& io) {
     int returns = args.whole("returns", 1, 20).value_or(3);
     auto at = args.quantity("temperature", Kind::temperature);
     bool final = args.flag("final");
+    bool as_json = args.flag("json");
     Line line = load_line(args);
     if (!which || !at) {
         throw UsageError("give the --span measured and the --temperature it was measured at");
@@ -90,6 +109,22 @@ int measure_command(Args& args, Streams& io) {
     double strung = model.across(ruling, length).horizontal(w, line.stringing.temperature);
     double strung_design = st.cases.front().at(final ? Stage::final : Stage::initial).horizontal;
     double take_up = found.arc_length() - wanted.arc_length();
+    if (as_json) {
+        json::Value doc = document("measure");
+        doc.put("line", line.name)
+            .put("span", span_name(line, i))
+            .put("stage", final ? "final" : "new")
+            .put("temperature_c", *at)
+            .put("measured_sag_m", measured)
+            .put("measured_horizontal_n", h)
+            .put("designed_sag_m", wanted.midspan_sag())
+            .put("designed_horizontal_n", designed)
+            .put("strung_n", strung)
+            .put("strung_designed_n", strung_design)
+            .put("take_up_m", take_up);
+        io.out << doc.str();
+        return ok;
+    }
     io.out << line.name << ", span " << span_name(line, i) << " at " << show(*at, Kind::temperature)
            << ": " << (final ? "final" : "new") << "\n";
     if (seconds) {

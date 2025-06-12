@@ -443,3 +443,19 @@ TEST_CASE("a sag measured in the field against the design") {
               .err.starts_with("spanwright measure: give the --sag measured, or the --seconds a "
                                "stopwatch took, one of them\n"));
 }
+
+TEST_CASE("sagging and a measured sag as JSON") {
+    auto s =
+        run({"sagging", example("ridge-crossing.ini"), "--span", "2", "--below", "3m", "--json"});
+    CHECK(s.status == sw::cli::ok);
+    CHECK(has(s.out,
+              "  \"kind\": \"sagging\",\n  \"line\": \"Ridge Crossing\",\n  \"span\": \"11-12\",\n"
+              "  \"temperature_c\": 15.0,\n  \"horizontal_n\": 19000.0,\n"));
+    CHECK(has(s.out, "  \"returns\": 3,\n"));
+    CHECK(has(s.out, "  \"below_m\": 3.0,\n"));
+    auto m = run({"measure", example("ridge-crossing.ini"), "--span", "2", "--temperature", "22C",
+                  "--sag", "7.9m", "--json"});
+    CHECK(has(m.out, "  \"kind\": \"measure\",\n"));
+    CHECK(has(m.out, "  \"measured_sag_m\": 7.9,\n"));
+    CHECK(has(m.out, "  \"strung_designed_n\": 19000.0,\n  \"take_up_m\": 0.048"));
+}
