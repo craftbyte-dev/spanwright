@@ -49,7 +49,7 @@ constexpr std::array<Command, 24> commands{{
      "With [clearance] ground in the file, marks each span short of it and exits 3 when any is.",
      clearance_command},
     {"clipping", "the clipping offsets for a conductor sagged in blocks",
-     "FILE [--temperature TEMP]",
+     "FILE [--temperature TEMP] [--json]",
      "Needs the file's structures. A conductor sagged in free running blocks at --temperature, "
      "the\n"
      "stringing temperature unless given, passes its whole tension through each block, so its\n"
@@ -112,7 +112,7 @@ constexpr std::array<Command, 24> commands{{
      "--out, or prints it.",
      profile_command},
     {"pull", "the tensions through the stringing blocks as the conductor is pulled",
-     "FILE [--tension F] [--friction SHARE] [--back]",
+     "FILE [--tension F] [--friction SHARE] [--back] [--json]",
      "Needs the file's structures. The tensioner at the first structure holds back --tension, the\n"
      "stringing tension unless given, and the conductor runs through a block at each structure to "
      "the\n"
@@ -140,7 +140,7 @@ constexpr std::array<Command, 24> commands{{
      "below --temperature: the emergency rating.",
      rating_command},
     {"reels", "the reels a phase takes, and where their splices go",
-     "FILE --reel LEN [--tail LEN] [--clear LEN]",
+     "FILE --reel LEN [--tail LEN] [--clear LEN] [--json]",
      "Needs the file's structures. Lays reels of --reel conductor along the line from its first\n"
      "structure, the conductor as long as it hangs strung with a --tail past each dead end, 30 m\n"
      "unless given. Each reel runs to the last place a splice may go: in no span with a crossing, "
@@ -211,7 +211,7 @@ constexpr std::array<Command, 24> commands{{
      "string's. With [clearance] swing in the file, names every swing past it and exits 3.",
      swing_command},
     {"unbalanced", "how the line settles when ice has fallen from some spans and not others",
-     "FILE --case NAME --shed SPAN,SPAN",
+     "FILE --case NAME --shed SPAN,SPAN [--json]",
      "Needs the file's structures. Leaves the ice of the weather --case on every span but those "
      "it\n"
      "has --shed from, which hang bare at the case's temperature, and lets the suspension "

@@ -355,6 +355,7 @@ int swing_command(Args& args, Streams& io) {
 
 int clipping_command(Args& args, Streams& io) {
     auto at = args.quantity("temperature", Kind::temperature);
+    bool as_json = args.flag("json");
     Line line = load_line(args);
     if (line.structures.empty()) {
         throw InputError("the line gives its spans but no structures");
@@ -363,6 +364,28 @@ int clipping_command(Args& args, Streams& io) {
     double t = at.value_or(line.stringing.temperature);
     InBlocks blocks = in_blocks(line, st, t);
     std::vector<Offset> offsets = clipping_offsets(line, st, t);
+    if (as_json) {
+        json::Value spans = json::Value::array();
+        for (std::size_t i = 0; i < line.spans.size(); ++i) {
+            spans.add(json::Value::object()
+                          .put("span", span_name(line, i))
+                          .put("in_blocks_n", blocks.horizontal[i]));
+        }
+        json::Value moves = json::Value::array();
+        for (const Offset& o : offsets) {
+            moves.add(json::Value::object()
+                          .put("structure", line.structures[o.structure].name)
+                          .put("offset_m", o.shift));
+        }
+        json::Value doc = document("clipping");
+        doc.put("line", line.name)
+            .put("temperature_c", t)
+            .put("clipped_n", st.initial.horizontal(line.conductor.weight(), t))
+            .put("spans", spans)
+            .put("offsets", moves);
+        io.out << doc.str();
+        return ok;
+    }
     io.out << line.name << ": sagged in blocks at " << show(t, Kind::temperature)
            << ", then clipped in at "
            << show(st.initial.horizontal(line.conductor.weight(), t), Kind::force) << "\n\n";
@@ -397,6 +420,7 @@ int pull_command(Args& args, Streams& io) {
         friction = percent ? *n / 100 : *n;
     }
     bool back = args.flag("back");
+    bool as_json = args.flag("json");
     Line line = load_line(args);
     if (line.structures.empty()) {
         throw InputError("the line gives its spans but no structures");
@@ -406,6 +430,25 @@ int pull_command(Args& args, Streams& io) {
         throw UsageError("give the --tension the tensioner holds back");
     }
     Pull p = pull(line, tensioner, friction, back ? Direction::back : Direction::forward);
+    if (as_json) {
+        json::Value blocks = json::Value::array();
+        for (const BlockTension& b : p.blocks) {
+            blocks.add(json::Value::object()
+                           .put("structure", line.structures[b.structure].name)
+                           .put("in_n", b.in)
+                           .put("out_n", b.out));
+        }
+        json::Value doc = document("pull");
+        doc.put("line", line.name)
+            .put("direction", back ? "back" : "forward")
+            .put("friction", friction)
+            .put("tensioner_n", p.tensioner)
+            .put("blocks", blocks)
+            .put("puller_n", p.puller)
+            .put("greatest_n", p.greatest());
+        io.out << doc.str();
+        return ok;
+    }
     const Structure& first = back ? line.structures.back() : line.structures.front();
     const Structure& last = back ? line.structures.front() : line.structures.back();
     io.out << line.name << ": " << line.conductor.title() << " pulled from " << first.name << " to "
@@ -429,6 +472,7 @@ int reels_command(Args& args, Streams& io) {
     auto reel = args.quantity("reel", Kind::length);
     rules.tail = args.quantity("tail", Kind::length).value_or(rules.tail);
     rules.clear = args.quantity("clear", Kind::length).value_or(rules.clear);
+    bool as_json = args.flag("json");
     Line line = load_line(args);
     if (!reel) {
         throw UsageError("give the length of conductor on a --reel");
@@ -439,6 +483,25 @@ int reels_command(Args& args, Streams& io) {
     rules.reel = *reel;
     SagTension st = sag_tension(line);
     ReelPlan plan = plan_reels(line, st, rules);
+    if (as_json) {
+        json::Value reels = json::Value::array();
+        for (std::size_t i = 0; i < plan.reels.size(); ++i) {
+            json::Value r = json::Value::object();
+            r.put("used_m", plan.reels[i].used).put("left_m", plan.reels[i].left);
+            if (i < plan.splices.size()) {
+                r.put("spliced_in", span_name(line, plan.splices[i].span))
+                    .put("along_m", plan.splices[i].along);
+            }
+            reels.add(r);
+        }
+        json::Value doc = document("reels");
+        doc.put("line", line.name)
+            .put("reel_m", rules.reel)
+            .put("needed_m", plan.needed)
+            .put("reels", reels);
+        io.out << doc.str();
+        return ok;
+    }
     io.out << line.name << ": " << show(plan.needed, Kind::length) << " of "
            << line.conductor.title() << " for each phase, " << show(rules.tail, Kind::length)
            << " tails included, on reels of " << show(rules.reel, Kind::length) << "\n\n";
@@ -465,6 +528,7 @@ int reels_command(Args& args, Streams& io) {
 int unbalanced_command(Args& args, Streams& io) {
     auto name = args.option("case");
     auto shed = args.option("shed");
+    bool as_json = args.flag("json");
     Line line = load_line(args);
     if (!name || !shed) {
         throw UsageError(
@@ -487,6 +551,31 @@ int unbalanced_command(Args& args, Streams& io) {
     double t = c.weather.temperature;
     Settled even = settle(line, st, std::vector<double>(line.spans.size(), c.load.vertical), t);
     Settled s = settle(line, st, loads, t);
+    if (as_json) {
+        json::Value spans = json::Value::array();
+        for (std::size_t i = 0; i < line.spans.size(); ++i) {
+            spans.add(json::Value::object()
+                          .put("span", span_name(line, i))
+                          .put("iced", !bare[i])
+                          .put("horizontal_n", s.horizontal[i])
+                          .put("sag_m", s.sag[i])
+                          .put("all_iced_sag_m", even.sag[i])
+                          .put("greatest_n", s.greatest[i]));
+        }
+        json::Value swings = json::Value::array();
+        for (std::size_t j = 1; j + 1 < line.structures.size(); ++j) {
+            swings.add(json::Value::object()
+                           .put("structure", line.structures[j].name)
+                           .put("swing_m", s.shift[j] - even.shift[j]));
+        }
+        json::Value doc = document("unbalanced");
+        doc.put("line", line.name)
+            .put("case", c.weather.name)
+            .put("spans", spans)
+            .put("insulators", swings);
+        io.out << doc.str();
+        return ok;
+    }
     io.out << line.name << ": the " << c.weather.name
            << " ice, still on some spans and shed from others, "
            << "final at " << show(t, Kind::temperature) << "\n\n";

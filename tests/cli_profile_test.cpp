@@ -389,3 +389,24 @@ TEST_CASE("the factored loads on the Ridge Crossing's structures") {
     CHECK(has(own.out, "factors 1.10 on the weight, 1.20 on the wind and 1.30 on the tension\n"));
     CHECK(run({"loads", example("kettle-creek.ini")}).status == sw::cli::failed);
 }
+
+TEST_CASE("clipping, pulling, reels and unbalanced ice as JSON") {
+    auto ridge = example("ridge-crossing.ini");
+    auto clip = run({"clipping", ridge, "--json"});
+    CHECK(clip.status == sw::cli::ok);
+    CHECK(has(clip.out,
+              "  \"kind\": \"clipping\",\n  \"line\": \"Ridge Crossing\",\n"
+              "  \"temperature_c\": 15.0,\n  \"clipped_n\": 19000.0,\n"));
+    CHECK(has(clip.out, "      \"structure\": \"11\",\n      \"offset_m\": 0.00"));
+    auto pull = run({"pull", ridge, "--back", "--json"});
+    CHECK(has(pull.out,
+              "  \"direction\": \"back\",\n  \"friction\": 0.015,\n"
+              "  \"tensioner_n\": 19000.0,\n"));
+    auto reels = run({"reels", ridge, "--reel", "500m", "--json"});
+    CHECK(has(reels.out, "  \"reel_m\": 500.0,\n"));
+    CHECK(has(reels.out, "      \"spliced_in\": \"11-12\",\n"));
+    auto ice = run({"unbalanced", ridge, "--case", "heavy", "--shed", "1", "--json"});
+    CHECK(has(ice.out, "      \"span\": \"10-11\",\n      \"iced\": false,\n"));
+    CHECK(has(ice.out, "      \"span\": \"11-12\",\n      \"iced\": true,\n"));
+    CHECK(has(ice.out, "  \"insulators\": [\n"));
+}
