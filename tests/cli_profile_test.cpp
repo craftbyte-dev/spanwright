@@ -410,3 +410,15 @@ TEST_CASE("clipping, pulling, reels and unbalanced ice as JSON") {
     CHECK(has(ice.out, "      \"span\": \"11-12\",\n      \"iced\": true,\n"));
     CHECK(has(ice.out, "  \"insulators\": [\n"));
 }
+
+TEST_CASE("the structures as CSV for a spreadsheet") {
+    auto r = run({"structures", example("ridge-crossing.ini"), "--csv"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(
+        r.out.starts_with("structure,hold,chainage m,wind span m,strung weight span m,heavy weight "
+                          "span m,gale weight span m,hot weight span m\n"
+                          "10,dead end,0.00,138.00,20.50,32.26,23.88,47.82\n"));
+    CHECK(run({"structures", example("ridge-crossing.ini"), "--csv", "--json"})
+              .err.starts_with("spanwright structures: give --csv or --json, not both\n"));
+    CHECK(run({"structures", example("river-crossing.ini"), "--csv"}).status == sw::cli::usage);
+}

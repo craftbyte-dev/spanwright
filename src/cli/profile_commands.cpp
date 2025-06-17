@@ -161,7 +161,11 @@ json::Value supports_json(const Line& line, const SagTension& st,
 
 int structures_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
-    return each_section(args, io, as_json, [&](const Line& line) -> int {
+    bool csv = args.flag("csv");
+    if (csv && as_json) {
+        throw UsageError("give --csv or --json, not both");
+    }
+    return each_section(args, io, as_json || csv, [&](const Line& line) -> int {
         if (line.structures.empty()) {
             throw InputError("the line gives its spans but no structures");
         }
@@ -169,6 +173,25 @@ int structures_command(Args& args, Streams& io) {
         std::vector<std::vector<Support>> each;
         for (const Case& c : st.cases) {
             each.push_back(supports(line, c, Stage::final));
+        }
+        if (csv) {
+            io.out << "structure,hold,chainage " << unit_of(Kind::length) << ",wind span "
+                   << unit_of(Kind::length);
+            for (const Case& c : st.cases) {
+                io.out << "," << c.weather.name << " weight span " << unit_of(Kind::length);
+            }
+            io.out << "\n";
+            for (std::size_t j = 0; j < line.structures.size(); ++j) {
+                const Structure& s = line.structures[j];
+                io.out << s.name << "," << (s.hold == Hold::dead_end ? "dead end" : "suspension")
+                       << "," << figure(s.chainage, Kind::length) << ","
+                       << figure(each.front()[j].wind_span, Kind::length);
+                for (std::size_t k = 0; k < st.cases.size(); ++k) {
+                    io.out << "," << figure(each[k][j].weight_span, Kind::length);
+                }
+                io.out << "\n";
+            }
+            return ok;
         }
         if (as_json) {
             bool lifted = false;

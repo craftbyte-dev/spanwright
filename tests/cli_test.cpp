@@ -42,7 +42,7 @@ TEST_CASE("the conductors of the library, or of one family") {
     CHECK(
         wrong.err.starts_with("spanwright conductors: --family is acsr, acss, aac, aaac or "
                               "steel, not copper\nusage: spanwright conductors [--family "
-                              "acsr|acss|aac|aaac|steel]\n"));
+                              "acsr|acss|aac|aaac|steel] [--json]\n"));
     CHECK(run({"conductors", "extra"}).status == sw::cli::usage);
     CHECK(run({"conductors", "--colour"})
               .err.starts_with("spanwright conductors: no option --colour"));
@@ -78,4 +78,17 @@ TEST_CASE("a mistyped command is answered with the one meant") {
     CHECK(r.status == sw::cli::usage);
     CHECK(r.err.starts_with("spanwright: no command clearence; did you mean clearance?\n\n"));
     CHECK(run({"levitate"}).err.starts_with("spanwright: no command levitate\n\n"));
+}
+
+TEST_CASE("the library and the districts as JSON") {
+    auto lib = run({"conductors", "--json", "--family", "acss"});
+    CHECK(lib.status == sw::cli::ok);
+    CHECK(has(lib.out, "  \"kind\": \"conductors\",\n  \"conductors\": [\n"));
+    CHECK(has(lib.out, "      \"name\": \"ACSS Hawk\",\n"));
+    CHECK(has(lib.out, "      \"bimetallic\": true\n"));
+    CHECK_FALSE(has(lib.out, "ACSR"));
+    auto d = run({"districts", "--json"});
+    CHECK(has(d.out,
+              "      \"name\": \"heavy\",\n      \"temperature_c\": -17.77777778,\n"
+              "      \"ice_m\": 0.0127,\n"));
 }

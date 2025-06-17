@@ -20,7 +20,35 @@ std::string in(double si, const char* unit, Kind kind, int places) {
 
 int conductors_command(Args& args, Streams& io) {
     auto family = args.option("family");
+    bool as_json = args.flag("json");
     args.finish(0, 0);
+    if (as_json) {
+        json::Value list = json::Value::array();
+        for (const Conductor& c : library()) {
+            if (family && text::lower(*family) != text::lower(family_name(c.family))) {
+                continue;
+            }
+            list.add(json::Value::object()
+                         .put("name", c.title())
+                         .put("stranding", c.stranding)
+                         .put("area_m2", c.area)
+                         .put("core_m2", c.core)
+                         .put("diameter_m", c.diameter)
+                         .put("mass_kg_per_m", c.mass)
+                         .put("strength_n", c.strength)
+                         .put("modulus_pa", c.modulus)
+                         .put("initial_modulus_pa", c.initial_modulus)
+                         .put("expansion_per_c", c.expansion)
+                         .put("creep", c.creep)
+                         .put("resistance_25c_ohm_per_m", c.resistance(25))
+                         .put("resistance_75c_ohm_per_m", c.resistance(75))
+                         .put("bimetallic", c.bimetallic));
+        }
+        json::Value doc = document("conductors");
+        doc.put("conductors", list);
+        io.out << doc.str();
+        return ok;
+    }
     text::Table t({"conductor", "strands", "mm2", "mm", "kg/m", "kN", "GPa", "1e-6/C", "ohm/km"});
     int shown = 0;
     for (const Conductor& c : library()) {
@@ -44,7 +72,23 @@ int conductors_command(Args& args, Streams& io) {
 }
 
 int districts_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     args.finish(0, 0);
+    if (as_json) {
+        json::Value list = json::Value::array();
+        for (const Weather& w : districts()) {
+            list.add(json::Value::object()
+                         .put("name", w.name)
+                         .put("temperature_c", w.temperature)
+                         .put("ice_m", w.ice)
+                         .put("wind_pa", w.wind)
+                         .put("constant_n_per_m", w.constant));
+        }
+        json::Value doc = document("districts");
+        doc.put("districts", list);
+        io.out << doc.str();
+        return ok;
+    }
     text::Table t({"district", "C", "ice mm", "wind Pa", "constant N/m"});
     for (const Weather& w : districts()) {
         t.row({w.name, text::fixed(w.temperature, 1), in(w.ice, "mm", Kind::length, 1),

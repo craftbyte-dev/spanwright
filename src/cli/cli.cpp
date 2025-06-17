@@ -59,7 +59,8 @@ constexpr std::array<Command, 24> commands{{
      "hangs\n"
      "at the one horizontal tension.",
      clipping_command},
-    {"conductors", "the conductors spanwright knows by name", "[--family acsr|acss|aac|aaac|steel]",
+    {"conductors", "the conductors spanwright knows by name",
+     "[--family acsr|acss|aac|aaac|steel] [--json]",
      "Lists each conductor of the library with its stranding, area, diameter, mass, rated\n"
      "strength, final modulus, thermal expansion and resistance; --family shows one family.",
      conductors_command},
@@ -75,7 +76,7 @@ constexpr std::array<Command, 24> commands{{
      "the conductor to a tension of its own, says whether that is within every limit, and exits 3\n"
      "when it is not.",
      design_command},
-    {"districts", "the NESC loading districts", "",
+    {"districts", "the NESC loading districts", "[--json]",
      "Lists the heavy, medium and light districts with their temperature, radial ice, wind\n"
      "pressure and the constant added to the resultant load.",
      districts_command},
@@ -194,7 +195,8 @@ constexpr std::array<Command, 24> commands{{
      "down,\n"
      "and the tension at each end.",
      spans_command},
-    {"structures", "each structure's wind and weight spans, and any uplift", "FILE [--json]",
+    {"structures", "each structure's wind and weight spans, and any uplift",
+     "FILE [--json] [--csv]",
      "Needs the file's structures. For each one lists the wind span, half of each span either "
      "side,\n"
      "and in every weather case the weight span, from the low point behind it to the low point "
