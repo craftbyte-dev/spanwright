@@ -180,4 +180,62 @@ std::string profile_svg(const Line& line, const DrawingStyle& style) {
     return draw(line, parts, style);
 }
 
+std::string template_svg(const Line& line, const SagTension& st, const std::string& weather,
+                         const TemplateStyle& style) {
+    if (!(style.scale > 0) || !(style.exaggeration >= 1)) {
+        throw DesignError(
+            "a template needs a scale above nothing and an exaggeration of one or more");
+    }
+    const Case& c = st.find(weather);
+    double h = c.final.horizontal;
+    double w = c.load.resultant;
+    double reach = st.section.ruling();
+    // a level catenary hung from its low point, a ruling span either side
+    catenary::Curve curve({2 * reach, 0}, h, w);
+    // how far above its low point the conductor is at x, the low point a ruling span along
+    auto above = [&](double x) { return curve.height(x) - curve.height(reach); };
+    double deepest = above(0);
+    double clear = line.ground_clearance;
+    // millimetres of sheet, drawn at one pixel to the millimetre
+    double margin = 20;
+    double width = 2 * reach / style.scale * 1000 + 2 * margin;
+    double tall = (deepest + clear) * style.exaggeration / style.scale * 1000;
+    double height = tall + 2 * margin + 30;
+    auto sx = [&](double x) { return margin + x / style.scale * 1000; };
+    auto sy = [&](double y) { return margin + y * style.exaggeration / style.scale * 1000; };
+    std::string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + px(width) +
+                      "mm\" height=\"" + px(height) + "mm\" viewBox=\"0 0 " + px(width) + " " +
+                      px(height) + "\" font-family=\"sans-serif\" font-size=\"3.5\">\n";
+    svg += "<title>" + escape(line.name) + " sag template</title>\n";
+    svg += "<rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/>\n";
+    std::string conductor;
+    std::string ground;
+    const int steps = 200;
+    for (int i = 0; i <= steps; ++i) {
+        double x = 2 * reach * i / steps;
+        // the ends at the top of the sheet and the low point a sag below them
+        double y = deepest - above(x);
+        conductor += (i == 0 ? "" : " ") + px(sx(x)) + "," + px(sy(y));
+        ground += (i == 0 ? "" : " ") + px(sx(x)) + "," + px(sy(y + clear));
+    }
+    svg += "<polyline class=\"conductor\" points=\"" + conductor +
+           "\" fill=\"none\" stroke=\"#c0392b\" stroke-width=\"0.5\"/>\n";
+    if (clear > 0) {
+        svg += "<polyline class=\"clearance\" points=\"" + ground +
+               "\" fill=\"none\" stroke=\"#6e4b2a\" stroke-width=\"0.35\" stroke-dasharray=\"3 "
+               "2\"/>\n";
+    }
+    svg += "<line class=\"low point\" x1=\"" + px(sx(reach)) + "\" y1=\"" + px(margin) +
+           "\" x2=\"" + px(sx(reach)) + "\" y2=\"" + px(sy(deepest + clear)) +
+           "\" stroke=\"#000000\" stroke-width=\"0.25\"/>\n";
+    svg += "<text x=\"" + px(margin) + "\" y=\"" + px(height - 18) + "\">" +
+           escape(line.conductor.title()) + ", " + escape(c.weather.name) + " final, H " +
+           text::fixed(h / 1000, 2) + " kN, ruling span " + text::fixed(reach, 1) + " m</text>\n";
+    svg += "<text x=\"" + px(margin) + "\" y=\"" + px(height - 10) +
+           "\">1:" + text::fixed(style.scale, 0) +
+           " horizontal, 1:" + text::fixed(style.scale / style.exaggeration, 0) +
+           " vertical</text>\n";
+    return svg + "</svg>\n";
+}
+
 }  // namespace sw

@@ -422,3 +422,15 @@ TEST_CASE("the structures as CSV for a spreadsheet") {
               .err.starts_with("spanwright structures: give --csv or --json, not both\n"));
     CHECK(run({"structures", example("river-crossing.ini"), "--csv"}).status == sw::cli::usage);
 }
+
+TEST_CASE("the sag template is drawn for the deepest case unless one is named") {
+    auto r = run({"template", example("ridge-crossing.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(has(r.out, ">ACSR Dove, hot final, "));
+    auto path = cli_test::scratch("template.svg", "");
+    auto heavy = run({"template", example("ridge-crossing.ini"), "--case", "heavy", "--scale",
+                      "1:2500", "--out", path});
+    CHECK(heavy.out == "drew the heavy template for Ridge Crossing to " + path + "\n");
+    CHECK(run({"template", example("ridge-crossing.ini"), "--scale", "big"})
+              .err.starts_with("spanwright template: --scale is written 1:2000\n"));
+}

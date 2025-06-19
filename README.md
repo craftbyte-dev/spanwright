@@ -113,6 +113,7 @@ station (ft),elevation (ft)
 | `shield` | whether the shield wire sags less than the phase and stays above it |
 | `spans` | every span in detail under one case: length, sag, low point and end tensions |
 | `structures` | each structure's wind and weight spans, and any uplift |
+| `template` | the sag template to lay on a profile sheet and spot structures by |
 | `unbalanced` | how the line settles when ice has fallen from some spans and not others |
 | `vibration` | whether the conductor is strung tight enough to sing, and its dampers |
 | `swing` | how far each suspension insulator swings in the wind and at line angles |

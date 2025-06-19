@@ -12,7 +12,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 24> commands{{
+constexpr std::array<Command, 25> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -212,6 +212,17 @@ constexpr std::array<Command, 24> commands{{
      "and the pull of the tension at a turn in the line, over the conductor's weight and half the\n"
      "string's. With [clearance] swing in the file, names every swing past it and exits 3.",
      swing_command},
+    {"template", "the sag template to lay on a profile sheet and spot structures by",
+     "FILE [--case NAME] [--scale 1:N] [--exaggeration N] [--out FILE.svg]",
+     "Draws the curve of the ruling span's final conductor in the weather --case, the one that "
+     "sags\n"
+     "it deepest unless given, a ruling span either side of its low point, with the clearance "
+     "curve\n"
+     "the line's ground clearance below it. It is drawn at the profile sheet's --scale, 1:2000 "
+     "unless\n"
+     "given, heights --exaggeration times the lengths, 10 unless given, so it can be laid on the\n"
+     "sheet to spot structures where the clearance curve just clears the ground.",
+     template_command},
     {"unbalanced", "how the line settles when ice has fallen from some spans and not others",
      "FILE --case NAME --shed SPAN,SPAN [--json]",
      "Needs the file's structures. Leaves the ice of the weather --case on every span but those "

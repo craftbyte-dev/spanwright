@@ -86,3 +86,23 @@ TEST_CASE("a line of several sections is drawn whole, each section at its own te
     CHECK(count(river, "class=\"conductor\"") == 2);
     CHECK(count(river, "class=\"structure\"") == 2);
 }
+
+TEST_CASE("a sag template hangs the deepest case's curve with its clearance curve below") {
+    sw::Line l = ridge();
+    sw::SagTension st = sw::sag_tension(l);
+    std::string svg = sw::template_svg(l, st, "hot", {});
+    CHECK(svg.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"327.0mm\""));
+    CHECK(count(svg, "class=\"conductor\"") == 1);
+    CHECK(count(svg, "class=\"clearance\"") == 1);
+    CHECK(svg.find(">ACSR Dove, hot final, H 12.81 kN, ruling span 287.0 m</text>") !=
+          std::string::npos);
+    CHECK(svg.find(">1:2000 horizontal, 1:200 vertical</text>") != std::string::npos);
+    // the curve's ends are at the top of the sheet and its middle a sag below them
+    CHECK(svg.find("class=\"conductor\" points=\"20.0,20.0 ") != std::string::npos);
+    CHECK(svg.find(" 307.0,20.0\" fill=\"none\" stroke=\"#c0392b\"") != std::string::npos);
+    sw::TemplateStyle bigger{1000, 5};
+    CHECK(sw::template_svg(l, st, "hot", bigger)
+              .starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"614.0mm\""));
+    CHECK_THROWS_AS(sw::template_svg(l, st, "storm", {}), sw::InputError);
+    CHECK_THROWS_AS(sw::template_svg(l, st, "hot", {0, 10}), sw::DesignError);
+}

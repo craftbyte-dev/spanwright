@@ -118,6 +118,8 @@ jobs:
           $bin profile examples/ridge-crossing.ini --out build/ridge.svg
           $bin profile examples/river-crossing.ini --cases hot,heavy --out build/river.svg
           $bin profile examples/river-crossing.ini --section 2 --out build/river-span.svg
+          $bin template examples/ridge-crossing.ini --out build/ridge-template.svg
+          $bin template examples/coulee-tap.ini --case heavy --scale 1:2400 --out build/coulee-template.svg
           $bin profile examples/ridge-crossing.ini --cases hot,heavy --exaggeration 8 --out build/ridge-hot.svg
           for line in examples/*.ini; do
             $bin report $line --out build/$(basename $line .ini)-report.md

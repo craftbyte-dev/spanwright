@@ -663,6 +663,42 @@ int shield_command(Args& args, Streams& io) {
     });
 }
 
+int template_command(Args& args, Streams& io) {
+    auto weather = args.option("case");
+    TemplateStyle style;
+    if (auto scale = args.option("scale")) {
+        std::string v(text::trim(*scale));
+        auto n = text::number(v.rfind("1:", 0) == 0 ? v.substr(2) : v);
+        if (!n || !(*n > 0)) {
+            throw UsageError("--scale is written 1:2000");
+        }
+        style.scale = *n;
+    }
+    style.exaggeration = args.number("exaggeration").value_or(style.exaggeration);
+    auto out = args.option("out");
+    Line line = load_line(args);
+    SagTension st = sag_tension(line);
+    std::string name = weather ? text::lower(*weather) : "";
+    if (name.empty()) {
+        // the case that sags the ruling span deepest, as a template is drawn for
+        const Case* deepest = &st.cases.front();
+        for (const Case& c : st.cases) {
+            if (c.final.ruling_sag > deepest->final.ruling_sag) {
+                deepest = &c;
+            }
+        }
+        name = deepest->weather.name;
+    }
+    std::string svg = template_svg(line, st, name, style);
+    if (!out) {
+        io.out << svg;
+        return ok;
+    }
+    save(*out, svg);
+    io.out << "drew the " << name << " template for " << line.name << " to " << *out << "\n";
+    return ok;
+}
+
 int profile_command(Args& args, Streams& io) {
     DrawingStyle style;
     if (auto cases = args.option("cases")) {
