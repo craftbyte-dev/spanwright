@@ -435,9 +435,8 @@ TEST_CASE("a sag measured in the field against the design") {
                       "--sag", "27ft", "--us", "--final"});
     CHECK(has(tight.out, "Kettle Creek tap, span 3 at 60.0 F: final\n"));
     CHECK(has(tight.out, "let out 0.27 ft of conductor in the span to bring it to the design\n"));
-    CHECK(run({"measure", example("ridge-crossing.ini"), "--span", "2", "--sag", "7m"})
-              .err.starts_with("spanwright measure: give the --span measured and the "
-                               "--temperature it was measured at\n"));
+    CHECK(run({"measure", example("ridge-crossing.ini"), "--sag", "7m"})
+              .err.starts_with("spanwright measure: give the --span measured\n"));
     CHECK(run({"measure", example("ridge-crossing.ini"), "--span", "2", "--temperature", "20",
                "--sag", "7m", "--seconds", "14"})
               .err.starts_with("spanwright measure: give the --sag measured, or the --seconds a "
@@ -458,4 +457,25 @@ TEST_CASE("sagging and a measured sag as JSON") {
     CHECK(has(m.out, "  \"kind\": \"measure\",\n"));
     CHECK(has(m.out, "  \"measured_sag_m\": 7.9,\n"));
     CHECK(has(m.out, "  \"strung_designed_n\": 19000.0,\n  \"take_up_m\": 0.048"));
+}
+
+TEST_CASE("a measured sag with no temperature gives the conductor's temperature") {
+    auto r = run({"measure", example("ridge-crossing.ini"), "--span", "11-12", "--sag", "7.53m"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(r.out ==
+          "Ridge Crossing, span 11-12: new\n"
+          "a sag of 7.53 m is a horizontal tension of 18.27 kN\n"
+          "the designed conductor hangs so at 22.1 C\n");
+    auto hot =
+        run({"measure", example("kettle-creek.ini"), "--span", "3", "--sag", "11.5m", "--final"});
+    CHECK(has(hot.out, "the designed conductor hangs so at 86.5 C\n"));
+    auto json = run({"measure", example("kettle-creek.ini"), "--span", "3", "--sag", "11.5m",
+                     "--final", "--json"});
+    CHECK(has(json.out, "  \"stage\": \"final\",\n  \"measured_sag_m\": 11.5,\n"));
+    CHECK(has(json.out, "  \"conductor_temperature_c\": 86."));
+    auto deep = run({"measure", example("kettle-creek.ini"), "--span", "3", "--sag", "40m"});
+    CHECK(deep.status == sw::cli::failed);
+    CHECK(deep.err ==
+          "spanwright measure: the designed conductor hangs at that sag at no "
+          "temperature from -60 C to 300 C\n");
 }

@@ -92,8 +92,8 @@ constexpr std::array<Command, 25> commands{{
      "B's for rule 250B, 1.50, 2.50 and 1.65, unless the file's [loads] gives others.",
      loads_command},
     {"measure", "a sag measured in the field against the design, and the conductor to take up",
-     "FILE --span NAME --temperature TEMP (--sag LEN | --seconds TIME [--returns N]) [--final] "
-     "[--json]",
+     "FILE --span NAME [--temperature TEMP] (--sag LEN | --seconds TIME [--returns N]) "
+     "[--final] [--json]",
      "Takes the sag measured in the --span named, at the --temperature of the conductor when it "
      "was\n"
      "measured, or the --seconds a stopwatch took for --returns waves, 3 unless given. Gives the\n"
@@ -101,7 +101,9 @@ constexpr std::array<Command, 25> commands{{
      "tension\n"
      "that conductor is strung to, and how much conductor to take up or let out of the span to "
      "bring\n"
-     "it to the design. The design is the new conductor's, or with --final the crept one's.",
+     "it to the design. The design is the new conductor's, or with --final the crept one's. With\n"
+     "no --temperature, gives the temperature at which the designed conductor hangs at that sag,\n"
+     "as a sag monitor reads the conductor's temperature.",
      measure_command},
     {"profile", "the line's profile drawn as SVG",
      "FILE [--cases NAME,NAME] [--exaggeration N] [--scale PX] [--out FILE.svg]",

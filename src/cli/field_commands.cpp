@@ -18,6 +18,27 @@ using units::unit_of;
 
 // What a crew does in the field: sag a span, and check one it has sagged.
 
+namespace {
+
+/// The temperature at which a strung conductor hangs at a horizontal tension, bare and still: the
+/// tension falls as it warms, so the temperature is found between two that straddle it.
+double conductor_temperature(const Strung& model, double weight, double horizontal) {
+    double cold = -60;
+    double hot = 300;
+    if (model.horizontal(weight, cold) < horizontal || model.horizontal(weight, hot) > horizontal) {
+        throw DesignError(
+            "the designed conductor hangs at that sag at no temperature from -60 C "
+            "to 300 C");
+    }
+    for (int k = 0; k < 80 && hot - cold > 1e-9; ++k) {
+        double mid = (cold + hot) / 2;
+        (model.horizontal(weight, mid) > horizontal ? cold : hot) = mid;
+    }
+    return (cold + hot) / 2;
+}
+
+}  // namespace
+
 int sagging_command(Args& args, Streams& io) {
     auto which = args.option("span");
     auto at = args.quantity("temperature", Kind::temperature);
@@ -83,8 +104,8 @@ int measure_command(Args& args, Streams& io) {
     bool final = args.flag("final");
     bool as_json = args.flag("json");
     Line line = load_line(args);
-    if (!which || !at) {
-        throw UsageError("give the --span measured and the --temperature it was measured at");
+    if (!which) {
+        throw UsageError("give the --span measured");
     }
     if (sag.has_value() == seconds.has_value()) {
         throw UsageError("give the --sag measured, or the --seconds a stopwatch took, one of them");
@@ -93,6 +114,31 @@ int measure_command(Args& args, Streams& io) {
     const catenary::Span& span = line.spans[i];
     double w = line.conductor.weight();
     double measured = sag ? *sag : sagging::sag_from_stopwatch(*seconds, returns);
+    if (!at) {
+        // with no temperature, the one at which the designed conductor hangs at the sag measured:
+        // a sag monitor reading the line's temperature
+        SagTension st = sag_tension(line);
+        const Strung& model = final ? st.final : st.initial;
+        double h = catenary::horizontal_for_sag(span, w, measured);
+        double t = conductor_temperature(model, w, h);
+        if (as_json) {
+            json::Value doc = document("measure");
+            doc.put("line", line.name)
+                .put("span", span_name(line, i))
+                .put("stage", final ? "final" : "new")
+                .put("measured_sag_m", measured)
+                .put("measured_horizontal_n", h)
+                .put("conductor_temperature_c", t);
+            io.out << doc.str();
+            return ok;
+        }
+        io.out << line.name << ", span " << span_name(line, i) << ": " << (final ? "final" : "new")
+               << "\n"
+               << "a sag of " << show(measured, Kind::length) << " is a horizontal tension of "
+               << show(h, Kind::force) << "\n"
+               << "the designed conductor hangs so at " << show(t, Kind::temperature) << "\n";
+        return ok;
+    }
     double h = catenary::horizontal_for_sag(span, w, measured);
     SagTension st = sag_tension(line);
     const Strung& model = final ? st.final : st.initial;
