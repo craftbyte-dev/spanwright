@@ -97,6 +97,7 @@ station (ft),elevation (ft)
 | `check` | every check of a line at once: limits, clearances, uplift, swing and the shield |
 | `clearance` | the lowest the conductor comes to the ground in each span |
 | `clipping` | the clipping offsets for a conductor sagged in blocks |
+| `compare` | two to four lines side by side |
 | `conductors` | the conductors spanwright knows by name |
 | `convert` | a quantity from one unit into another |
 | `design` | the stringing tension a line's limits allow |

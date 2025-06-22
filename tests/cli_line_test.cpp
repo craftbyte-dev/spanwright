@@ -479,3 +479,22 @@ TEST_CASE("a measured sag with no temperature gives the conductor's temperature"
           "spanwright measure: the designed conductor hangs at that sag at no "
           "temperature from -60 C to 300 C\n");
 }
+
+TEST_CASE("lines compared side by side") {
+    auto r = run({"compare", example("kettle-creek.ini"), example("marsh-road.ini")});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(
+        r.out.starts_with("                    Kettle Creek tap  Marsh Road rebuild\n"
+                          "conductor           ACSR Drake        ACSR Hawk\n"
+                          "ruling span m       313.44            222.43\n"
+                          "strung to kN        28.00             16.71\n"
+                          "strung, of RTS      20.1%             19.3%\n"));
+    CHECK(has(r.out, "findings            0                 0\n"));
+    // the first file's units are the table's
+    auto us = run({"compare", example("coulee-tap.ini"), example("kettle-creek.ini")});
+    CHECK(has(us.out, "ruling span ft      596.02       1028.36\n"));
+    CHECK(run({"compare", example("kettle-creek.ini")}).status == sw::cli::usage);
+    auto river = run({"compare", example("kettle-creek.ini"), example("river-crossing.ini")});
+    CHECK(river.status == sw::cli::usage);
+    CHECK(has(river.err, "river-crossing.ini has 3 tension sections; compare lines of one\n"));
+}

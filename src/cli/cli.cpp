@@ -12,7 +12,7 @@
 namespace sw::cli {
 namespace {
 
-constexpr std::array<Command, 25> commands{{
+constexpr std::array<Command, 26> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
      "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
@@ -59,6 +59,11 @@ constexpr std::array<Command, 25> commands{{
      "hangs\n"
      "at the one horizontal tension.",
      clipping_command},
+    {"compare", "two to four lines side by side", "FILE FILE [FILE FILE]",
+     "Sets two to four line files of one tension section each side by side: the conductor, the\n"
+     "ruling span, the stringing tension and its share of the rated strength, the final everyday\n"
+     "tension, the greatest tension of any case, the deepest final sag and the findings each has.",
+     compare_command},
     {"conductors", "the conductors spanwright knows by name",
      "[--family acsr|acss|aac|aaac|steel] [--json]",
      "Lists each conductor of the library with its stranding, area, diameter, mass, rated\n"

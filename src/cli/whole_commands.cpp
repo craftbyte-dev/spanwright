@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -119,6 +120,70 @@ int check_command(Args& args, Streams& io) {
         io.out << "note: " << n << "\n";
     }
     return found.empty() ? ok : findings;
+}
+
+int compare_command(Args& args, Streams& io) {
+    std::vector<std::string> files = args.finish(2, 4);
+    std::vector<Line> lines;
+    std::vector<SagTension> worked;
+    for (const std::string& f : files) {
+        Line l = read_line(f);
+        // the first file says the units the table is shown in, unless the command line does
+        if (lines.empty()) {
+            units::prefer(l.units);
+        }
+        std::vector<Line> parts = tension_sections(l);
+        if (parts.size() > 1) {
+            throw UsageError(f + " has " + std::to_string(parts.size()) +
+                             " tension sections; compare lines of one");
+        }
+        lines.push_back(parts.front());
+        worked.push_back(sag_tension(parts.front()));
+    }
+    std::vector<std::string> head{""};
+    for (const Line& l : lines) {
+        head.push_back(l.name);
+    }
+    text::Table t(head);
+    auto row = [&](const std::string& what, auto value) {
+        std::vector<std::string> cells{what};
+        for (std::size_t k = 0; k < lines.size(); ++k) {
+            cells.push_back(value(lines[k], worked[k]));
+        }
+        t.row(cells);
+    };
+    row("conductor", [](const Line& l, const SagTension&) { return l.conductor.title(); });
+    row(heading("ruling span", Kind::length), [](const Line&, const SagTension& st) {
+        return figure(st.section.ruling(), Kind::length);
+    });
+    row(heading("strung to", Kind::force), [](const Line&, const SagTension& st) {
+        return figure(st.cases.front().initial.horizontal, Kind::force);
+    });
+    row("strung, of RTS", [](const Line& l, const SagTension& st) {
+        return text::fixed(100 * st.cases.front().initial.greatest / l.conductor.strength, 1) + "%";
+    });
+    row(heading("final, everyday", Kind::force), [](const Line&, const SagTension& st) {
+        return figure(st.cases.front().final.horizontal, Kind::force);
+    });
+    row(heading("greatest", Kind::force), [](const Line&, const SagTension& st) {
+        double most = 0;
+        for (const Case& c : st.cases) {
+            most = std::max(most, c.initial.greatest);
+        }
+        return figure(most, Kind::force);
+    });
+    row(heading("deepest sag", Kind::length), [](const Line&, const SagTension& st) {
+        double most = 0;
+        for (const Case& c : st.cases) {
+            most = std::max(most, c.final.ruling_sag);
+        }
+        return figure(most, Kind::length);
+    });
+    row("findings",
+        [](const Line& l, const SagTension&) { return std::to_string(report(l).findings.size()); });
+    io.out << t.str()
+           << "\nthe deepest sag is the ruling span's, final, in whichever case sags it most\n";
+    return ok;
 }
 
 }  // namespace sw::cli
