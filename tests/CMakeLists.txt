@@ -26,6 +26,7 @@ add_executable(spanwright_tests
   fuzz_test.cpp
   ground_test.cpp
   ini_test.cpp
+  json_output_test.cpp
   json_test.cpp
   line_test.cpp
   loading_test.cpp
