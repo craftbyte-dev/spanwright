@@ -260,15 +260,61 @@ const Command* find(const std::string& name) {
     return nullptr;
 }
 
+/// The commands in the groups the overview lists them in, by what each is for.
+struct Group {
+    std::string_view title;
+    std::array<std::string_view, 9> names;
+};
+
+constexpr std::array<Group, 4> groups{{
+    {"the line", {"sag", "design", "chart", "spans", "check", "report", "compare"}},
+    {"the ground and the structures",
+     {"clearance", "profile", "template", "structures", "swing", "loads", "shield", "unbalanced",
+      "vibration"}},
+    {"building it", {"sagging", "measure", "clipping", "pull", "reels"}},
+    {"the conductor", {"rating", "catenary", "conductors", "districts", "convert"}},
+}};
+
 void overview(std::ostream& out) {
-    out << "usage: spanwright COMMAND [options]\n\ncommands:\n";
-    for (const Command& c : commands) {
-        out << "  " << c.name << std::string(12 - c.name.size(), ' ') << c.summary << "\n";
+    out << "usage: spanwright COMMAND [options]\n";
+    for (const Group& g : groups) {
+        out << "\n" << g.title << ":\n";
+        for (std::string_view name : g.names) {
+            if (name.empty()) {
+                continue;
+            }
+            const Command* c = find(std::string(name));
+            out << "  " << c->name << std::string(12 - c->name.size(), ' ') << c->summary << "\n";
+        }
     }
     out << "\nRun 'spanwright COMMAND --help' for a command's options. Any command given --us "
            "shows\nits quantities in US customary units, and given --si in SI, whatever the line "
            "file\nprefers.\n";
 }
+
+}  // namespace
+
+std::vector<std::string> listed_commands() {
+    std::vector<std::string> out;
+    for (const Group& g : groups) {
+        for (std::string_view name : g.names) {
+            if (!name.empty()) {
+                out.emplace_back(name);
+            }
+        }
+    }
+    return out;
+}
+
+std::vector<std::string> all_commands() {
+    std::vector<std::string> out;
+    for (const Command& c : commands) {
+        out.emplace_back(c.name);
+    }
+    return out;
+}
+
+namespace {
 
 void help(const Command& c, std::ostream& out) {
     out << "usage: spanwright " << c.name << " " << c.usage << "\n\n"

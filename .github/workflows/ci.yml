@@ -76,10 +76,19 @@ jobs:
         run: >
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++-14
           -DSPANWRIGHT_WARNINGS_AS_ERRORS=ON -DSPANWRIGHT_SANITIZE=ON
+          -DCMAKE_CXX_FLAGS=-fsanitize=float-cast-overflow
       - name: build
         run: cmake --build build --parallel 4
       - name: test
         run: ctest --test-dir build --output-on-failure --parallel 4
+      - name: every example through the sanitized program
+        run: |
+          set -e
+          for line in examples/*.ini; do
+            build/spanwright check $line --json > /dev/null
+            build/spanwright report $line > /dev/null
+          done
+          build/spanwright profile examples/river-crossing.ini > /dev/null
 
   examples:
     name: examples

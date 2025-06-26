@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include "cli_support.hpp"
@@ -91,4 +93,19 @@ TEST_CASE("the library and the districts as JSON") {
     CHECK(has(d.out,
               "      \"name\": \"heavy\",\n      \"temperature_c\": -17.77777778,\n"
               "      \"ice_m\": 0.0127,\n"));
+}
+
+TEST_CASE("the overview lists every command once, in its group") {
+    auto listed = sw::cli::listed_commands();
+    auto all = sw::cli::all_commands();
+    REQUIRE(all.size() >= 26);
+    std::sort(listed.begin(), listed.end());
+    std::sort(all.begin(), all.end());
+    CHECK(std::adjacent_find(listed.begin(), listed.end()) == listed.end());
+    CHECK(listed == all);
+    auto help = run({"help"}).out;
+    CHECK(help.starts_with("usage: spanwright COMMAND [options]\n\nthe line:\n  sag "));
+    CHECK(has(help, "\n\nthe ground and the structures:\n  clearance "));
+    CHECK(has(help, "\n\nbuilding it:\n  sagging "));
+    CHECK(has(help, "\n\nthe conductor:\n  rating "));
 }
