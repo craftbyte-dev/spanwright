@@ -1,5 +1,7 @@
 #include "spanwright/sagtension.hpp"
 
+#include <cmath>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
@@ -109,4 +111,23 @@ TEST_CASE("a weather case that cannot be is refused as it is worked") {
     sw::Line l = kettle();
     l.weather[0].ice = -1;
     CHECK_THROWS_AS(sw::sag_tension(l), sw::DesignError);
+}
+
+TEST_CASE("a conductor creeps on past ten years, ever more slowly") {
+    CHECK_THAT(sw::creep_after(0.00045, 10), WithinRel(0.00045, 1e-12));
+    CHECK_THAT(sw::creep_after(0.00045, 40), WithinRel(0.00045 * std::pow(4.0, 0.16), 1e-12));
+    // the second ten years add less than the first
+    double ten = sw::creep_after(0.00045, 10);
+    double twenty = sw::creep_after(0.00045, 20);
+    CHECK(twenty - ten < ten);
+    CHECK(sw::creep_after(0.00045, 1) < ten);
+    CHECK_THROWS_AS(sw::creep_after(0.00045, 0), sw::DesignError);
+    // a line that has crept for forty years hangs lower than one of ten, new alike
+    sw::Line ten_years = kettle();
+    sw::Line forty = kettle();
+    forty.stringing.creep_years = 40;
+    sw::SagTension a = sw::sag_tension(ten_years);
+    sw::SagTension b = sw::sag_tension(forty);
+    CHECK_THAT(b.cases[0].initial.horizontal, WithinRel(a.cases[0].initial.horizontal, 1e-12));
+    CHECK(b.cases[0].final.ruling_sag > a.cases[0].final.ruling_sag);
 }

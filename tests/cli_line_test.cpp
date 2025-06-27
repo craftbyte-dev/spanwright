@@ -105,8 +105,9 @@ TEST_CASE("the sag table as JSON, in SI with the unit in every key") {
     CHECK(has(r.out,
               "  \"kind\": \"sag\",\n  \"line\": \"Kettle Creek tap\",\n"
               "  \"conductor\": \"ACSR Drake\",\n  \"rated_strength_n\": 140100.0,\n"));
-    CHECK(
-        has(r.out, "  \"stringing_horizontal_n\": 28000.0,\n  \"ruling_span_m\": 313.4432528,\n"));
+    CHECK(has(r.out,
+              "  \"stringing_horizontal_n\": 28000.0,\n  \"creep_years\": 10.0,\n"
+              "  \"ruling_span_m\": 313.4432528,\n"));
     CHECK(has(r.out,
               "      \"name\": \"heavy\",\n      \"temperature_c\": -17.77777778,\n"
               "      \"ice_m\": 0.0127,\n"));
@@ -497,4 +498,15 @@ TEST_CASE("lines compared side by side") {
     auto river = run({"compare", example("kettle-creek.ini"), example("river-crossing.ini")});
     CHECK(river.status == sw::cli::usage);
     CHECK(has(river.err, "river-crossing.ini has 3 tension sections; compare lines of one\n"));
+}
+
+TEST_CASE("a line crept for longer than ten years says so") {
+    auto old = cli_test::scratch("forty.ini",
+                                 "[line]\nname = Old\nconductor = Drake\nspans = 300, 320\n"
+                                 "[stringing]\ntension = 28 kN\ncreep years = 40\n");
+    auto r = run({"sag", old});
+    CHECK(has(r.out, "final is after 40 years of creep, 562 millionths against 450 in ten\n"));
+    CHECK(has(run({"sag", old, "--json"}).out, "  \"creep_years\": 40.0,\n"));
+    CHECK(has(run({"report", old}).out, ". Final is after 40 years of creep.\n"));
+    CHECK_FALSE(has(run({"sag", example("kettle-creek.ini")}).out, "years of creep"));
 }

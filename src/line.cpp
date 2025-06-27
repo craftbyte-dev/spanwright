@@ -522,6 +522,13 @@ std::vector<Line> tension_sections(const Line& line) {
     return out;
 }
 
+double creep_after(double ten_year, double years) {
+    if (!(years > 0)) {
+        throw DesignError("a conductor creeps over some years");
+    }
+    return ten_year * std::pow(years / 10, 0.16);
+}
+
 const Weather& Line::weather_case(std::string_view wanted) const {
     std::string names;
     for (const Weather& w : weather) {
@@ -562,7 +569,15 @@ Line parse_line(std::string_view text, const std::string& directory) {
         } else if (n == "conductor") {
             custom = &s;
         } else if (n == "stringing") {
-            s.only({"temperature", "tension"});
+            s.only({"temperature", "tension", "creep years"});
+            if (s.has("creep years")) {
+                auto y = text::number(s.get("creep years"));
+                if (!y || !(*y >= 1 && *y <= 80)) {
+                    throw InputError("creep years is a service life from 1 to 80 years",
+                                     s.line("creep years"));
+                }
+                line.stringing.creep_years = *y;
+            }
             set(line.stringing.temperature, s, "temperature", Kind::temperature);
             set(line.stringing.horizontal, s, "tension", Kind::force);
             if (s.has("tension") && !(line.stringing.horizontal > 0)) {

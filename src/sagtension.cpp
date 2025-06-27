@@ -31,7 +31,10 @@ const Case& SagTension::find(std::string_view name) const {
 
 SagTension sag_tension(const Line& line, double stringing) {
     Section section(line.spans);
-    Strung initial(line.conductor, section.ruling_span(), stringing, line.conductor.weight(),
+    // the conductor creeps for the line's service life, its creep quoted for ten years
+    Conductor crept = line.conductor;
+    crept.creep = creep_after(line.conductor.creep, line.stringing.creep_years);
+    Strung initial(crept, section.ruling_span(), stringing, crept.weight(),
                    line.stringing.temperature);
     std::vector<Case> cases;
     Weather as_strung;

@@ -85,7 +85,8 @@ Report report(const Line& line) {
             ", " + across(c.diameter) + " across, rated " + show(c.strength, Kind::force) +
             ". Strung to " + show(st.cases.front().initial.horizontal, Kind::force) + " at " +
             show(line.stringing.temperature, Kind::temperature) + " across a ruling span of " +
-            show(st.section.ruling(), Kind::length) + ".\n\n";
+            show(st.section.ruling(), Kind::length) + ". Final is after " +
+            text::fixed(line.stringing.creep_years, 0) + " years of creep.\n\n";
 
     Markdown cases({"case", unit("temperature", Kind::temperature), unit("load", Kind::load),
                     unit("H new", Kind::force), unit("H final", Kind::force),

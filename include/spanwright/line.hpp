@@ -21,7 +21,14 @@ namespace sw {
 struct Stringing {
     double temperature = 15;
     double horizontal = 0;
+    /// The years of service the final conductor has crept for; a conductor's creep is quoted for
+    /// ten.
+    double creep_years = 10;
 };
+
+/// The creep strain a conductor reaches after some years, from its ten year figure: aluminium
+/// creeps as the time to a small power, about a sixth, so most of it comes early.
+double creep_after(double ten_year, double years);
 
 /// The most tension a weather case may put in the conductor anywhere along a span: a share of the
 /// rated strength, or a force. A limit holds for the conductor as it is strung, initial, or once
@@ -169,7 +176,7 @@ struct Line {
 ///                   resistance, each resistance written as "0.0728 ohm/km at 25 C"; taken
 ///                   instead of the line's conductor
 ///     [stringing]   temperature and tension, the horizontal tension when strung; without a
-///                   tension it is the most the limits allow
+///                   tension it is the most the limits allow; creep years, ten unless given
 ///     [limits]      a weather case's name, or strung, = the most tension it may cause, as a
 ///                   share of the rated strength, 60%, or a force; the name followed by
 ///                   "final" limits the conductor once it has crept

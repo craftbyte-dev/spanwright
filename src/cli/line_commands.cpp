@@ -54,6 +54,7 @@ int sag_json(const Line& line, const SagTension& st, Streams& io) {
         .put("rated_strength_n", line.conductor.strength)
         .put("stringing_temperature_c", line.stringing.temperature)
         .put("stringing_horizontal_n", st.cases.front().initial.horizontal)
+        .put("creep_years", line.stringing.creep_years)
         .put("ruling_span_m", st.section.ruling())
         .put("spans", spans)
         .put("cases", cases);
@@ -94,6 +95,14 @@ int sag_command(Args& args, Streams& io) {
         io.out << t.str()
                << "new and final, once the conductor has crept or been stretched by its worst "
                   "load\n";
+        if (line.stringing.creep_years != 10) {
+            io.out << "final is after " << text::fixed(line.stringing.creep_years, 0)
+                   << " years of creep, "
+                   << text::fixed(
+                          1e6 * creep_after(line.conductor.creep, line.stringing.creep_years), 0)
+                   << " millionths against " << text::fixed(1e6 * line.conductor.creep, 0)
+                   << " in ten\n";
+        }
         if (line.conductor.bimetallic) {
             double average = st.cases.front().final.average;
             io.out << "the aluminium goes slack above "

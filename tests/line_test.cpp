@@ -539,3 +539,11 @@ TEST_CASE("load factors of the file's own") {
     CHECK(message(base + "[loads]\ntension = 0.5\n") ==
           "line 7: tension is a load factor from 1 to 5");
 }
+
+TEST_CASE("the years a line's conductor creeps for") {
+    std::string head = "[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n";
+    CHECK(sw::parse_line(head).stringing.creep_years == 10);
+    CHECK(sw::parse_line(head + "creep years = 30\n").stringing.creep_years == 30);
+    CHECK(message(head + "creep years = 200\n") ==
+          "line 6: creep years is a service life from 1 to 80 years");
+}
