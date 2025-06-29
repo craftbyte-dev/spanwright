@@ -6,6 +6,7 @@
 #include "spanwright/cli.hpp"
 #include "spanwright/design.hpp"
 #include "spanwright/error.hpp"
+#include "spanwright/sagging.hpp"
 #include "spanwright/sagtension.hpp"
 #include "spanwright/text.hpp"
 #include "spanwright/units.hpp"
@@ -157,12 +158,29 @@ int chart_command(Args& args, Streams& io) {
     bool final = args.flag("final");
     bool csv = args.flag("csv");
     bool as_json = args.flag("json");
+    auto returns = args.whole("stopwatch", 1, 20);
+    auto only = args.option("span");
     if (csv && as_json) {
         throw UsageError("give --csv or --json, not both");
     }
     Line line = load_line(args);
     SagTension st = sag_tension(line);
     auto rows = stringing_chart(st, range, final ? Stage::final : Stage::initial);
+    // the spans the chart shows: one asked for, or every one
+    std::vector<std::size_t> shown;
+    if (only) {
+        shown.push_back(find_span(line, *only));
+    } else {
+        for (std::size_t i = 0; i < st.section.spans().size(); ++i) {
+            shown.push_back(i);
+        }
+    }
+    // the seconds for the returns asked for, in a span at a horizontal tension
+    double weight = line.conductor.weight();
+    auto seconds = [&](std::size_t i, double h) {
+        catenary::Curve c(st.section.spans()[i], h, weight);
+        return sagging::stopwatch(c, line.conductor.mass, *returns);
+    };
     if (as_json) {
         json::Value temperatures = json::Value::array();
         for (const ChartRow& r : rows) {
@@ -170,11 +188,20 @@ int chart_command(Args& args, Streams& io) {
             for (double sag : r.hang.sags) {
                 sags.add(sag);
             }
-            temperatures.add(json::Value::object()
-                                 .put("temperature_c", r.temperature)
-                                 .put("horizontal_n", r.hang.horizontal)
-                                 .put("ruling_sag_m", r.hang.ruling_sag)
-                                 .put("sags_m", sags));
+            json::Value watch = json::Value::array();
+            for (std::size_t i = 0; returns && i < r.hang.sags.size(); ++i) {
+                watch.add(seconds(i, r.hang.horizontal));
+            }
+            json::Value row = json::Value::object();
+            row.put("temperature_c", r.temperature)
+                .put("horizontal_n", r.hang.horizontal)
+
+                .put("ruling_sag_m", r.hang.ruling_sag)
+                .put("sags_m", sags);
+            if (returns) {
+                row.put("stopwatch_s", watch);
+            }
+            temperatures.add(row);
         }
         json::Value spans = json::Value::array();
         for (std::size_t i = 0; i < st.section.spans().size(); ++i) {
@@ -194,13 +221,14 @@ int chart_command(Args& args, Streams& io) {
     }
     std::vector<std::string> head{unit_of(Kind::temperature), heading("H", Kind::force),
                                   heading("ruling", Kind::length)};
-    for (std::size_t i = 0; i < st.section.spans().size(); ++i) {
-        head.push_back(std::to_string(i + 1));
+    for (std::size_t i : shown) {
+        head.push_back(span_name(line, i));
     }
     if (csv) {
         head[0] = std::string("temperature ") + unit_of(Kind::temperature);
         for (std::size_t i = 3; i < head.size(); ++i) {
-            head[i] = "span " + head[i] + " " + unit_of(Kind::length);
+            head[i] =
+                "span " + head[i] + (returns ? " s" : std::string(" ") + unit_of(Kind::length));
         }
     }
     text::Table t(head);
@@ -209,8 +237,9 @@ int chart_command(Args& args, Streams& io) {
         std::vector<std::string> row{figure(r.temperature, Kind::temperature),
                                      figure(r.hang.horizontal, Kind::force),
                                      figure(r.hang.ruling_sag, Kind::length)};
-        for (double sag : r.hang.sags) {
-            row.push_back(figure(sag, Kind::length));
+        for (std::size_t i : shown) {
+            row.push_back(returns ? text::fixed(seconds(i, r.hang.horizontal), 2)
+                                  : figure(r.hang.sags[i], Kind::length));
         }
         if (csv) {
             std::string joined;
@@ -232,9 +261,14 @@ int chart_command(Args& args, Streams& io) {
     }
     io.out << line.name << ": " << line.conductor.title() << (final ? ", final" : ", new")
            << ", bare and in still air\n"
-           << "ruling span " << show(st.section.ruling(), Kind::length) << "; sags in "
-           << unit_of(Kind::length) << " for each span\n\n"
-           << t.str();
+           << "ruling span " << show(st.section.ruling(), Kind::length) << "; ";
+    if (returns) {
+        io.out << "seconds for " << *returns << (*returns == 1 ? " return" : " returns")
+               << " of a wave in each span\n\n";
+    } else {
+        io.out << "sags in " << unit_of(Kind::length) << " for each span\n\n";
+    }
+    io.out << t.str();
     return ok;
 }
 

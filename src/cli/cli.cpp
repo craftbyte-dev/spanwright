@@ -22,14 +22,17 @@ constexpr std::array<Command, 26> commands{{
      "tension first.",
      catenary_command},
     {"chart", "the stringing chart: sags and tension by temperature",
-     "FILE [--from TEMP] [--to TEMP] [--step DIFF] [--final] [--csv | --json]",
+     "FILE [--from TEMP] [--to TEMP] [--step DIFF] [--final] [--span NAME] [--stopwatch N] [--csv "
+     "| --json]",
      "Lists the horizontal tension, the ruling span's sag and each span's sag for the bare "
      "conductor\n"
      "in still air, from --from to --to, -20 C to 50 C unless given, every --step, 5 degrees "
      "unless\n"
      "given. The chart is for the new conductor, as it is strung; --final gives it once it has "
      "crept.\n"
-     "--csv writes it for a spreadsheet.",
+     "--csv writes it for a spreadsheet. --stopwatch gives, for each span, the seconds for that "
+     "many\n"
+     "waves to return instead of its sag.",
      chart_command},
     {"check", "every check of a line at once: limits, clearances, uplift, swing and the shield",
      "FILE [--section N] [--json]",

@@ -510,3 +510,27 @@ TEST_CASE("a line crept for longer than ten years says so") {
     CHECK(has(run({"report", old}).out, ". Final is after 40 years of creep.\n"));
     CHECK_FALSE(has(run({"sag", example("kettle-creek.ini")}).out, "years of creep"));
 }
+
+TEST_CASE("a stopwatch chart gives each span's return time by temperature") {
+    auto r = run({"chart", example("ridge-crossing.ini"), "--from", "0", "--to", "30", "--step",
+                  "10", "--stopwatch", "3"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(has(r.out,
+              "ruling span 287.00 m; seconds for 3 returns of a wave in each span\n\n"
+              "   C   H kN  ruling m  10-11  11-12  12-13  13-14\n"
+              " 0.0  20.78      5.54  12.29  13.95  12.10  12.79\n"));
+    // the 22 C sagging of span 11-12 times 14.87 s, between the 20 C and 30 C rows here
+    CHECK(has(r.out, "20.0  18.48      6.23  13.04  14.79  12.83  13.56\n"));
+    auto csv = run({"chart", example("ridge-crossing.ini"), "--stopwatch", "1", "--csv"});
+    CHECK(csv.out.starts_with(
+        "temperature C,H kN,ruling m,span 10-11 s,span 11-12 s,span 12-13 s,span 13-14 s\n"));
+    auto json = run({"chart", example("ridge-crossing.ini"), "--stopwatch", "2", "--json"});
+    CHECK(has(json.out, "      \"stopwatch_s\": [\n"));
+    CHECK(has(run({"help", "chart"}).out, "--stopwatch gives, for each span,"));
+    auto one = run({"chart", example("ridge-crossing.ini"), "--span", "11-12", "--from", "20",
+                    "--to", "30", "--step", "5", "--stopwatch", "3"});
+    CHECK(has(one.out,
+              "   C   H kN  ruling m  11-12\n20.0  18.48      6.23  14.79\n"
+              "25.0  17.98      6.41  14.99\n"));
+    CHECK_FALSE(has(run({"chart", example("ridge-crossing.ini"), "--json"}).out, "stopwatch_s"));
+}
