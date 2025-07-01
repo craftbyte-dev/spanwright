@@ -22,6 +22,7 @@ add_executable(spanwright_tests
   conductor_test.cpp
   design_test.cpp
   drawing_test.cpp
+  edges_test.cpp
   examples_test.cpp
   fuzz_test.cpp
   ground_test.cpp
