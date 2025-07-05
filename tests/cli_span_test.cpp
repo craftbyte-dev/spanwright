@@ -70,3 +70,12 @@ TEST_CASE("any command takes US units and the overview says so") {
     CHECK(has(run({"help"}).out, "Any command given --us shows\nits quantities in US customary"));
     CHECK(run({"districts", "--us"}).status == sw::cli::ok);
 }
+
+TEST_CASE("one span as JSON") {
+    auto r = run({"catenary", "--span", "300m", "--rise", "40m", "--tension", "28kN", "--conductor",
+                  "Drake", "--json"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(has(r.out, "  \"kind\": \"catenary\",\n  \"span_m\": 300.0,\n  \"rise_m\": 40.0,\n"));
+    CHECK(has(r.out, "  \"horizontal_n\": 28000.0,\n"));
+    CHECK(has(r.out, "  \"near_lift_n\": -"));
+}

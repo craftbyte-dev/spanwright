@@ -534,3 +534,22 @@ TEST_CASE("a stopwatch chart gives each span's return time by temperature") {
               "25.0  17.98      6.41  14.99\n"));
     CHECK_FALSE(has(run({"chart", example("ridge-crossing.ini"), "--json"}).out, "stopwatch_s"));
 }
+
+TEST_CASE("every span hung bare at a temperature of the caller's") {
+    auto r = run({"spans", example("ridge-crossing.ini"), "--temperature", "40C"});
+    CHECK(r.status == sw::cli::ok);
+    CHECK(
+        r.out.starts_with("Ridge Crossing: every span under bare at 40.0 C, final, at 14.86 kN "
+                          "horizontal\n"));
+    // at the stringing temperature, new, it is the strung state
+    auto strung = run({"spans", example("ridge-crossing.ini"), "--temperature", "15C", "--new"});
+    CHECK(has(strung.out, "at 19.00 kN horizontal\n"));
+    auto csv = run({"spans", example("ridge-crossing.ini"), "--temperature", "40C", "--csv"});
+    CHECK(
+        csv.out.starts_with("span,length m,rise m,conductor m,sag m,at m,low point m,near kN,far "
+                            "kN\n10-11,276.00,21.80,277.35,7.19,138.19,33.30,14.87,15.11\n"));
+    CHECK(run({"spans", example("ridge-crossing.ini"), "--csv", "--json"}).status ==
+          sw::cli::usage);
+    CHECK(run({"spans", example("ridge-crossing.ini"), "--temperature", "40C", "--case", "hot"})
+              .err.starts_with("spanwright spans: give the --case or a --temperature, not both\n"));
+}

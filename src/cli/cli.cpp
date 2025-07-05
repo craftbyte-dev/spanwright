@@ -14,7 +14,7 @@ namespace {
 
 constexpr std::array<Command, 26> commands{{
     {"catenary", "how one span hangs at a tension, or the tension for a sag",
-     "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M)",
+     "--span LEN [--rise LEN] (--tension F | --sag LEN) (--conductor NAME | --weight N/M) [--json]",
      "Hangs a conductor of the library, or one of a --weight per length, across a --span whose\n"
      "far support is --rise above the near, below when negative. Given the horizontal --tension,\n"
      "prints the sag and where it is, the low point, the conductor's length and the tension at\n"
@@ -197,7 +197,7 @@ constexpr std::array<Command, 26> commands{{
      "a span sags too much or comes down to the phase.",
      shield_command},
     {"spans", "every span in detail under one case: length, sag, low point and end tensions",
-     "FILE [--case NAME] [--new] [--json]",
+     "FILE [--case NAME | --temperature TEMP] [--new] [--csv | --json]",
      "Lists each span of every tension section under the weather --case, the strung state unless\n"
      "given, final or with --new as it is strung: its length and rise, the conductor in it, the "
      "sag\n"

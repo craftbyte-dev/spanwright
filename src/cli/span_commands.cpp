@@ -30,6 +30,7 @@ int catenary_command(Args& args, Streams& io) {
     auto sag = args.quantity("sag", Kind::length);
     auto name = args.option("conductor");
     auto weight = args.quantity("weight", Kind::load);
+    bool as_json = args.flag("json");
     args.finish(0, 0);
     if (!length) {
         throw UsageError("give the --span");
@@ -53,6 +54,25 @@ int catenary_command(Args& args, Streams& io) {
     catenary::Span span{*length, rise};
     double h = tension ? *tension : catenary::horizontal_for_sag(span, w, *sag);
     catenary::Curve c(span, h, w);
+    if (as_json) {
+        json::Value doc = document("catenary");
+        doc.put("span_m", span.length)
+            .put("rise_m", rise)
+            .put("weight_n_per_m", w)
+            .put("horizontal_n", h)
+            .put("constant_m", c.constant())
+            .put("sag_m", c.sag())
+            .put("sag_at_m", c.sag_point())
+            .put("midspan_sag_m", c.midspan_sag())
+            .put("low_point_m", c.low_point())
+            .put("conductor_m", c.arc_length())
+            .put("near_tension_n", c.near_tension())
+            .put("far_tension_n", c.far_tension())
+            .put("near_lift_n", c.near_lift())
+            .put("far_lift_n", c.far_lift());
+        io.out << doc.str();
+        return ok;
+    }
     io.out << show(span.length, Kind::length) << " span, " << fall(rise) << ", " << what << "\n"
            << "horizontal tension " << show(h, Kind::force) << ", catenary constant "
            << show(c.constant(), Kind::length) << "\n"
