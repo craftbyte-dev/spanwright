@@ -1,3 +1,5 @@
+#include <cctype>
+#include <filesystem>
 #include <fstream>
 #include <regex>
 #include <set>
@@ -104,7 +106,7 @@ TEST_CASE("the README's commands run on the examples") {
         CHECK(cli_test::run(argv).status == sw::cli::ok);
         ++ran;
     }
-    CHECK(ran == 7);
+    CHECK(ran == 12);
     CHECK(sh.find("cmake -S . -B build") != std::string::npos);
 }
 
@@ -113,4 +115,73 @@ TEST_CASE("the change log's newest version is the program's") {
     std::smatch m;
     REQUIRE(std::regex_search(log, m, std::regex("\\n## ([0-9]+\\.[0-9]+\\.[0-9]+) - 20")));
     CHECK(m[1] == sw::version);
+}
+
+TEST_CASE("the README lists every example, and every example it lists is there") {
+    std::string readme = source_file("README.md");
+    std::set<std::string> listed;
+    std::regex row("\\n\\| `([a-z/-]+\\.ini)` \\|");
+    for (auto it = std::sregex_iterator(readme.begin(), readme.end(), row);
+         it != std::sregex_iterator(); ++it) {
+        listed.insert((*it)[1]);
+    }
+    std::set<std::string> there;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(SPANWRIGHT_EXAMPLES)) {
+        if (entry.path().extension() == ".ini") {
+            there.insert(
+                std::filesystem::relative(entry.path(), SPANWRIGHT_EXAMPLES).generic_string());
+        }
+    }
+    REQUIRE_FALSE(there.empty());
+    CHECK(listed == there);
+}
+
+TEST_CASE("the README groups the commands as the overview does") {
+    std::string readme = source_file("README.md");
+    std::string help = cli_test::run({"help"}).out;
+    for (const char* group :
+         {"the line", "the ground and the structures", "building it", "the conductor"}) {
+        INFO(group);
+        std::string title(group);
+        title[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(title[0])));
+        CHECK(readme.find("**" + title + "**") != std::string::npos);
+        CHECK(help.find("\n" + std::string(group) + ":\n") != std::string::npos);
+    }
+}
+
+TEST_CASE("every key the README's sections name is a key the line file takes") {
+    std::string readme = source_file("README.md");
+    // the values the table names beside its keys, which are no keys
+    const std::set<std::string> values{"si",     "us",    "suspension", "dead end",  "60%",
+                                       "strung", "final", "linear",     "bimetallic"};
+    std::string base = "[line]\nconductor = Drake\nspans = 300\n[stringing]\ntension = 28 kN\n";
+    std::regex row("\\n\\| `\\[([a-z]+)( NAME)?\\]` \\| ([^\\n]*) \\|");
+    std::regex key("`([a-z %]+)`");
+    int checked = 0;
+    for (auto it = std::sregex_iterator(readme.begin(), readme.end(), row);
+         it != std::sregex_iterator(); ++it) {
+        std::string section = (*it)[1];
+        std::string header = "[" + section + ((*it)[2].matched ? " x" : "") + "]\n";
+        std::string keys = (*it)[3];
+        for (auto k = std::sregex_iterator(keys.begin(), keys.end(), key);
+             k != std::sregex_iterator(); ++k) {
+            std::string name = (*k)[1];
+            if (values.count(name) || section == "limits") {
+                continue;
+            }
+            // a key the reader takes may still be refused for its value, never as unknown
+            std::string text = section == "line" ? "[line]\n" + name + " = ?\n" + base.substr(7)
+                                                 : base + header + name + " = ?\n";
+            std::string error;
+            try {
+                sw::parse_line(text, SPANWRIGHT_EXAMPLES);
+            } catch (const std::exception& e) {
+                error = e.what();
+            }
+            INFO("[" << section << "] " << name << ": " << error);
+            CHECK(error.find("has no key") == std::string::npos);
+            ++checked;
+        }
+    }
+    CHECK(checked > 60);
 }

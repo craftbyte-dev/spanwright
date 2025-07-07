@@ -62,7 +62,7 @@ The sections are:
 | section | keys |
 | --- | --- |
 | `[line]` | `name`, `conductor` (a library name), `spans` (lengths, when there are no structures), `ground` (a CSV profile beside the file), `structures` (a CSV survey of them), `library` (a file of conductors of its own, searched first), `bundle` (subconductors a phase), `spacing`, and `units` (`si` or `us`, to show it in) |
-| `[conductor]` | `base`, then any of `name`, `family`, `stranding`, `area`, `diameter`, `mass`, `strength`, `modulus`, `initial modulus`, `creep`, `expansion`, `resistance`, `hot resistance` |
+| `[conductor]` | `base`, then any of `name`, `family`, `stranding`, `area`, `core` (the steel's area), `model` (`linear` or `bimetallic`), `diameter`, `mass`, `strength`, `modulus`, `initial modulus`, `creep`, `expansion`, `resistance`, `hot resistance` |
 | `[stringing]` | `temperature`, `tension` (horizontal); without a tension, the most the limits allow; `creep years`, the service life the final conductor has crept for, ten unless given |
 | `[limits]` | a case name, or `strung`, with a share of the rated strength (`60%`) or a force; add `final` to the name to limit the crept conductor |
 | `[weather NAME]` | `district`, `temperature`, `ice`, `wind` or `wind speed`, `constant`, `ice density`; or a `current`, and the `air` it runs in, for the temperature to be worked out |
@@ -90,53 +90,89 @@ station (ft),elevation (ft)
 
 ## Commands
 
+The commands are grouped, as `spanwright help` lists them, by what they are for.
+
+**The line**
+
 | command | what it does |
 | --- | --- |
-| `catenary` | how one span hangs at a tension, or the tension for a sag |
-| `chart` | the stringing chart: sags and tension by temperature |
-| `check` | every check of a line at once: limits, clearances, uplift, swing and the shield |
-| `clearance` | the lowest the conductor comes to the ground in each span |
-| `clipping` | the clipping offsets for a conductor sagged in blocks |
-| `compare` | two to four lines side by side |
-| `conductors` | the conductors spanwright knows by name |
-| `convert` | a quantity from one unit into another |
-| `design` | the stringing tension a line's limits allow |
-| `districts` | the NESC loading districts |
-| `loads` | the factored loads one conductor puts on every structure |
-| `measure` | a sag measured in the field against the design, and the conductor to take up |
-| `profile` | the line's profile drawn as SVG |
-| `pull` | the tensions through the stringing blocks as the conductor is pulled |
-| `rating` | the current a conductor carries at a temperature, or the reverse |
-| `reels` | the reels a phase takes, and where their splices go |
-| `report` | everything worked out for a line, as Markdown, its findings first |
 | `sag` | the sags and tensions of a line in each weather case |
-| `sagging` | how a crew checks one span's sag: stopwatch, targets and angle of sight |
-| `shield` | whether the shield wire sags less than the phase and stays above it |
+| `design` | the stringing tension a line's limits allow |
+| `chart` | the stringing chart: sags and tension by temperature |
 | `spans` | every span in detail under one case: length, sag, low point and end tensions |
-| `structures` | each structure's wind and weight spans, and any uplift |
+| `check` | every check of a line at once: limits, clearances, uplift, swing and the shield |
+| `report` | everything worked out for a line, as Markdown, its findings first |
+| `compare` | two to four lines side by side |
+
+**The ground and the structures**
+
+| command | what it does |
+| --- | --- |
+| `clearance` | the lowest the conductor comes to the ground in each span |
+| `profile` | the line's profile drawn as SVG |
 | `template` | the sag template to lay on a profile sheet and spot structures by |
+| `structures` | each structure's wind and weight spans, and any uplift |
+| `swing` | how far each suspension insulator swings in the wind and at line angles |
+| `loads` | the factored loads one conductor puts on every structure |
+| `shield` | whether the shield wire sags less than the phase and stays above it |
 | `unbalanced` | how the line settles when ice has fallen from some spans and not others |
 | `vibration` | whether the conductor is strung tight enough to sing, and its dampers |
-| `swing` | how far each suspension insulator swings in the wind and at line angles |
+
+**Building it**
+
+| command | what it does |
+| --- | --- |
+| `sagging` | how a crew checks one span's sag: stopwatch, targets and angle of sight |
+| `measure` | a sag measured in the field against the design, and the conductor to take up |
+| `clipping` | the clipping offsets for a conductor sagged in blocks |
+| `pull` | the tensions through the stringing blocks as the conductor is pulled |
+| `reels` | the reels a phase takes, and where their splices go |
+
+**The conductor**
+
+| command | what it does |
+| --- | --- |
+| `rating` | the current a conductor carries at a temperature, or the reverse |
+| `catenary` | how one span hangs at a tension, or the tension for a sag |
+| `conductors` | the conductors spanwright knows by name |
+| `districts` | the NESC loading districts |
+| `convert` | a quantity from one unit into another |
 
 `spanwright COMMAND --help` gives a command's options. Every command takes `--us` to show its
 quantities in feet, pounds and degrees Fahrenheit, and `--si` to show them in SI whatever the
-line file's `units` prefer. `sag`, `design` and `clearance` take `--json`
-for a document in SI whose keys name their units, and `chart` takes `--csv`.
+line file's `units` prefer. The commands that work out figures take `--json` for a document in
+SI whose keys name their units; `chart`, `spans` and `structures` also take `--csv`. Commands
+that report on a whole line work every tension section; the others take `--section N`.
 
 ```sh
 spanwright sag examples/kettle-creek.ini
 spanwright design examples/marsh-road.ini
 spanwright chart examples/kettle-creek.ini --us --from 0F --to 100F --step 10F
+spanwright chart examples/ridge-crossing.ini --span 11-12 --stopwatch 3
 spanwright clearance examples/ridge-crossing.ini
+spanwright check examples/river-crossing.ini
 spanwright profile examples/ridge-crossing.ini --cases hot,heavy --out ridge.svg
+spanwright loads examples/ridge-crossing.ini --case heavy
+spanwright measure examples/ridge-crossing.ini --span 11-12 --sag 7.9m
 spanwright catenary --span 300m --rise 40m --tension 28kN --conductor Drake
 spanwright rating --conductor Drake --temperature 100C --latitude 30 --day 161 --hour 11
+spanwright compare examples/kettle-creek.ini examples/marsh-road.ini
 ```
 
 The exit status is 0 when the work is done, 1 when the input cannot be read or built, 2 when the
-command line is wrong, and 3 when the work is done and found something: a tension over its limit
-or a clearance short of what is needed.
+command line is wrong, and 3 when the work is done and found something: a tension over its limit,
+a clearance short of what is needed, a structure pulled up or an insulator swung too far.
+
+## Examples
+
+| file | what it shows |
+| --- | --- |
+| `kettle-creek.ini` | a Drake across five spans at a stringing tension of the file's own |
+| `marsh-road.ini` | a Hawk whose stringing tension its limits set, with a case heated by a current |
+| `ridge-crossing.ini` | a Dove over a ridge on a ground profile, with crossings, a barn, a shield wire and a turn |
+| `river-crossing.ini` | a Cardinal over a river on one long span, in three tension sections |
+| `coulee-tap.ini` | a Linnet surveyed in feet, its structures and ground in survey files, shown in US units |
+| `library/yard-stock.ini` | a library of conductors a line file can name |
 
 ## How it works
 

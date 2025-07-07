@@ -139,7 +139,19 @@ jobs:
           ridge=examples/ridge-crossing.ini
           $bin structures $ridge
           $bin shield $ridge
-          for line in examples/*.ini; do $bin check $line; done
+          for line in examples/*.ini; do
+            $bin check $line
+            $bin spans $line --csv --section 1 > build/$(basename $line .ini)-spans.csv
+            $bin spans $line --temperature 40C
+          done
+          $bin loads $ridge
+          $bin loads $ridge --case gale --json > build/ridge-loads.json
+          $bin chart $ridge --span 11-12 --stopwatch 3
+          $bin measure $ridge --span 11-12 --temperature 22C --sag 7.9m
+          $bin measure $ridge --span 11-12 --sag 7.53m
+          $bin compare examples/kettle-creek.ini examples/marsh-road.ini examples/coulee-tap.ini
+          $bin conductors --json > build/conductors.json
+          $bin catenary --span 300m --tension 28kN --conductor Drake --json > build/catenary.json
           $bin conductors --family steel
           $bin swing $ridge
           $bin clipping $ridge --us

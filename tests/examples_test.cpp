@@ -24,6 +24,9 @@ TEST_CASE("every example line goes through every command that reads a line") {
             CHECK(run({cmd, path, "--us"}).status == sw::cli::ok);
         }
         CHECK(run({"rating", path}).status == sw::cli::ok);
+        CHECK(run({"check", path}).status == sw::cli::ok);
+        CHECK(run({"spans", path}).status == sw::cli::ok);
+        CHECK(run({"spans", path, "--temperature", "40C"}).status == sw::cli::ok);
         auto sections = sw::tension_sections(whole);
         for (std::size_t k = 0; k < sections.size(); ++k) {
             const sw::Line& l = sections[k];
@@ -37,6 +40,10 @@ TEST_CASE("every example line goes through every command that reads a line") {
             CHECK(at({"chart", path}).status == sw::cli::ok);
             CHECK(at({"chart", path, "--csv"}).status == sw::cli::ok);
             CHECK(at({"sagging", path, "--span", "1"}).status == sw::cli::ok);
+            CHECK(at({"chart", path, "--span", "1", "--stopwatch", "3"}).status == sw::cli::ok);
+            CHECK(at({"measure", path, "--span", "1", "--temperature", "20C", "--sag", "5m"})
+                      .status == sw::cli::ok);
+            CHECK(at({"template", path}).status == sw::cli::ok);
             if (!l.limits.empty()) {
                 CHECK(at({"design", path}).status == sw::cli::ok);
             }
@@ -45,7 +52,7 @@ TEST_CASE("every example line goes through every command that reads a line") {
                 CHECK(at({"profile", path}).status == sw::cli::ok);
             }
             if (!l.structures.empty()) {
-                for (const char* cmd : {"structures", "clipping", "pull"}) {
+                for (const char* cmd : {"structures", "clipping", "pull", "loads"}) {
                     INFO(cmd);
                     CHECK(at({cmd, path}).status == sw::cli::ok);
                 }
