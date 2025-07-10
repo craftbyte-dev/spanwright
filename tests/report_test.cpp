@@ -86,3 +86,32 @@ TEST_CASE("an object the conductor blows too near is a finding") {
           "the conductor blows within 6.40 m of Hollow Brook barn under heavy, "
           "short of 7.00 m");
 }
+
+TEST_CASE(
+    "a report carries the stringing chart, and the clipping offsets of a line on structures") {
+    sw::Report r = sw::report(ridge());
+    CHECK(has(r.markdown,
+              "## Stringing chart\n\nThe new conductor bare and in still air, each "
+              "span's sag in m.\n\n| temperature (C) | H (kN) | 10-11 | 11-12 | 12-13 | "
+              "13-14 |\n"));
+    CHECK(has(r.markdown, "| 0.0 | 20.78 | 5.14 | 6.62 | 4.98 | 5.57 |\n"));
+    CHECK(has(r.markdown,
+              "## Clipping offsets\n\nSagged in blocks at 15.0 C, each clamp moves from "
+              "its mark toward the structure named.\n\n"));
+    CHECK(has(r.markdown, "| 11 | 9.0 | 10 |\n| 12 | 6.0 | 11 |\n| 13 | 3.4 | 14 |\n"));
+    // a line of spans alone has its chart and no clamps to move
+    sw::Report spans =
+        sw::report(sw::read_line(std::string(SPANWRIGHT_EXAMPLES) + "/kettle-creek.ini"));
+    CHECK(has(spans.markdown, "## Stringing chart\n"));
+    CHECK(has(spans.markdown, "| temperature (C) | H (kN) | 1 | 2 | 3 | 4 | 5 |\n"));
+    CHECK_FALSE(has(spans.markdown, "## Clipping offsets"));
+    sw::units::ShowIn us(sw::units::System::us);
+    CHECK(has(sw::report(ridge()).markdown, "| structure | offset (in) | toward |\n"));
+}
+
+TEST_CASE("a report on a line that wants dampers says how many a span and where") {
+    sw::Report r = sw::report(ridge());
+    CHECK(has(r.markdown,
+              "; it wants dampers.\n\n| span | length (m) | a side | from the clamp (m) |\n"));
+    CHECK(has(r.markdown, "| 11-12 | 313.00 | 1 | "));
+}

@@ -2,7 +2,9 @@
 
 #include <cmath>
 
+#include "spanwright/chart.hpp"
 #include "spanwright/clearance.hpp"
+#include "spanwright/clipping.hpp"
 #include "spanwright/design.hpp"
 #include "spanwright/sagtension.hpp"
 #include "spanwright/structures.hpp"
@@ -197,6 +199,45 @@ Report report(const Line& line) {
         body += "## Structures\n\n" + spans.str() + "\n";
     }
 
+    // the chart a crew sags it by, new, every ten degrees from -20 C to 40 C
+    {
+        std::vector<std::string> head{unit("temperature", Kind::temperature),
+                                      unit("H", Kind::force)};
+        for (std::size_t i = 0; i < line.spans.size(); ++i) {
+            head.push_back(name_of(line, i));
+        }
+        Markdown chart(head);
+        for (const ChartRow& row : stringing_chart(st, {-20, 40, 10}, Stage::initial)) {
+            std::vector<std::string> cells{figure(row.temperature, Kind::temperature),
+                                           figure(row.hang.horizontal, Kind::force)};
+            for (double sag : row.hang.sags) {
+                cells.push_back(figure(sag, Kind::length));
+            }
+            chart.row(cells);
+        }
+        body +=
+            "## Stringing chart\n\nThe new conductor bare and in still air, each span's sag in " +
+            std::string(unit_of(Kind::length)) + ".\n\n" + chart.str() + "\n";
+    }
+    if (line.structures.size() > 2) {
+        Markdown clamps(
+            {"structure",
+             "offset (" + std::string(units::shown() == units::System::si ? "mm" : "in") + ")",
+             "toward"});
+        for (const Offset& o : clipping_offsets(line, st, line.stringing.temperature)) {
+            bool si = units::shown() == units::System::si;
+            double v = units::express(std::abs(o.shift), si ? "mm" : "in", Kind::length);
+            const std::string& toward =
+                line.structures[o.shift > 0 ? o.structure - 1 : o.structure + 1].name;
+            clamps.row({line.structures[o.structure].name, text::fixed(v, si ? 1 : 2),
+                        std::abs(o.shift) < 5e-4 ? "" : toward});
+        }
+        body += "## Clipping offsets\n\nSagged in blocks at " +
+                show(line.stringing.temperature, Kind::temperature) +
+                ", each clamp moves from its mark toward the structure named.\n\n" + clamps.str() +
+                "\n";
+    }
+
     double everyday = std::isnan(line.everyday) ? line.stringing.temperature : line.everyday;
     double h = st.final.horizontal(c.weight(), everyday);
     double safe = vibration::safe_constant(line.terrain);
@@ -204,6 +245,17 @@ Report report(const Line& line) {
             " the conductor is strung to an H/w of " + show(h / c.weight(), Kind::length) +
             " against a safe " + show(safe, Kind::length) +
             (h / c.weight() > safe ? "; it wants dampers.\n" : "; it is safe undamped.\n");
+    if (h / c.weight() > safe) {
+        // how many Stockbridge dampers each span wants a side, and how far out the first goes
+        Markdown dampers(
+            {"span", unit("length", Kind::length), "a side", unit("from the clamp", Kind::length)});
+        for (std::size_t i = 0; i < line.spans.size(); ++i) {
+            vibration::Dampers d = vibration::dampers(c, h, line.spans[i].length);
+            dampers.row({name_of(line, i), figure(line.spans[i].length, Kind::length),
+                         std::to_string(d.count), figure(d.placement, Kind::length)});
+        }
+        body += "\n" + dampers.str();
+    }
     if (h / c.weight() > safe) {
         r.notes.push_back(
             "the conductor is strung past its safe design tension, so every span "

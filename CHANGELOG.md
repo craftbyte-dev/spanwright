@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 - 2025-07-10
+
+- Lines of several tension sections, each strung on its own ruling span, worked and drawn
+  together, with a report and a check of the whole line.
+- A shield wire coordinated with the phase below it, bundled phases, steel strand, and ACSS.
+- An ACSR or ACSS worked as aluminium and steel apart, the aluminium going slack past its knee.
+- The final conductor crept from its everyday tension for the line's service life; a new
+  conductor is no longer made shorter than it was by creep it has not had.
+- Structures from a survey file, objects beside the line and the conductor blown toward them, and
+  the factored loads on every structure.
+- A sag measured in the field against the design, or read back as the conductor's temperature.
+- Every span in detail at a case or a temperature, the stopwatch chart, the sag template, and a
+  comparison of lines side by side.
+- A line's own conductor library, its preferred units, and suggestions for a mistyped command,
+  key or section.
+- JSON from every command that works out figures, and CSV for the chart, the spans and the
+  structures.
+- The report now carries the stringing chart and the clipping offsets.
+
 ## 0.2.0 - 2025-04-27
 
 - The current a conductor carries at a temperature by the heat balance of IEEE 738, the sun's
